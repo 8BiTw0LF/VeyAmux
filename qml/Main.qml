@@ -827,6 +827,7 @@ Window {
     }
     CaptureDialog { id: capDlg; anchors.fill: parent; z: 100; tr: win.t; onRemotePlay: psDlg.openDialog() }
     RemotePlayDialog { id: psDlg; anchors.fill: parent; z: 101; tr: win.t }
+    Connections { target: player; function onRemoteStreamFailed(tab) { psDlg.openDialog(tab, true) } }
 
     // Text with a controller: X puts the text field nearest the selected control in focus and opens Steam's on-screen
     // keyboard (Steam Deck and other handhelds; steam://open/keyboard), placed below the field. What is typed shows in

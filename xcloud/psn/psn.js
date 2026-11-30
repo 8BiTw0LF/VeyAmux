@@ -7,6 +7,8 @@
     try { delete window.__veyamux; } catch (e) {}
     if (!cfg || !cfg.psn) return;
     const sso = location.host === "ca.account.sony.com";
+    // (VeyAmux reads these from the browser's log: where the sign-in is, never its codes)
+    console.info("veyamux: on " + location.host + location.pathname);
     if (!sso && !/[?&]code=/.test(location.search)) return;
     // the page's Content-Security-Policy is taken off by rules.json; a page loaded before the browser applied the
     // rules still has it: loaded once more (counted per sign-in)
@@ -29,7 +31,11 @@
             }
             const read = () => {
                 let npsso = "";
-                try { npsso = JSON.parse(document.body.innerText).npsso || ""; } catch (e) {}
+                // (the JSON as the page shows it; Chromium's JSON viewer may add its own text around it)
+                const raw = (document.querySelector("pre") || document.body || {}).innerText || "";
+                const m = /"npsso"\s*:\s*"([^"]+)"/.exec(raw);
+                if (m) npsso = m[1];
+                if (!npsso) console.info("veyamux: no npsso on the cookie page (" + raw.length + " characters)");
                 ws.send(JSON.stringify({psnNpsso: npsso}));
             };
             if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", read, {once: true}); else read();

@@ -180,6 +180,7 @@ bool PlayerBridge::psActive() const {
 void PlayerBridge::psSay(const QString& message, bool error) {
     psMessage_ = error ? translateMessage(message) : message;   // (the engine's and Moonlight's English messages)
     psMessageError_ = error;
+    if (!message.isEmpty()) qInfo("Remote Play window: %s%s", error ? "(error) " : "", qPrintable(message));
     emit psChanged();
 }
 
@@ -286,13 +287,25 @@ void PlayerBridge::psOpenLogin() {
         psLoginBrowser_ = new QProcess(this);
         psLoginBrowser_->setProcessChannelMode(QProcess::SeparateChannels);
         psLoginBrowser_->setStandardOutputFile(QProcess::nullDevice());
-        psLoginBrowser_->setStandardErrorFile(QProcess::nullDevice());
+        psLoginBrowser_->setReadChannel(QProcess::StandardError);
+        // the browser's own log: the extension's "veyamux:" lines and its errors (no page content: it may hold account data)
+        connect(psLoginBrowser_, &QProcess::readyReadStandardError, this, [this] {
+            static int lines = 0;
+            while (psLoginBrowser_->canReadLine()) {
+                const QString l = QString::fromUtf8(psLoginBrowser_->readLine()).trimmed();
+                if (const int at = l.indexOf(QLatin1String("veyamux: ")); at >= 0 && l.contains(QLatin1String("CONSOLE")))
+                    qInfo("PlayStation sign-in: %s", qPrintable(l.mid(at + 9).section(QLatin1String("\", source:"), 0, 0).left(200)));
+                else if (l.contains(QLatin1String(":ERROR:")) && !l.contains(QLatin1String("dbus/")) && ++lines <= 60)
+                    qInfo("PlayStation sign-in browser: %s", qPrintable(l.left(300)));
+            }
+        });
         connect(psLoginBrowser_, &QProcess::finished, this, [] { qInfo("PlayStation: the sign-in window closed"); });
     }
     if (psLoginBrowser_->state() != QProcess::NotRunning) { psLoginBrowser_->kill(); psLoginBrowser_->waitForFinished(2000); }
     psLoginBrowser_->setProcessEnvironment(QProcessEnvironment::systemEnvironment());
     psLoginBrowser_->start(chrome, QProcess::splitCommand(qEnvironmentVariable("VEYAMUX_XCLOUD_ARGS")) + QStringList{
         "--user-data-dir=" + QDir::homePath() + "/.local/share/VeyAmux/xcloud/psn-profile", "--no-first-run", "--no-default-browser-check", "--password-store=basic",
+        "--enable-logging=stderr", "--log-level=0",
         "--disable-features=DisableLoadExtensionCommandLineSwitch,LocalNetworkAccessChecks,LocalNetworkAccessChecksWebSockets",
         "--load-extension=" + dir, "--window-size=900,900", "--app=" + url});
     qInfo("PlayStation: the sign-in opens in VeyAmux's browser");
@@ -392,6 +405,7 @@ bool PlayerBridge::psStart(const QString& id, QString& error) {
 }
 
 void PlayerBridge::psConnect(const QString& id) {
+    psInUseRetries_ = 0;
     const rp::Registered r = loadConsole(id);
     if (r.registKey.empty()) { psSay(L("Register the console first", "Registrér konsollen først"), true); return; }
     rp::startDiscovery();   // to see when it is awake

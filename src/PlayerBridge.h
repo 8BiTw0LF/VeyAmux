@@ -799,6 +799,7 @@ signals:
     void psChanged();
     void gfnChanged();
     void remoteRecentChanged();
+    void remoteStreamFailed(int tab);   // a Remote Play stream failed and closed: its tab shows why
     void xcChanged();
     void psRumble(int low, int high);
     void demoChanged();
@@ -1044,7 +1045,8 @@ private:
     int xcProgress_ = 0;
     QProcess* xcBrowser_ = nullptr;
     QProcess* psLoginBrowser_ = nullptr;
-    bool userClosing_ = false;          // stopSource: the user closed the source   // the PSN sign-in in VeyAmux's browser
+    bool userClosing_ = false;
+    int psInUseRetries_ = 0;            // "already in use" tries again (reset when a stream gives a picture or a new start)          // stopSource: the user closed the source   // the PSN sign-in in VeyAmux's browser
     bool xcStopping_ = false;
     bool xcAutoSignIn_ = false;
     QString xcPlayUrl_;                 // a game's launch page to open instead of xbox.com/play ("Continue playing")

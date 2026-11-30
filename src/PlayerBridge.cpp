@@ -146,7 +146,34 @@ PlayerBridge::PlayerBridge(const QString& shaderDir, QObject* parent)
     cb.onEnded = [this] { QMetaObject::invokeMethod(this, [this] { emit ended(); emit playingChanged(); }, Qt::QueuedConnection); };
     cb.onError = [this](const std::string& m) {
         const QString q = QString::fromStdString(m);
-        QMetaObject::invokeMethod(this, [this, q] { setStatus(translateMessage(q)); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(this, [this, q] {
+            // a Remote Play stream that fails is not left as a dead picture: it closes, and its tab in the Remote Play
+            // window says why. PlayStation's "already in use" right after a start (the console still holding the last
+            // session, or just woken) is tried again a few times first.
+            const std::string dev = curDevice_.toStdString();
+            if (veyamux::CaptureSource::isRemotePlay(dev) && engine_.isOpen()) {
+                qWarning("Remote Play: the stream failed: %s", qPrintable(q));
+                const bool ps = dev.rfind("ps:", 0) == 0;
+                if (ps && q.contains(QLatin1String("already in use")) && psInUseRetries_ < 4) {
+                    const QString id = curDevice_.mid(3);
+                    ++psInUseRetries_;
+                    closeMedia();
+                    psSay(L("The console still has the last Remote Play session; trying again (%1 of 4)...",
+                            "Konsollen har stadig den sidste Remote Play-session; prøver igen (%1 af 4)...").arg(psInUseRetries_), false);
+                    emit remoteStreamFailed(0);
+                    QTimer::singleShot(8000, this, [this, id] { QString e; if (!psStart(id, e)) psSay(e, true); });
+                    return;
+                }
+                const int tab = ps ? 0 : veyamux::CaptureSource::isMoonlight(dev) ? 1 : veyamux::CaptureSource::isGfn(dev) ? 2 : 3;
+                closeMedia();
+                psSay(translateMessage(q) + (ps && q.contains(QLatin1String("already in use"))
+                               ? L(" (another device, e.g. PlayStation Portal or the PS App, may be connected; else restart the console)",
+                                   " (en anden enhed, fx PlayStation Portal eller PS-appen, kan være forbundet; ellers genstart konsollen)") : QString()), true);
+                emit remoteStreamFailed(tab);
+                return;
+            }
+            setStatus(translateMessage(q));
+        }, Qt::QueuedConnection);
     };
     cb.onGpuMessage = [this](const std::string& m) {
         const QString q = QString::fromStdString(m);
