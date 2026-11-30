@@ -182,6 +182,14 @@ void PlayerBridge::xcWatchPage() {
                   qPrintable(st.value("visible").toString()), st.value("padMessages").toInt(), st.value("padPolls").toInt(), st.value("direct").toBool(),
                   st.value("soundFrames").toInt());
             if (xcState_ == "signIn") return;   // (the sign-in window: only logged)
+            // a game's launch page: "Continue playing" opens it again (its path only, the title before " | ")
+            if (url.startsWith("www.xbox.com/") && url.contains("/play/launch/")) {
+                const QString title = st.value("title").toString().section(QLatin1String(" | "), 0, 0).trimmed();
+                const QString slug = url.section(QLatin1String("/play/launch/"), 1).section('/', 0, 1);
+                if (!title.isEmpty() && !slug.isEmpty() && !title.startsWith(QLatin1String("Xbox Cloud Gaming")))
+                    rememberRemote("xbox:" + slug.section('/', -1), {{"service", "xbox"}, {"tab", 3}, {"url", "https://" + url},
+                                                                     {"title", title}, {"sub", "Xbox Cloud"}});
+            }
             if (url.startsWith("login.") || url.contains("/auth/") || url.startsWith("account."))
                 ;   // (a sign-in page: the bridge asks for the sign-in window itself, "needSignIn")
             else if (capture.startsWith("failed"))
@@ -194,6 +202,7 @@ void PlayerBridge::xcWatchPage() {
 
 void PlayerBridge::xcStart() {
     xcAutoSignIn_ = false;
+    xcPlayUrl_.clear();
     xcPlay();
 }
 
@@ -238,7 +247,7 @@ void PlayerBridge::xcPlay() {
         "--load-extension=" + ext, "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
         "--disable-backgrounding-occluded-windows",
         "--user-agent=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36",
-        "--app=" + QString(kPlayUrl)};
+        "--app=" + (xcPlayUrl_.startsWith("https://www.xbox.com/") ? xcPlayUrl_ : QString(kPlayUrl))};
     xcWatchPage();
     qInfo("xcloud: starting the browser (%s)", qPrintable(QFileInfo(chrome).absolutePath().section('/', -1)));
     xcBrowserLines_ = 0;

@@ -3,7 +3,12 @@
 #include "PlayerBridge.h"
 #include "RemotePlay.h"
 
+#include <QDateTime>
 #include <QDesktopServices>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QProcess>
 #include <QRegularExpression>
 #include <QScreen>
 #include <QSettings>
@@ -299,6 +304,8 @@ bool PlayerBridge::psStart(const QString& id, QString& error) {
     rp::setStreamConfig(cfg);
     if (portal_) portal_->closeSession();
     if (!startCapture("ps:" + id, veyamux::CaptureMode{}, QStringLiteral("@ps"))) { error = status_; return false; }
+    rememberRemote("ps:" + id, {{"service", "ps"}, {"tab", 0}, {"id", id}, {"title", QString::fromStdString(cfg.console.name)},
+                                {"sub", cfg.console.ps5 ? QStringLiteral("PlayStation 5") : QStringLiteral("PlayStation 4")}});
     return true;
 }
 
@@ -336,3 +343,66 @@ void PlayerBridge::psConnect(const QString& id) {
     });
 }
 
+
+// ------------------------------------------------------------------ "Continue playing" for every service
+//
+// The start screen's last played row has the retro games (GameLibrary) and these: the last streams of every Remote
+// Play service, kept in QSettings remote/recent as a JSON array, newest first, at most 12. Each knows how to start
+// again where it left off: the console, the PC's app, the GeForce NOW game, the Xbox Cloud game's launch page.
+
+namespace {
+QJsonArray loadRemoteRecent() {
+    return QJsonDocument::fromJson(QSettings().value("remote/recent").toString().toUtf8()).array();
+}
+}
+
+void PlayerBridge::rememberRemote(const QString& key, const QVariantMap& item) {
+    QJsonArray list = loadRemoteRecent(), out;
+    QJsonObject o = QJsonObject::fromVariantMap(item);
+    o.insert("key", key);
+    o.insert("kind", "remote");
+    o.insert("at", double(QDateTime::currentMSecsSinceEpoch()));
+    out.append(o);
+    for (const QJsonValue& v : list)
+        if (v.toObject().value("key").toString() != key && out.size() < 12) out.append(v);
+    QSettings().setValue("remote/recent", QString::fromUtf8(QJsonDocument(out).toJson(QJsonDocument::Compact)));
+    emit remoteRecentChanged();
+}
+
+QVariantList PlayerBridge::remoteRecent() const {
+    QVariantList out;
+    for (const QJsonValue& v : loadRemoteRecent()) out << v.toObject().toVariantMap();
+    return out;
+}
+
+void PlayerBridge::forgetRemote(const QString& key) {
+    QJsonArray out;
+    for (const QJsonValue& v : loadRemoteRecent()) if (v.toObject().value("key").toString() != key) out.append(v);
+    QSettings().setValue("remote/recent", QString::fromUtf8(QJsonDocument(out).toJson(QJsonDocument::Compact)));
+    emit remoteRecentChanged();
+}
+
+void PlayerBridge::resumeRemote(const QString& key) {
+    QJsonObject it;
+    for (const QJsonValue& v : loadRemoteRecent()) if (v.toObject().value("key").toString() == key) it = v.toObject();
+    const QString service = it.value("service").toString();
+    qInfo("Continue playing: %s on %s", qPrintable(it.value("title").toString()), qPrintable(service));
+    if (service == "ps") {
+        psConnect(it.value("id").toString());
+    } else if (service == "moonlight") {
+        mlLoad();
+        mlPlay(it.value("host").toString(), it.value("appId").toInt(), it.value("appName").toString());
+    } else if (service == "gfn") {
+        // once the core is up and the library loaded (gfnLibraryPage), the game is started from it
+        gfnResumeApp_ = it.value("appId").toString();
+        if (gfnCore_ && gfnCore_->state() != QProcess::NotRunning && gfnState_ == "ready" && !gfnGameData_.isEmpty()) {
+            for (int i = 0; i < gfnGameData_.size(); ++i)
+                if (gfnGameData_.at(i).value("id").toString() == gfnResumeApp_) { gfnResumeApp_.clear(); gfnPlay(i); return; }
+        }
+        gfnOpen();
+    } else if (service == "xbox") {
+        xcAutoSignIn_ = false;
+        xcPlayUrl_ = it.value("url").toString();
+        xcPlay();
+    }
+}

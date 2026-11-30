@@ -266,6 +266,7 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(QString gfnUrl READ gfnUrl NOTIFY gfnChanged)
     Q_PROPERTY(QString gfnUser READ gfnUser NOTIFY gfnChanged)
     Q_PROPERTY(QVariantList gfnGames READ gfnGames NOTIFY gfnChanged)
+    Q_PROPERTY(QVariantList remoteRecent READ remoteRecent NOTIFY remoteRecentChanged)
     Q_PROPERTY(int gfnProgress READ gfnProgress NOTIFY gfnChanged)
     // Xbox Cloud (Xcloud.h, the browser BrowserAddon.h): "missing", "installing", "ready", "signIn" (the visible browser
     // is open), the download's progress, a message
@@ -770,6 +771,11 @@ public slots:
     Q_INVOKABLE void xcSignIn();            // the browser, visible, on xbox.com/play (the Microsoft sign-in, once)
     Q_INVOKABLE void xcPlay();              // the browser, headless, its tab as the source
     Q_INVOKABLE void xcStart();             // the one button: plays, and opens the sign-in window when Xbox asks for it
+    // Recently played on every Remote Play service, for the start screen's "Continue playing": [{kind "remote",
+    // key, service ("ps", "moonlight", "gfn", "xbox"), tab (the Remote Play window's), title, sub, image, at (ms)}]
+    QVariantList remoteRecent() const;
+    Q_INVOKABLE void resumeRemote(const QString& key);
+    Q_INVOKABLE void forgetRemote(const QString& key);
     // the controller, PlayStation layout (Gamepad -> RemotePlay); idle while the menu is open
     void psPad(quint32 buttons, double lx, double ly, double rx, double ry, double l2, double r2);
     void psPlayer(int player, quint32 buttons, double lx, double ly, double rx, double ry, double l2, double r2);
@@ -787,6 +793,7 @@ signals:
     void updateChanged();
     void psChanged();
     void gfnChanged();
+    void remoteRecentChanged();
     void xcChanged();
     void psRumble(int low, int high);
     void demoChanged();
@@ -1033,6 +1040,9 @@ private:
     QProcess* xcBrowser_ = nullptr;
     bool xcStopping_ = false;
     bool xcAutoSignIn_ = false;
+    QString xcPlayUrl_;                 // a game's launch page to open instead of xbox.com/play ("Continue playing")
+    QString gfnResumeApp_;              // a game to start once the library is loaded ("Continue playing")
+    void rememberRemote(const QString& key, const QVariantMap& item);
     int xcBrowserLines_ = 0;            // the browser's error lines logged this start         // the sign-in window was opened by itself once since the button
     void xcSet(const QString& state, const QString& message = {});
     bool xcWriteExtension(int port, const QString& token, QString& dir, bool signin = false);

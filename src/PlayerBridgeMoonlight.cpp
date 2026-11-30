@@ -196,10 +196,12 @@ void PlayerBridge::mlPlay(const QString& id, int appId, const QString& appName) 
     psRun(L("Starting %1...", "Starter %1...").arg(appName), [cfg](QString& msg, bool& err) {
         std::string e;
         if (!ml::launch(cfg, e)) { msg = q(e); err = true; }
-    }, [this, id] {
+    }, [this, id, appId, appName, hostName = q(h->host.name)] {
         if (psMessageError_) { psSay(translateMessage(psMessage_), true); return; }
         if (portal_) portal_->closeSession();
-        if (!startCapture("ml:" + id, veyamux::CaptureMode{}, QStringLiteral("@ps"))) psSay(status_, true);
+        if (!startCapture("ml:" + id, veyamux::CaptureMode{}, QStringLiteral("@ps"))) { psSay(status_, true); return; }
+        rememberRemote(QString("ml:%1:%2").arg(id).arg(appId), {{"service", "moonlight"}, {"tab", 1}, {"host", id}, {"appId", appId},
+                                                                {"appName", appName}, {"title", appName}, {"sub", hostName}});
     });
 }
 

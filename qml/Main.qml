@@ -171,9 +171,16 @@ Window {
                     }
                 }
             }
-            // continue playing: the last games (with "Continue" from where they were quit)
+            // continue playing: the last retro games (with "Continue" from where they were quit) and the last Remote Play
+            // streams of every service (the console, the PC's app, the GeForce NOW game, the Xbox Cloud game), newest first
             Column {
-                visible: games.recentGames.length > 0
+                id: recentCol
+                readonly property var items: {
+                    const all = games.recentGames.concat(player.remoteRecent)
+                    all.sort((a, b) => (b.at || 0) - (a.at || 0))
+                    return all
+                }
+                visible: items.length > 0
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 8 * startCol.k
                 Text { font.family: Theme.font; anchors.horizontalCenter: parent.horizontalCenter; text: t("startRecent"); color: Theme.label
@@ -182,7 +189,7 @@ Window {
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 12 * startCol.k
                     Repeater {
-                        model: games.recentGames.slice(0, Math.max(1, Math.min(6, Math.floor((win.width - 80) / (150 * startCol.k)))))
+                        model: recentCol.items.slice(0, Math.max(1, Math.min(6, Math.floor((win.width - 80) / (150 * startCol.k)))))
                         delegate: Rectangle {
                             required property var modelData
                             width: 138 * startCol.k; height: 92 * startCol.k; radius: 12 * Theme.round
@@ -191,13 +198,24 @@ Window {
                             Image { id: rgImg; anchors { fill: parent; margins: 6 * startCol.k; bottomMargin: 26 * startCol.k }
                                 source: modelData.image || ""; fillMode: Image.PreserveAspectFit; asynchronous: true
                                 sourceSize: Qt.size(240, 160) }
-                            Image { visible: rgImg.status !== Image.Ready; anchors.centerIn: rgImg; source: "icons/joystick.svg"; width: 26 * startCol.k; height: width
+                            readonly property bool remote: modelData.kind === "remote"
+                            Image { visible: rgImg.status !== Image.Ready; anchors.centerIn: rgImg; width: 26 * startCol.k; height: width
+                                source: !parent.remote ? "icons/joystick.svg" : modelData.service === "moonlight" ? "icons/display.svg"
+                                        : modelData.service === "ps" ? "icons/gamepad.svg" : "icons/tv.svg"
                                 sourceSize: Qt.size(52, 52); opacity: 0.5 }
+                            // the service, top left (a stream, not a retro game)
+                            Rectangle { visible: parent.remote; x: 5 * startCol.k; y: 5 * startCol.k; radius: 4 * Theme.round
+                                width: svcText.implicitWidth + 8 * startCol.k; height: svcText.implicitHeight + 2 * startCol.k; color: Theme.surfaceDeep; opacity: 0.9
+                                Text { id: svcText; anchors.centerIn: parent; font.family: Theme.font; font.pixelSize: 9 * startCol.k; color: Theme.muted
+                                    text: modelData.service === "ps" ? "PlayStation" : modelData.service === "moonlight" ? "Moonlight"
+                                          : modelData.service === "gfn" ? "GeForce NOW" : "Xbox Cloud" } }
                             Text { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 6 * startCol.k }
                                 font.family: Theme.font; font.pixelSize: 12 * startCol.k; color: Theme.heading; elide: Text.ElideRight
                                 horizontalAlignment: Text.AlignHCenter; text: (modelData.canResume ? "▶ " : "") + modelData.title }
                             MouseArea { id: rgMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: { win.returnTo = "games"; games.play(modelData.key, modelData.canResume) } }
+                                onClicked: {
+                                    if (parent.remote) { psDlg.openDialog(modelData.tab, true); player.resumeRemote(modelData.key); return }
+                                    win.returnTo = "games"; games.play(modelData.key, modelData.canResume) } }
                         }
                     }
                 }
@@ -222,10 +240,10 @@ Window {
                         model: [[720, 30], [720, 60], [1080, 30], [1080, 60]]
                         delegate: Rectangle {
                             required property var modelData
-                            width: 130 * startCol.k; height: 38 * startCol.k; radius: height / 2 * Theme.round
+                            width: Math.max(130 * startCol.k, dmText.implicitWidth + 28 * startCol.k); height: 38 * startCol.k; radius: height / 2 * Theme.round
                             color: dmMa.containsMouse ? Theme.surfaceHover : Theme.surfaceDeep; border.color: Theme.accentLine
                             border.width: Math.max(1, Theme.edge)
-                            Text { font.family: Theme.headCaps ? Theme.headFont : Theme.font; anchors.centerIn: parent; text: modelData[0] + "p · " + modelData[1] + " fps"; color: Theme.text
+                            Text { id: dmText; font.family: Theme.headCaps ? Theme.headFont : Theme.font; anchors.centerIn: parent; text: modelData[0] + "p · " + modelData[1] + " fps"; color: Theme.text
                                 font.pixelSize: (Theme.headCaps ? 10 : 14) * startCol.k; font.weight: Font.DemiBold; font.capitalization: Theme.headCaps ? Font.AllUppercase : Font.MixedCase }
                             MouseArea { id: dmMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: player.openDemo(modelData[1], modelData[0]) }
                         }

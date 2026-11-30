@@ -11,9 +11,11 @@ Item {
 
     // 0: PlayStation, 1: a PC through Moonlight (the last one used comes back)
     property int tab: 0
-    function openDialog(which) {
+    // (quiet: "Continue playing" starts the service itself; the tab only shows how it goes)
+    function openDialog(which, quiet) {
         if (which !== undefined) tab = which
         player.psStartSearch(); loginOpen = !player.psHasAccount; visible = true
+        if (quiet) return
         if (tab === 1) player.mlRefresh()
         if (tab === 2) player.gfnOpen()
         if (tab === 3) player.xcOpen()

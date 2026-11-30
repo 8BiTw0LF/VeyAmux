@@ -320,6 +320,17 @@ void PlayerBridge::gfnLibraryPage(const QJsonObject& from) {
             }
         }
         qInfo("geforcenow: library: %d games%s", int(gfnGames_.size()), ok ? "" : " (a later page failed)");
+        // "Continue playing" asked for a game: started now that the library is here
+        if (!gfnResumeApp_.isEmpty()) {
+            const QString want = gfnResumeApp_;
+            gfnResumeApp_.clear();
+            for (int i = 0; i < gfnGameData_.size(); ++i)
+                if (gfnGameData_.at(i).value("id").toString() == want) {
+                    gfnSet("ready");
+                    QTimer::singleShot(0, this, [this, i] { gfnPlay(i); });
+                    return;
+                }
+        }
         gfnSet("ready", gfnGames_.isEmpty() ? L("Your GeForce NOW library is empty: add games on play.geforcenow.com",
                                                 "Dit GeForce NOW-bibliotek er tomt: tilføj spil på play.geforcenow.com") : QString());
     }, 60000);
@@ -346,6 +357,12 @@ void PlayerBridge::gfnPlay(int index) {
             return;
         }
         gfnScope_ = r.value("scope").toObject();
+        {
+            QString image;
+            for (const QJsonObject& g : std::as_const(gfnGameData_))
+                if (g.value("id").toString() == appId) image = g.value("boxArtUrl").toString().isEmpty() ? g.value("imageUrl").toString() : g.value("boxArtUrl").toString();
+            rememberRemote("gfn:" + appId, {{"service", "gfn"}, {"tab", 2}, {"appId", appId}, {"title", gfnTitle_}, {"sub", "GeForce NOW"}, {"image", image}});
+        }
         QScreen* scr = window_ ? window_->screen() : nullptr;
         QJsonObject p{{"appId", variantId}, {"catalogAppId", appId}, {"variantId", variantId}, {"scope", gfnScope_},
                       {"title", gfnTitle_}, {"store", variant.value("store").toString()},
