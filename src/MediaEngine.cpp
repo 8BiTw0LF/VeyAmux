@@ -4,6 +4,7 @@
 #include "DemoSource.h"
 #include "RemotePlay.h"
 #include "Moonlight.h"
+#include "Xcloud.h"
 #include "Libretro.h"
 
 extern "C" {
@@ -330,7 +331,7 @@ bool MediaEngine::openCapture(const std::string& devicePath, const CaptureMode& 
     info_.height = cap_->height();
     info_.fps = cap_->fps();
     info_.videoCodec = CaptureSource::isScreenCast(devicePath) ? "PipeWire" : CaptureSource::isDemo(devicePath) ? "Demo"
-                    : CaptureSource::isMoonlight(devicePath) ? "Moonlight" : CaptureSource::isGfn(devicePath) ? "GeForce NOW" : CaptureSource::isRemotePlay(devicePath) ? "Remote Play" : CaptureSource::isRetro(devicePath) ? "Libretro"
+                    : CaptureSource::isMoonlight(devicePath) ? "Moonlight" : CaptureSource::isGfn(devicePath) ? "GeForce NOW" : CaptureSource::isXcloud(devicePath) ? "Xbox Cloud" : CaptureSource::isRemotePlay(devicePath) ? "Remote Play" : CaptureSource::isRetro(devicePath) ? "Libretro"
                     : fourccName(mode.fourcc);
     info_.audioCodec = audioSource.empty() ? "" : "live";
     capAudioSource_ = audioSource;
@@ -585,6 +586,7 @@ void MediaEngine::captureAudioLoop() {
     int tick = 0;
     while (!quit_) {
         if (psSound && CaptureSource::isMoonlight(capPath_)) moonlight::audio(buf.data(), int(buf.size() / 2));
+        else if (psSound && CaptureSource::isXcloud(capPath_)) xcloud::audio(buf.data(), int(buf.size() / 2));
         else if (psSound) remoteplay::audio(buf.data(), int(buf.size() / 2));
         else if (retroSound) retro::audio(buf.data(), int(buf.size() / 2));
         else if (demoSound) demo::audio(buf.data(), int(buf.size() / 2));

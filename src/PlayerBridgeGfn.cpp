@@ -317,6 +317,12 @@ void PlayerBridge::gfnPrepare() {
                                       st.value("width").toInt(1920), st.value("height").toInt(1080), st.value("fps").toInt(60),
                                       gfnTitle_.toStdString());
         if (portal_) portal_->closeSession();
+        if (engine_.isOpen()) {   // (its closing would otherwise end the session started here)
+            const QJsonObject keep = gfnSession_;
+            gfnSession_ = {};
+            closeMedia();
+            gfnSession_ = keep;
+        }
         gfnSet("ready");
         if (!startCapture("gfn:" + id, veyamux::CaptureMode{}, QString())) { gfnEndSession(); gfnSet("ready", status_); }
     }, 15000);

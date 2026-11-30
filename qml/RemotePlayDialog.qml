@@ -16,8 +16,9 @@ Item {
         player.psStartSearch(); loginOpen = !player.psHasAccount; visible = true
         if (tab === 1) player.mlRefresh()
         if (tab === 2) player.gfnOpen()
+        if (tab === 3) player.xcOpen()
     }
-    onTabChanged: { if (visible && tab === 1) player.mlRefresh(); if (visible && tab === 2) player.gfnOpen() }
+    onTabChanged: { if (visible && tab === 1) player.mlRefresh(); if (visible && tab === 2) player.gfnOpen(); if (visible && tab === 3) player.xcOpen() }
     property var mlHosts: player.mlHosts
     function close() { player.psStopSearch(); visible = false; closed() }
     property bool loginOpen: false
@@ -90,8 +91,28 @@ Item {
                 width: parent.width
                 spacing: 10
                 Text { font.family: Theme.headFont; width: parent.width; elide: Text.ElideRight; font.capitalization: Theme.headCaps ? Font.AllUppercase : Font.MixedCase
-                    text: dlg.tab === 0 ? "PlayStation Remote Play" : dlg.tab === 1 ? "Moonlight" : "GeForce NOW"; color: Theme.heading; font.pixelSize: 20 * Theme.headScale; font.weight: Font.DemiBold }
-                Segmented { width: parent.width; model: [tr("rpTabPs"), tr("rpTabPc"), "GeForce NOW"]; current: dlg.tab; onPicked: (i) => dlg.tab = i }
+                    text: dlg.tab === 0 ? "PlayStation Remote Play" : dlg.tab === 1 ? "Moonlight" : dlg.tab === 2 ? "GeForce NOW" : "Xbox Cloud"; color: Theme.heading; font.pixelSize: 20 * Theme.headScale; font.weight: Font.DemiBold }
+                Segmented { width: parent.width; model: [tr("rpTabPs"), tr("rpTabPc"), "GeForce NOW", "Xbox Cloud"]; current: dlg.tab; onPicked: (i) => dlg.tab = i }
+
+                // ================= Xbox Cloud (ungoogled-chromium with Better xCloud, headless; its tab is the source)
+                Column {
+                    visible: dlg.tab === 3
+                    width: parent.width; spacing: 10
+                    readonly property string st: player.xcState
+                    Hint { text: tr("xcIntro") }
+                    Hint { visible: player.xcMessage !== ""; text: player.xcMessage; color: Theme.warn }
+                    Btn { visible: parent.st === "missing"; text: tr("xcInstall"); primary: true; onClicked: player.xcInstall() }
+                    Hint { visible: parent.st === "installing"; text: tr("xcInstalling") + " " + player.xcProgress + " %" }
+                    Row {
+                        visible: parent.st === "ready"
+                        spacing: 8
+                        Btn { text: tr("xcPlay"); primary: true; onClicked: player.xcPlay() }
+                        Btn { text: tr("xcSignIn"); onClicked: player.xcSignIn() }
+                    }
+                    Hint { visible: parent.st === "ready"; text: tr("xcSignInHint") }
+                    Hint { visible: parent.st === "signIn"; text: tr("xcSigningIn"); color: Theme.accent }
+                    Hint { text: tr("xcNote") }
+                }
 
                 // ================= GeForce NOW (OpenNOW's core and streamer, the add-on)
                 Column {

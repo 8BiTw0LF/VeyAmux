@@ -4,6 +4,7 @@
 #include "RemotePlay.h"
 #include "Moonlight.h"
 #include "Gfn.h"
+#include "Xcloud.h"
 #include "ScreenCast.h"
 #include <cstdio>
 
@@ -527,6 +528,7 @@ bool CaptureSource::open(const std::string& path, const CaptureMode& mode, std::
         std::unique_ptr<NetStream> s;
         if (isMoonlight(path)) s = std::make_unique<moonlight::Stream>();
         else if (isGfn(path)) s = std::make_unique<gfn::Stream>();
+        else if (isXcloud(path)) s = std::make_unique<xcloud::Stream>();
         else s = std::make_unique<remoteplay::Stream>();
         if (!s->open(path, error)) return false;
         w_ = s->width(); h_ = s->height(); fps_ = s->fps();

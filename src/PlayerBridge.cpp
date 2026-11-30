@@ -6,6 +6,7 @@
 #include "DemoSource.h"
 #include "RemotePlay.h"
 #include "Moonlight.h"
+#include "Xcloud.h"
 #include "Libretro.h"
 #include "PulseDevices.h"
 #include <cstring>
@@ -55,6 +56,11 @@ PlayerBridge::PlayerBridge(const QString& shaderDir, QObject* parent)
     // a GeForce NOW stream that closes gives its cloud PC back
     connect(this, &PlayerBridge::closing, this, [this] {
         if (veyamux::CaptureSource::isGfn(curDevice_.toStdString())) gfnEndSession();
+        // the Xbox Cloud browser goes with its stream
+        if (veyamux::CaptureSource::isXcloud(curDevice_.toStdString())) { xcStopBrowser(); veyamux::xcloud::stopListening(); }
+    });
+    veyamux::xcloud::setRumbleCallback([this](int low, int high) {
+        QMetaObject::invokeMethod(this, [this, low, high] { emit psRumble(low, high); }, Qt::QueuedConnection);
     });
     veyamux::moonlight::setRumbleCallback([this](int low, int high) {
         QMetaObject::invokeMethod(this, [this, low, high] { emit psRumble(low, high); }, Qt::QueuedConnection);
@@ -239,6 +245,7 @@ PlayerBridge::~PlayerBridge() {
     saveSettings();
     veyamux::remoteplay::setRumbleCallback({});
     veyamux::moonlight::setRumbleCallback({});
+    veyamux::xcloud::setRumbleCallback({});
     // a running Remote Play task (registration, wake-up: up to ~40 s) is not waited for
     psQuit_->close();
     if (psWorker_.joinable()) psWorker_.detach();
@@ -1583,7 +1590,7 @@ bool PlayerBridge::openCaptureAuto(const QString& path) {
         openDemo(p.value(0).toInt(), p.size() > 1 ? p.at(1).toInt() : 1080);
         return true;
     }
-    if (veyamux::CaptureSource::isGfn(path.toStdString())) return false;
+    if (veyamux::CaptureSource::isGfn(path.toStdString()) || veyamux::CaptureSource::isXcloud(path.toStdString())) return false;
     if (veyamux::CaptureSource::isMoonlight(path.toStdString())) { mlResume(path.mid(3)); return true; }
     if (veyamux::CaptureSource::isRemotePlay(path.toStdString())) { psConnect(path.mid(3)); return true; }
     QString card;
@@ -1847,7 +1854,7 @@ void PlayerBridge::restartWithSource() {
     // (a game is not started again: the emulator would lose what is not saved)
     // (the demo and Remote Play are not "last": passed as they are, so a restart from the menu reconnects them)
     if (engine_.isOpen() && engine_.isLive() && !retroActive_)
-        if (!veyamux::CaptureSource::isGfn(curDevice_.toStdString()))   // (a GeForce NOW seat cannot be taken up again here)
+        if (!veyamux::CaptureSource::isGfn(curDevice_.toStdString()) && !veyamux::CaptureSource::isXcloud(curDevice_.toStdString()))   // (a cloud seat cannot be taken up again here)
             args << "--capture" << (demoActive_ || veyamux::CaptureSource::isRemotePlay(curDevice_.toStdString()) ? curDevice_ : QStringLiteral("last"));
 
     else if (engine_.isOpen() && !openFile_.isEmpty()) args << openFile_;

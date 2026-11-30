@@ -54,6 +54,8 @@ jobs:
           ./tests/run_retro_test.sh build
           # Moonlight: pairing, apps and launch against a pretend Sunshine host
           ./tests/run_moonlight_test.sh build
+          # Xbox Cloud: the bridge extension in headless Chromium against VeyAmux's WebSocket (pictures, sound, controller)
+          ./tests/run_xcloud_test.sh build
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

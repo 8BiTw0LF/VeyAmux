@@ -162,7 +162,7 @@ bool PlayerBridge::psHdr() const { return QSettings().value("ps/hdr", false).toB
 void PlayerBridge::setPsHdr(bool v) { QSettings().setValue("ps/hdr", v); emit psChanged(); }
 bool PlayerBridge::psActive() const {
     return engine_.isOpen() && (engine_.info().videoCodec == "Remote Play" || engine_.info().videoCodec == "Moonlight" ||
-                                engine_.info().videoCodec == "GeForce NOW");
+                                engine_.info().videoCodec == "GeForce NOW" || engine_.info().videoCodec == "Xbox Cloud");
 }
 
 void PlayerBridge::psSay(const QString& message, bool error) {

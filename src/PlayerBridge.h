@@ -266,6 +266,11 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(QString gfnUser READ gfnUser NOTIFY gfnChanged)
     Q_PROPERTY(QVariantList gfnGames READ gfnGames NOTIFY gfnChanged)
     Q_PROPERTY(int gfnProgress READ gfnProgress NOTIFY gfnChanged)
+    // Xbox Cloud (Xcloud.h, the browser BrowserAddon.h): "missing", "installing", "ready", "signIn" (the visible browser
+    // is open), the download's progress, a message
+    Q_PROPERTY(QString xcState READ xcState NOTIFY xcChanged)
+    Q_PROPERTY(QString xcMessage READ xcMessage NOTIFY xcChanged)
+    Q_PROPERTY(int xcProgress READ xcProgress NOTIFY xcChanged)
 public:
     explicit PlayerBridge(const QString& shaderDir, QObject* parent = nullptr);
     ~PlayerBridge() override;
@@ -753,6 +758,14 @@ public slots:
     Q_INVOKABLE void gfnRefresh();          // the library again
     Q_INVOKABLE void gfnPlay(int index);    // a game of gfnGames
     Q_INVOKABLE void gfnCancel();           // leaves the queue / ends the session
+    // Xbox Cloud
+    QString xcState() const { return xcState_; }
+    QString xcMessage() const { return xcMessage_; }
+    int xcProgress() const { return xcProgress_; }
+    Q_INVOKABLE void xcOpen();              // the tab is shown
+    Q_INVOKABLE void xcInstall();           // downloads ungoogled-chromium
+    Q_INVOKABLE void xcSignIn();            // the browser, visible, on xbox.com/play (the Microsoft sign-in, once)
+    Q_INVOKABLE void xcPlay();              // the browser, headless, its tab as the source
     // the controller, PlayStation layout (Gamepad -> RemotePlay); idle while the menu is open
     void psPad(quint32 buttons, double lx, double ly, double rx, double ry, double l2, double r2);
     void psPlayer(int player, quint32 buttons, double lx, double ly, double rx, double ry, double l2, double r2);
@@ -770,6 +783,7 @@ signals:
     void updateChanged();
     void psChanged();
     void gfnChanged();
+    void xcChanged();
     void psRumble(int low, int high);
     void demoChanged();
     void languageChanged();
@@ -987,6 +1001,15 @@ private:
     void gfnPoll();
     void gfnPrepare();
     void gfnEndSession();
+    // Xbox Cloud: the browser
+    QString xcState_ = "missing", xcMessage_;
+    int xcProgress_ = 0;
+    QProcess* xcBrowser_ = nullptr;
+    bool xcStopping_ = false;
+    void xcSet(const QString& state, const QString& message = {});
+    bool xcWriteExtension(int port, const QString& token, QString& dir);
+    QStringList xcCommonArgs() const;
+    void xcStopBrowser();
     QVariantList psSeen_;           // last discovery result
     void psRun(const QString& busy, std::function<void(QString& message, bool& error)> work, std::function<void()> done = {});
     void psSay(const QString& message, bool error);
