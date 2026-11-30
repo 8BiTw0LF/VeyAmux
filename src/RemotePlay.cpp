@@ -29,6 +29,10 @@ extern "C" {
 #include <algorithm>
 #include <cstdlib>
 #include <atomic>
+#include <sqlite3.h>
+#include <openssl/evp.h>
+#include <fcntl.h>
+#include <unistd.h>
 #include <cmath>
 #include <condition_variable>
 #include <cstdio>
@@ -349,6 +353,67 @@ bool psnGameToken(const std::string& npsso, std::string& refreshToken, std::stri
     if (code.empty()) { error = "PlayStation Network did not accept the sign-in for the game list"; return false; }
     std::string access;
     return tokens("code=" + code + "&redirect_uri=" + kAppRedirect + "&grant_type=authorization_code&token_format=jwt", access, refreshToken, error);
+}
+
+bool psnNpssoFromProfile(const std::string& profileDir, std::string& npsso, std::string& error) {
+    npsso.clear();
+    // newer Chromium keeps the cookies under Network/; a copy is read (the browser may hold the file)
+    std::string db;
+    for (const char* rel : {"/Default/Network/Cookies", "/Default/Cookies"})
+        if (access((profileDir + rel).c_str(), R_OK) == 0) { db = profileDir + rel; break; }
+    if (db.empty()) { error = "No sign-in in VeyAmux's browser yet"; return false; }
+    char tmpl[] = "/tmp/veyamux-cookies-XXXXXX";
+    const int fd = mkstemp(tmpl);
+    if (fd < 0) { error = "No temporary file"; return false; }
+    {
+        FILE* in = std::fopen(db.c_str(), "rb");
+        if (!in) { ::close(fd); unlink(tmpl); error = "The cookie store cannot be read"; return false; }
+        char buf[65536];
+        size_t n;
+        while ((n = std::fread(buf, 1, sizeof buf, in)) > 0) if (::write(fd, buf, n) != ssize_t(n)) break;
+        std::fclose(in);
+        ::close(fd);
+    }
+    sqlite3* h = nullptr;
+    std::string enc, plain;
+    int dbVersion = 0;
+    if (sqlite3_open_v2(tmpl, &h, SQLITE_OPEN_READONLY, nullptr) == SQLITE_OK) {
+        sqlite3_stmt* st = nullptr;
+        if (sqlite3_prepare_v2(h, "SELECT value FROM meta WHERE key='version'", -1, &st, nullptr) == SQLITE_OK && sqlite3_step(st) == SQLITE_ROW)
+            dbVersion = std::atoi(reinterpret_cast<const char*>(sqlite3_column_text(st, 0)));
+        sqlite3_finalize(st);
+        st = nullptr;
+        if (sqlite3_prepare_v2(h, "SELECT encrypted_value, value FROM cookies WHERE name='npsso' AND host_key LIKE '%sony.com' "
+                                  "ORDER BY expires_utc DESC LIMIT 1", -1, &st, nullptr) == SQLITE_OK && sqlite3_step(st) == SQLITE_ROW) {
+            enc.assign(static_cast<const char*>(sqlite3_column_blob(st, 0)), size_t(sqlite3_column_bytes(st, 0)));
+            if (const unsigned char* v = sqlite3_column_text(st, 1)) plain = reinterpret_cast<const char*>(v);
+        }
+        sqlite3_finalize(st);
+    }
+    sqlite3_close(h);
+    unlink(tmpl);
+    if (!plain.empty()) { npsso = plain; return true; }
+    if (enc.size() < 3 + 16) { error = "No PSN sign-in in VeyAmux's browser"; return false; }
+    // "v10": AES-128-CBC with Chromium's fixed key for the basic store (PBKDF2-SHA1 of "peanuts", salt "saltysalt", 1
+    // round), IV of 16 spaces; since cookie store version 24 the plain text starts with SHA-256(host) (32 bytes)
+    if (enc.compare(0, 3, "v10") != 0) { error = "The cookie is not in the basic store's format"; return false; }
+    unsigned char key[16];
+    PKCS5_PBKDF2_HMAC_SHA1("peanuts", 7, reinterpret_cast<const unsigned char*>("saltysalt"), 9, 1, sizeof key, key);
+    unsigned char iv[16];
+    std::memset(iv, ' ', sizeof iv);
+    EVP_CIPHER_CTX* c = EVP_CIPHER_CTX_new();
+    std::string out(enc.size(), '\0');
+    int len1 = 0, len2 = 0;
+    const bool ok = c && EVP_DecryptInit_ex(c, EVP_aes_128_cbc(), nullptr, key, iv) == 1 &&
+                    EVP_DecryptUpdate(c, reinterpret_cast<unsigned char*>(out.data()), &len1,
+                                      reinterpret_cast<const unsigned char*>(enc.data() + 3), int(enc.size() - 3)) == 1 &&
+                    EVP_DecryptFinal_ex(c, reinterpret_cast<unsigned char*>(out.data()) + len1, &len2) == 1;
+    EVP_CIPHER_CTX_free(c);
+    if (!ok) { error = "The cookie could not be read"; return false; }
+    out.resize(size_t(len1 + len2));
+    if (dbVersion >= 24 && out.size() > 32) out.erase(0, 32);
+    npsso = out;
+    return !npsso.empty();
 }
 
 bool psnRecentGames(std::string& refreshToken, std::vector<PsnTitle>& out, std::string& error) {

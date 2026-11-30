@@ -25,9 +25,7 @@
         ws.onopen = () => {
             if (!sso) {
                 ws.send(JSON.stringify({psnRedirect: location.href}));
-                // then the sign-in's cookie for the game list (names and pictures in "Continue playing")
-                setTimeout(() => { location.href = "https://ca.account.sony.com/api/v1/ssocookie"; }, 300);
-                return;
+                return;   // (VeyAmux closes the window and reads the sign-in's cookie from its own profile)
             }
             const read = () => {
                 let npsso = "";

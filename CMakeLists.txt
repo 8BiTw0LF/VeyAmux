@@ -157,7 +157,9 @@ target_include_directories(veyamux_media PRIVATE ${PIPEWIRE_INCLUDE_DIRS})
 target_link_libraries(veyamux_media PRIVATE ${CMAKE_DL_LIBS})
 # zip / 7z / rar files (games, downloaded emulator cores)
 pkg_check_modules(LIBARCHIVE REQUIRED IMPORTED_TARGET libarchive)
-target_link_libraries(veyamux_media PRIVATE PkgConfig::LIBARCHIVE veyamux_rcheevos CURL::libcurl)
+# the PSN sign-in cookie, read from VeyAmux's own browser profile (RemotePlay.cpp, psnNpssoFromProfile)
+pkg_check_modules(SQLITE REQUIRED IMPORTED_TARGET sqlite3)
+target_link_libraries(veyamux_media PRIVATE PkgConfig::LIBARCHIVE PkgConfig::SQLITE veyamux_rcheevos CURL::libcurl)
 target_link_libraries(veyamux_media PUBLIC veyamux_core PkgConfig::FFMPEG PkgConfig::PULSE Threads::Threads veyamux_chiaki veyamux_moonlight)
 find_package(Threads REQUIRED)
 add_executable(veyamux-ps-decode-test src/ps_decode_test.cpp)
@@ -219,7 +221,7 @@ qt_add_resources(veyamux "qml" PREFIX "/" FILES
   qml/qmldir qml/Theme.qml qml/Strings.js qml/Main.qml qml/Menu.qml qml/CaptureDialog.qml qml/RemotePlayDialog.qml qml/Library.qml qml/FrameGenSection.qml qml/ObsSection.qml qml/RecordSection.qml qml/IconButton.qml qml/VSlider.qml qml/Segmented.qml qml/ToggleSwitch.qml
   qml/icons/capture.svg qml/icons/play.svg qml/icons/pause.svg qml/icons/volume.svg qml/icons/mute.svg qml/icons/fullscreen.svg
   qml/icons/exitfs.svg qml/icons/folder.svg qml/icons/sparkles.svg qml/icons/back10.svg qml/icons/fwd10.svg qml/icons/logo.svg
-  qml/icons/picture.svg qml/icons/display.svg qml/icons/record.svg qml/icons/system.svg qml/icons/gamepad.svg qml/icons/download.svg qml/icons/check.svg qml/icons/close.svg qml/icons/waves.svg qml/icons/bug.svg
+  qml/icons/picture.svg qml/icons/display.svg qml/icons/record.svg qml/icons/system.svg qml/icons/gamepad.svg qml/icons/svc-ps.svg qml/icons/svc-moonlight.svg qml/icons/svc-gfn.svg qml/icons/svc-xbox.svg qml/icons/download.svg qml/icons/check.svg qml/icons/close.svg qml/icons/waves.svg qml/icons/bug.svg
   qml/icons/home.svg qml/icons/back.svg qml/icons/save.svg qml/icons/restore.svg qml/icons/reset.svg qml/icons/tv.svg qml/icons/plus.svg qml/icons/refresh.svg qml/icons/image.svg qml/icons/trash.svg qml/icons/spinner.svg qml/icons/joystick.svg qml/icons/subtitles.svg qml/icons/audiotrack.svg qml/icons/search.svg qml/icons/trophy.svg
   qml/icons/logo-vice.svg qml/icons/logo-code.svg qml/icons/logo-inferno.svg qml/icons/logo-retro.svg
   qml/fonts/PressStart2P-Regular.ttf qml/fonts/Cinzel-Variable.ttf qml/fonts/Inter-Black.ttf qml/fonts/Inter-SemiBold.ttf

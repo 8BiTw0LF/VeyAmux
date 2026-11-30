@@ -280,8 +280,10 @@ void PlayerBridge::psOpenLogin() {
             if (!psLoginBrowser_) return;
             qInfo("PlayStation: the sign-in came back from VeyAmux's browser");
             psSetLogin(redirect);
-            // the window goes on to the sign-in's cookie (the game list), and closes then, or in 15 s
-            QTimer::singleShot(15000, this, [this] { psCloseLoginBrowser(); });
+            // the same sign-in gives the game list: the window closes (the browser writes its cookies then), and the
+            // sign-in's cookie is read from its profile
+            psCloseLoginBrowser();
+            QTimer::singleShot(3000, this, [this] { psTokenFromProfile(true); });
         });
     });
     if (!psLoginBrowser_) {
@@ -534,6 +536,29 @@ QVariantList PlayerBridge::remoteRecent() const {
 void PlayerBridge::psCloseLoginBrowser() {
     if (psLoginBrowser_ && psLoginBrowser_->state() != QProcess::NotRunning) psLoginBrowser_->terminate();
     if (!(xcBrowser_ && xcBrowser_->state() != QProcess::NotRunning)) veyamux::xcloud::stopListening();
+}
+
+// The game list's token from the PSN sign-in kept in VeyAmux's browser profile, without any window (Asobi reads its own
+// web view's sign-in the same way): after a sign-in there, and at start when the token is missing.
+void PlayerBridge::psTokenFromProfile(bool afterSignIn) {
+    if (psCovers() && !afterSignIn) return;
+    const std::string profile = (QDir::homePath() + "/.local/share/VeyAmux/xcloud/psn-profile").toStdString();
+    std::thread([this, quit = psQuit_, profile, afterSignIn] {
+        std::string npsso, refresh, e;
+        bool ok = rp::psnNpssoFromProfile(profile, npsso, e);
+        if (ok) ok = rp::psnGameToken(npsso, refresh, e);
+        if (quit->load()) return;
+        quit->post(this, [this, ok, refresh, e, afterSignIn] {
+            if (!ok) {
+                if (afterSignIn) qWarning("PlayStation: no game list from the sign-in: %s", e.c_str());
+                else qInfo("PlayStation: no game list sign-in kept (%s)", e.c_str());
+                return;
+            }
+            QSettings().setValue("ps/psnGameToken", QString::fromStdString(refresh));
+            qInfo("PlayStation: game names and pictures from PlayStation Network are on");
+            emit psChanged();
+        });
+    }).detach();
 }
 
 bool PlayerBridge::psCovers() const { return !QSettings().value("ps/psnGameToken").toString().isEmpty(); }

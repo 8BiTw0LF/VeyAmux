@@ -1058,6 +1058,7 @@ private:
     void psClosedConsole(const QString& id);   // the game that ran, into "Continue playing"; the window's state cleared
     void psGameCard(const QString& id, const QString& titleId);   // its name and picture from the PSN game list
     void psCloseLoginBrowser();
+    void psTokenFromProfile(bool afterSignIn);
     bool psCovers() const;              // the PSN game list's token is kept (names and pictures)
     int xcBrowserLines_ = 0;            // the browser's error lines logged this start         // the sign-in window was opened by itself once since the button
     void xcSet(const QString& state, const QString& message = {});

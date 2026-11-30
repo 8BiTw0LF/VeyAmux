@@ -60,6 +60,9 @@ struct PsnTitle {
     std::string titleId, name, image, lastPlayed;   // lastPlayed: ISO 8601, UTC
 };
 bool psnGameToken(const std::string& npsso, std::string& refreshToken, std::string& error);
+// The NPSSO cookie of a PSN sign-in done in VeyAmux's own browser (ungoogled-chromium, --password-store=basic): read
+// from that profile's cookie store, so the one Remote Play sign-in also gives the game list. "" when there is none.
+bool psnNpssoFromProfile(const std::string& profileDir, std::string& npsso, std::string& error);
 bool psnRecentGames(std::string& refreshToken, std::vector<PsnTitle>& out, std::string& error);
 
 // ---- registration (blocking, up to ~30 s): `pin` = the 8 digits the console shows. A console that never answered the

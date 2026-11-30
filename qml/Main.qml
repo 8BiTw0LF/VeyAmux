@@ -203,12 +203,11 @@ Window {
                                 source: !parent.remote ? "icons/joystick.svg" : modelData.service === "moonlight" ? "icons/display.svg"
                                         : modelData.service === "ps" ? "icons/gamepad.svg" : "icons/tv.svg"
                                 sourceSize: Qt.size(52, 52); opacity: 0.5 }
-                            // the service, top left (a stream, not a retro game)
-                            Rectangle { visible: parent.remote; x: 5 * startCol.k; y: 5 * startCol.k; radius: 4 * Theme.round
-                                width: svcText.implicitWidth + 8 * startCol.k; height: svcText.implicitHeight + 2 * startCol.k; color: Theme.surfaceDeep; opacity: 0.9
-                                Text { id: svcText; anchors.centerIn: parent; font.family: Theme.font; font.pixelSize: 9 * startCol.k; color: Theme.muted
-                                    text: modelData.service === "ps" ? "PlayStation" : modelData.service === "moonlight" ? "Moonlight"
-                                          : modelData.service === "gfn" ? "GeForce NOW" : "Xbox Cloud" } }
+                            // the service as a small icon in the corner (a stream, not a retro game), clear of the cover
+                            Rectangle { visible: parent.remote; x: 4 * startCol.k; y: 4 * startCol.k; width: 22 * startCol.k; height: width
+                                radius: width / 2 * Theme.round; color: "#d9101014"
+                                Image { anchors.centerIn: parent; width: 14 * startCol.k; height: width; sourceSize: Qt.size(32, 32)
+                                    source: "icons/svc-" + (modelData.service || "ps") + ".svg" } }
                             Text { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 6 * startCol.k }
                                 font.family: Theme.font; font.pixelSize: 12 * startCol.k; color: Theme.heading; elide: Text.ElideRight
                                 horizontalAlignment: Text.AlignHCenter; text: (modelData.canResume ? "▶ " : "") + modelData.title }
