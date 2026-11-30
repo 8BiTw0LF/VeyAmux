@@ -508,6 +508,7 @@ struct Stream::Impl {
     bool quit = false;
     std::string quitReason;
     bool pinSent = false;
+    std::thread pinThread;   // hands the login passcode over (not from the event callback: see LOGIN_PIN_REQUEST)
 
     std::mutex audioM;
     std::deque<int16_t> audio;   // interleaved stereo, 48 kHz
@@ -530,6 +531,7 @@ struct Stream::Impl {
     ~Impl() { stop(); }
 
     void stop() {
+        if (pinThread.joinable()) pinThread.join();
         if (started) { chiaki_session_stop(&session); chiaki_session_join(&session); started = false; }
         if (dualSense) { haptics.reset(); dualsense::clearTriggers(); dualSense = false; }
         if (sessionInit) { chiaki_session_fini(&session); sessionInit = false; }
@@ -681,8 +683,17 @@ struct Stream::Impl {
             const std::string& pc = s->cfg.passcode;
             if (!pc.empty() && !e->login_pin_request.pin_incorrect && !s->pinSent) {
                 s->pinSent = true;
-                chiaki_session_set_login_pin(&s->session, reinterpret_cast<const uint8_t*>(pc.data()), pc.size());
+                // chiaki sends this event from its session thread while it holds the session's state mutex, which
+                // chiaki_session_set_login_pin locks too: called here, the session thread waited on itself for good
+                // (VeyAmux froze on the console's passcode screen). chiaki-ng's own app sets the PIN later, from its UI
+                // thread; so does VeyAmux, from a thread of its own.
+                std::fprintf(stderr, "Remote Play: the console asks for its login passcode; sending it\n");
+                s->pinThread = std::thread([s, pc] {
+                    chiaki_session_set_login_pin(&s->session, reinterpret_cast<const uint8_t*>(pc.data()), pc.size());
+                });
             } else {
+                std::fprintf(stderr, "Remote Play: the console asks for its login passcode (%s)\n",
+                             pc.empty() ? "none saved" : "the saved one was wrong");
                 std::lock_guard l(s->m);
                 s->quit = true;
                 s->quitReason = pc.empty() ? "The console asks for its login passcode: enter it in the Remote Play window"
