@@ -54,6 +54,9 @@ std::function<void(int, int)> g_rumble;
 std::function<void(const std::string&)> g_state;
 std::atomic<bool> g_everConnected{false};
 std::atomic<bool> g_firstPicture{false};
+std::mutex g_padM;
+std::string g_lastPad;   // the controller's last state sent (only changes are sent; a new connection gets it again)
+void sendText(int fd, const std::string& s);
 std::atomic<uint64_t> g_bytes{0};
 
 bool readAll(int fd, void* buf, size_t n) {
@@ -254,6 +257,11 @@ void serve() {
         { std::lock_guard l(g_activeM); if (g_active) { std::lock_guard s(g_active->m); g_active->connected = true; } }
         g_everConnected = true;
         std::fprintf(stderr, "xcloud: the page's bridge connected\n");
+        {   // the controller as it is now (the page may have reloaded)
+            std::string pad;
+            { std::lock_guard p(g_padM); pad = g_lastPad; }
+            if (!pad.empty()) { std::lock_guard s(g_srv.sendM); sendText(fd, pad); }
+        }
         std::vector<uint8_t> msg;
         bool msgBinary = false;
         for (;;) {
@@ -394,14 +402,12 @@ void setController(uint32_t buttons, double lx, double ly, double rx, double ry,
         if (!g_active) return;
     }
     // only on a change (the bridge holds the state between messages)
-    static std::mutex lastM;
-    static std::string last;
     char buf[160];
     std::snprintf(buf, sizeof buf, "{\"pad\":[%u,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f]}", buttons, lx, ly, rx, ry, l2, r2);
     {
-        std::lock_guard l(lastM);
-        if (last == buf) return;
-        last = buf;
+        std::lock_guard l(g_padM);
+        if (g_lastPad == buf) return;
+        g_lastPad = buf;
     }
     std::lock_guard l(g_srv.m);
     if (g_srv.clientFd < 0) return;

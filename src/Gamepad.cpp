@@ -416,6 +416,7 @@ void GamepadInput::setDir(const QString& dir, bool down) {
 void GamepadInput::setGrabbed(bool g) {
     if (g == wantGrab_) return;
     wantGrab_ = g;
+    qInfo("Controller: %s", g ? "the menu has it" : "the game / stream has it");
     if (!g) { heldDir_.clear(); repeat_.stop(); }
     if (g) emit analog(0, 0, 0, 0, 0, 0, false);   // the demo stops swimming while the menu is open
     if (g) emit padState(0, 0, 0, 0, 0, 0, 0);       // and Remote Play gets an idle controller
