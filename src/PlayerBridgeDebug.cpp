@@ -17,6 +17,7 @@
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
+#include <QRegularExpression>
 #include <QFile>
 #include <QGuiApplication>
 #include <QScreen>
@@ -275,6 +276,45 @@ QString PlayerBridge::saveReport(const QString& note) {
         for (int i = 0; i < std::min<int>(3, crashes.size()); ++i)
             o << "### " << QFileInfo(crashes[i]).fileName() << " (" << QFileInfo(crashes[i]).lastModified().toString(Qt::ISODate)
               << ")\n\n```\n" << diag::readText(crashes[i], 32 * 1024) << "\n```\n";
+    }
+
+    // the end of a file's text (the last maxLines lines of its last 256 KiB), with anything secret-looking hidden
+    auto tailOf = [](const QString& path, int maxLines) {
+        QFile f(path);
+        if (!f.open(QIODevice::ReadOnly)) return QStringList();
+        const qint64 n = std::min<qint64>(f.size(), 256 * 1024);
+        f.seek(f.size() - n);
+        QStringList lines = QString::fromUtf8(f.readAll()).split('\n');
+        if (n < f.size() && !lines.isEmpty()) lines.removeFirst();   // (a cut line)
+        while (!lines.isEmpty() && lines.last().trimmed().isEmpty()) lines.removeLast();
+        if (lines.size() > maxLines) lines = lines.mid(lines.size() - maxLines);
+        static const QRegularExpression secret(
+            QStringLiteral(R"((token|key|auth\w*|secret|password|cookie|session_?id|jwt|bearer)(["']?\s*[:=]\s*["']?)[^\s"',;&]+)"),
+            QRegularExpression::CaseInsensitiveOption);
+        static const QRegularExpression query(QStringLiteral(R"((https?://[^\s?"']+)\?[^\s"']*)"));
+        static const QRegularExpression longId(QStringLiteral(R"(\b[A-Za-z0-9_\-+/=]{40,}\b)"));
+        for (QString& l : lines) {
+            l.replace(secret, QStringLiteral("\\1\\2(hidden)"));
+            l.replace(query, QStringLiteral("\\1?(hidden)"));
+            l.replace(longId, QStringLiteral("(hidden)"));
+        }
+        return lines;
+    };
+    // the run that crashed last: its own log's end (the report is usually made in the next run)
+    if (!crashes.isEmpty()) {
+        const QString head = diag::readText(crashes.first(), 2048);
+        const int at = head.indexOf(QStringLiteral("\nlog: "));
+        const QString crashedLog = at < 0 ? QString() : head.mid(at + 6).section('\n', 0, 0).trimmed();
+        if (!crashedLog.isEmpty() && crashedLog != diag::logFile() && QFileInfo::exists(crashedLog))
+            o << "\n<details><summary>The crashed run's log (" << QFileInfo(crashedLog).fileName() << ", newest 300 lines)</summary>\n\n```\n"
+              << tailOf(crashedLog, 300).join('\n') << "\n```\n</details>\n";
+    }
+    // GeForce NOW's streamer (its own log)
+    {
+        const QString sl = diag::debugDir().isEmpty() ? QString() : diag::debugDir() + "/geforcenow-streamer.log";
+        if (!sl.isEmpty() && QFileInfo::exists(sl))
+            o << "\n## GeForce NOW streamer\n\n<details><summary>geforcenow-streamer.log (" << QFileInfo(sl).lastModified().toString(Qt::ISODate)
+              << ", newest 300 lines)</summary>\n\n```\n" << tailOf(sl, 300).join('\n') << "\n```\n</details>\n";
     }
 
     o << "\n## Log (newest " << 500 << " lines)\n\n<details><summary>log</summary>\n\n```\n" << diag::recentLog(500).join('\n')

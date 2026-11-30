@@ -91,6 +91,7 @@ static bool probeVulkan(const QString& platform) {
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     if (!platform.isEmpty()) env.insert("QT_QPA_PLATFORM", platform);
     env.insert("DISABLE_LSFGVK", "1");      // test the UI backend itself, not an optional frame-generation layer
+    env.insert("QT_MESSAGE_PATTERN", "UI probe: %{message}");   // (its lines in the log, apart from this process's)
     probe.setProcessEnvironment(env);
     probe.start(QCoreApplication::applicationFilePath(), {"--probe-ui"});
     const bool ok = probe.waitForFinished(20000) && probe.exitStatus() == QProcess::NormalExit && probe.exitCode() == 0;
@@ -465,6 +466,9 @@ int main(int argc, char** argv) {
     player.setRunContext(vulkanUi, lsfgEnabled, lsfgCrashed);
     // Test hook: the capture dialog's signal test with sample results (VEYAMUX_TEST_SIGNALTEST=1, for screenshots)
     if (qEnvironmentVariableIsSet("VEYAMUX_TEST_SIGNALTEST")) player.sampleSignalTest();
+    // Test hook: the Full report written after a few seconds, its path on stdout (VEYAMUX_TEST_REPORT=1)
+    if (qEnvironmentVariableIsSet("VEYAMUX_TEST_REPORT"))
+        QTimer::singleShot(4000, &player, [&player] { std::printf("report: %s\n", qPrintable(player.saveReport("test"))); std::fflush(stdout); });
     engine.load(QUrl("qrc:/qml/Main.qml"));
     if (engine.rootObjects().isEmpty()) return 1;
     auto* win = qobject_cast<QQuickWindow*>(engine.rootObjects().first());

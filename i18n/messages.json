@@ -197,7 +197,10 @@
   "The GeForce NOW streamer is not loaded": "GeForce NOW-streameren er ikke indlæst",
   "Start the game in the GeForce NOW window first": "Start spillet i GeForce NOW-vinduet først",
   "The GeForce NOW streamer refused the session": "GeForce NOW-streameren afviste sessionen",
-  "The GeForce NOW add-on is not published yet": "GeForce NOW-tilføjelsen er ikke udgivet endnu"
+  "The GeForce NOW add-on is not published yet": "GeForce NOW-tilføjelsen er ikke udgivet endnu",
+  "The graphics card cannot use GeForce NOW's decoded video": "Grafikkortet kan ikke bruge GeForce NOW's afkodede video",
+  "GeForce NOW's pictures could not be recorded": "GeForce NOW's billeder kunne ikke optages",
+  "GeForce NOW's stream could not start: ": "GeForce NOW's stream kunne ikke starte: "
  },
  "de": {
   " (CPU)": " (CPU)",
@@ -491,7 +494,10 @@
   "The GeForce NOW streamer is not loaded": "Der GeForce-NOW-Streamer ist nicht geladen",
   "Start the game in the GeForce NOW window first": "Starte das Spiel zuerst im GeForce-NOW-Fenster",
   "The GeForce NOW streamer refused the session": "Der GeForce-NOW-Streamer hat die Sitzung abgelehnt",
-  "The GeForce NOW add-on is not published yet": "Das GeForce-NOW-Add-on ist noch nicht veröffentlicht"
+  "The GeForce NOW add-on is not published yet": "Das GeForce-NOW-Add-on ist noch nicht veröffentlicht",
+  "The graphics card cannot use GeForce NOW's decoded video": "Die Grafikkarte kann das dekodierte Video von GeForce NOW nicht verwenden",
+  "GeForce NOW's pictures could not be recorded": "Die Bilder von GeForce NOW konnten nicht aufgezeichnet werden",
+  "GeForce NOW's stream could not start: ": "Der Stream von GeForce NOW konnte nicht starten: "
  },
  "es": {
   " (CPU)": " (CPU)",
@@ -785,7 +791,10 @@
   "The GeForce NOW streamer is not loaded": "El streamer de GeForce NOW no está cargado",
   "Start the game in the GeForce NOW window first": "Inicia primero el juego en la ventana de GeForce NOW",
   "The GeForce NOW streamer refused the session": "El streamer de GeForce NOW rechazó la sesión",
-  "The GeForce NOW add-on is not published yet": "El complemento de GeForce NOW aún no está publicado"
+  "The GeForce NOW add-on is not published yet": "El complemento de GeForce NOW aún no está publicado",
+  "The graphics card cannot use GeForce NOW's decoded video": "La tarjeta gráfica no puede usar el vídeo decodificado de GeForce NOW",
+  "GeForce NOW's pictures could not be recorded": "No se pudieron grabar las imágenes de GeForce NOW",
+  "GeForce NOW's stream could not start: ": "No se pudo iniciar la transmisión de GeForce NOW: "
  },
  "fr": {
   " (CPU)": " (CPU)",
@@ -1079,7 +1088,10 @@
   "The GeForce NOW streamer is not loaded": "Le streamer GeForce NOW n'est pas chargé",
   "Start the game in the GeForce NOW window first": "Lancez d'abord le jeu dans la fenêtre GeForce NOW",
   "The GeForce NOW streamer refused the session": "Le streamer GeForce NOW a refusé la session",
-  "The GeForce NOW add-on is not published yet": "Le module GeForce NOW n'est pas encore publié"
+  "The GeForce NOW add-on is not published yet": "Le module GeForce NOW n'est pas encore publié",
+  "The graphics card cannot use GeForce NOW's decoded video": "La carte graphique ne peut pas utiliser la vidéo décodée de GeForce NOW",
+  "GeForce NOW's pictures could not be recorded": "Les images de GeForce NOW n'ont pas pu être enregistrées",
+  "GeForce NOW's stream could not start: ": "Le flux de GeForce NOW n'a pas pu démarrer : "
  },
  "nb": {
   " (CPU)": " (CPU)",
@@ -1373,7 +1385,10 @@
   "The GeForce NOW streamer is not loaded": "GeForce NOW-strømmeren er ikke lastet",
   "Start the game in the GeForce NOW window first": "Start spillet i GeForce NOW-vinduet først",
   "The GeForce NOW streamer refused the session": "GeForce NOW-strømmeren avviste økten",
-  "The GeForce NOW add-on is not published yet": "GeForce NOW-tillegget er ikke publisert ennå"
+  "The GeForce NOW add-on is not published yet": "GeForce NOW-tillegget er ikke publisert ennå",
+  "The graphics card cannot use GeForce NOW's decoded video": "Grafikkortet kan ikke bruke GeForce NOWs dekodede video",
+  "GeForce NOW's pictures could not be recorded": "GeForce NOWs bilder kunne ikke tas opp",
+  "GeForce NOW's stream could not start: ": "GeForce NOWs strøm kunne ikke starte: "
  },
  "ru": {
   " (CPU)": " (CPU)",
@@ -1667,7 +1682,10 @@
   "The GeForce NOW streamer is not loaded": "Стример GeForce NOW не загружен",
   "Start the game in the GeForce NOW window first": "Сначала запустите игру в окне GeForce NOW",
   "The GeForce NOW streamer refused the session": "Стример GeForce NOW отклонил сеанс",
-  "The GeForce NOW add-on is not published yet": "Дополнение GeForce NOW ещё не опубликовано"
+  "The GeForce NOW add-on is not published yet": "Дополнение GeForce NOW ещё не опубликовано",
+  "The graphics card cannot use GeForce NOW's decoded video": "Видеокарта не может использовать декодированное видео GeForce NOW",
+  "GeForce NOW's pictures could not be recorded": "Не удалось записать изображения GeForce NOW",
+  "GeForce NOW's stream could not start: ": "Не удалось запустить поток GeForce NOW: "
  },
  "sv": {
   " (CPU)": " (CPU)",
@@ -1961,6 +1979,9 @@
   "The GeForce NOW streamer is not loaded": "GeForce NOW-streamern är inte inläst",
   "Start the game in the GeForce NOW window first": "Starta spelet i GeForce NOW-fönstret först",
   "The GeForce NOW streamer refused the session": "GeForce NOW-streamern avvisade sessionen",
-  "The GeForce NOW add-on is not published yet": "GeForce NOW-tillägget är inte publicerat än"
+  "The GeForce NOW add-on is not published yet": "GeForce NOW-tillägget är inte publicerat än",
+  "The graphics card cannot use GeForce NOW's decoded video": "Grafikkortet kan inte använda GeForce NOW:s avkodade video",
+  "GeForce NOW's pictures could not be recorded": "GeForce NOW:s bilder kunde inte spelas in",
+  "GeForce NOW's stream could not start: ": "GeForce NOW:s ström kunde inte starta: "
  }
 }

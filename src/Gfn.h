@@ -21,6 +21,8 @@ namespace veyamux::gfn {
 // Loads the streamer once (the add-on's .so) and asks it what it can decode: the JSON of its "hello" answer's
 // capabilities, which the core needs for a session (runtimeCapabilities). Blocking (up to a few seconds).
 bool load(const std::string& libraryPath, std::string& capabilitiesJson, std::string& error);
+// The streamer's own log file (set before load)
+void setLogFile(const std::string& path);
 bool loaded();
 // The context of a ready session (the core's streamer.prepare answer: {"context": ...}) for the next "gfn:<session id>".
 void setStartContext(const std::string& sessionId, const std::string& contextJson, int width, int height, int fps,

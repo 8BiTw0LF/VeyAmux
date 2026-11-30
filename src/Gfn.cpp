@@ -15,6 +15,7 @@
 #include <cmath>
 #include <condition_variable>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <mutex>
@@ -50,6 +51,7 @@ OpenNowStreamer* g_handle = nullptr;
 std::map<std::string, std::string> g_responses;   // id -> the response's JSON
 std::string g_capabilities;
 bool g_frameReady = false;
+std::string g_logPath;
 std::function<void(const std::string&)> g_eventCb;
 int g_seq = 0;
 
@@ -74,17 +76,24 @@ std::string field(const std::string& json, const char* name) {
     return out;
 }
 
+void failActive(const std::string& why);
 void onResponse(const uint8_t* bytes, size_t n, void*) {
     const std::string s(reinterpret_cast<const char*>(bytes), n);
     std::function<void(const std::string&)> cb;
+    std::string id;
     {
         std::lock_guard l(g_m);
-        const std::string id = field(s, "id");
+        id = field(s, "id");
         if (!id.empty()) g_responses[id] = s;
         cb = g_eventCb;
     }
     g_cv.notify_all();
     if (cb) cb(s);
+    // the stream's own start refused (the answer comes when the connection fails)
+    if (id.rfind("vm-start-", 0) == 0 && field(s, "type") == "error") {
+        const std::string msg = field(s, "message");
+        failActive("GeForce NOW's stream could not start: " + (msg.empty() ? std::string("no reason given") : msg));
+    }
 }
 void onEvent(const uint8_t* bytes, size_t n, void* user) { onResponse(bytes, n, user); }
 void onFrame(void*) {
@@ -111,6 +120,27 @@ std::string call(const std::string& type, const std::string& extra, int timeoutM
 
 } // namespace
 
+const char* statusName(int st) {
+    switch (st) {
+    case OPENNOW_STREAMER_OK: return "ok";
+    case OPENNOW_STREAMER_NULL_POINTER: return "null pointer";
+    case OPENNOW_STREAMER_INVALID_CONFIG: return "invalid config";
+    case OPENNOW_STREAMER_CLOSED: return "closed";
+    case OPENNOW_STREAMER_NO_FRAME: return "no frame";
+    case OPENNOW_STREAMER_GRAPHICS_UNAVAILABLE: return "graphics unavailable";
+    case OPENNOW_STREAMER_WRONG_THREAD: return "wrong thread";
+    case OPENNOW_STREAMER_STALE_FRAME: return "stale frame";
+    case OPENNOW_STREAMER_RENDER_FAILED: return "render failed";
+    case OPENNOW_STREAMER_SCENE_GRAPH_ACTIVE: return "scene graph active";
+    case OPENNOW_STREAMER_FRAME_ALREADY_RECORDED: return "frame already recorded";
+    case OPENNOW_STREAMER_GRAPHICS_UNSUPPORTED: return "graphics unsupported";
+    case OPENNOW_STREAMER_PANIC: return "panic";
+    default: return "other";
+    }
+}
+
+void setLogFile(const std::string& path) { std::lock_guard l(g_m); g_logPath = path; }
+
 bool load(const std::string& libraryPath, std::string& capabilitiesJson, std::string& error) {
     {
         std::lock_guard l(g_m);
@@ -130,10 +160,23 @@ bool load(const std::string& libraryPath, std::string& capabilitiesJson, std::st
         error = "The GeForce NOW streamer is not the expected version";
         return false;
     }
-    // its own Vulkan device: one whose graphics queue is free for VeyAmux's copies, next to its decode queues
+    {
+        std::string lp;
+        { std::lock_guard l(g_m); lp = g_logPath; }
+        if (!lp.empty()) a.logFile(lp.c_str());   // the streamer's own log (in the Full report)
+    }
+    // its own Vulkan device: one whose graphics queue is free for VeyAmux's copies, next to its decode queues. It is
+    // never shown, so the implicit layers of VeyAmux's process (lsfg-vk, overlays, VeyAmux's own) are kept off it:
+    // the loader reads VK_LOADER_LAYERS_DISABLE at each new instance
     OpenNowStreamerVulkanDevice* vdev = nullptr;
     OpenNowStreamerVulkanDeviceInfo info{};
-    if (a.deviceCreate(&vdev) == OPENNOW_STREAMER_OK && vdev) {
+    const char* oldDisable = std::getenv("VK_LOADER_LAYERS_DISABLE");
+    const std::string keep = oldDisable ? oldDisable : "";
+    if (std::getenv("VEYAMUX_GFN_LAYERS") == nullptr) setenv("VK_LOADER_LAYERS_DISABLE", "~implicit~", 1);
+    const OpenNowStreamerStatus made = a.deviceCreate(&vdev);
+    if (oldDisable) setenv("VK_LOADER_LAYERS_DISABLE", keep.c_str(), 1); else unsetenv("VK_LOADER_LAYERS_DISABLE");
+    std::fprintf(stderr, "geforcenow: streamer Vulkan device: %s\n", statusName(made));
+    if (made == OPENNOW_STREAMER_OK && vdev) {
         info.version = OPENNOW_STREAMER_VULKAN_DEVICE_INFO_VERSION;
         info.struct_size = sizeof info;
         if (a.deviceInfo(vdev, &info) != OPENNOW_STREAMER_OK) info = {};
@@ -281,7 +324,12 @@ struct Stream::Impl {
         gc.device = g_info.device;
         gc.queue = g_info.graphics_queue;
         gc.queue_family_index = g_info.graphics_queue_family_index;
-        if (api.setGraphics(h, &gc) != OPENNOW_STREAMER_OK) { fail("The GeForce NOW streamer refused the graphics device"); return; }
+        const OpenNowStreamerStatus gs = api.setGraphics(h, &gc);
+        if (gs != OPENNOW_STREAMER_OK) {
+            std::fprintf(stderr, "geforcenow: set_graphics_context: %s (%d)\n", statusName(gs), int(gs));
+            fail("The GeForce NOW streamer refused the graphics device");
+            return;
+        }
         VkCommandPoolCreateInfo pi{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};
         pi.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
         pi.queueFamilyIndex = g_info.graphics_queue_family_index;
@@ -289,6 +337,7 @@ struct Stream::Impl {
         VkCommandBufferAllocateInfo ci{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
         if (vkCreateCommandPool(dev, &pi, nullptr, &pool) != VK_SUCCESS || vkCreateFence(dev, &fi, nullptr, &fence) != VK_SUCCESS) {
             fail("Could not prepare the GeForce NOW picture copy");
+            api.shutdown(h);
             cleanupVulkan();
             return;
         }
@@ -297,6 +346,8 @@ struct Stream::Impl {
         ci.commandBufferCount = 1;
         vkAllocateCommandBuffers(dev, &ci, &cmd);
         uint32_t slot = 0;
+        int recordFailures = 0;
+        bool firstFrame = true;
         while (!quit) {
             {
                 std::unique_lock l(g_m);
@@ -325,7 +376,19 @@ struct Stream::Impl {
                 !ensureBuffer(VkDeviceSize(out.width) * out.height * bpp)) {
                 vkEndCommandBuffer(cmd);
                 api.release(frame);
+                if (++recordFailures <= 5 || recordFailures % 300 == 0)
+                    std::fprintf(stderr, "geforcenow: record_frame: %s (%d), %ux%u (failure %d)\n", statusName(st), int(st),
+                                 out.width, out.height, recordFailures);
+                // the decoded pictures cannot be used on this device: the same for every picture
+                if (st == OPENNOW_STREAMER_GRAPHICS_UNSUPPORTED) { fail("The graphics card cannot use GeForce NOW's decoded video"); break; }
+                if (recordFailures >= 600) { fail("GeForce NOW's pictures could not be recorded"); break; }
                 continue;
+            }
+            recordFailures = 0;
+            if (firstFrame) {
+                firstFrame = false;
+                std::fprintf(stderr, "geforcenow: first picture %ux%u, format %u, color space %u\n", out.width, out.height,
+                             out.texture_format, out.color_space);
             }
             const VkImage img = reinterpret_cast<VkImage>(out.resource);
             VkImageMemoryBarrier b{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
@@ -404,6 +467,10 @@ struct Stream::Impl {
 namespace {
 std::mutex g_activeM;
 Stream::Impl* g_active = nullptr;
+void failActive(const std::string& why) {
+    std::lock_guard l(g_activeM);
+    if (g_active) g_active->fail(why);
+}
 }
 
 Stream::Stream() = default;

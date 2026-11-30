@@ -10,6 +10,7 @@
 #include "PlayerBridge.h"
 #include "Gfn.h"
 #include "GfnAddon.h"
+#include "Diagnostics.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -21,6 +22,7 @@
 #include <QSettings>
 #include <QVariantMap>
 
+#include <mutex>
 #include <thread>
 
 namespace {
@@ -183,6 +185,30 @@ void PlayerBridge::gfnAfterHello() {
         // (VEYAMUX_TEST_GFN_NO_STREAMER: tests/gfn_core_mock.py without a graphics card - the sign-in, library, queue
         // and ads, never a stream)
         const bool skip = qEnvironmentVariableIsSet("VEYAMUX_TEST_GFN_NO_STREAMER");
+        if (!veyamux::diag::debugDir().isEmpty())
+            veyamux::gfn::setLogFile(QFile::encodeName(veyamux::diag::debugDir() + "/geforcenow-streamer.log").toStdString());
+        // the streamer's answers and events in VeyAmux's log: their kind and reason only (no addresses or ids), the
+        // first few of each kind
+        veyamux::gfn::setEventCallback([](const std::string& json) {
+            static std::mutex m;
+            static QHash<QString, int> seen;
+            const QJsonObject o = QJsonDocument::fromJson(QByteArray::fromStdString(json)).object();
+            QString kind = o.value("type").toString();
+            for (const char* k : {"event", "kind", "state", "status"})
+                if (o.value(k).isString()) kind += "/" + o.value(k).toString();
+            {
+                std::lock_guard l(m);
+                if (++seen[kind] > 12) return;
+            }
+            QStringList why;
+            for (const char* k : {"code", "reason", "message", "error", "backend", "codec", "level"}) {
+                const QJsonValue v = o.value(k).isUndefined() ? o.value("payload").toObject().value(k) : o.value(k);
+                if (v.isString() || v.isDouble()) why << QString("%1=%2").arg(k, v.toVariant().toString().left(300));
+                else if (v.isObject() && v.toObject().value("message").isString())
+                    why << QString("%1=%2").arg(k, v.toObject().value("message").toString().left(300));
+            }
+            qInfo("geforcenow streamer: %s %s", qPrintable(kind), qPrintable(why.join(' ')));
+        });
         const bool ok = skip || veyamux::gfn::load(lib.toStdString(), *caps, *err);
         if (skip) *caps = "{}";
         if (quit->load()) return;
@@ -509,11 +535,17 @@ void PlayerBridge::gfnPoll() {
 }
 
 void PlayerBridge::gfnPrepare() {
+    // once per session: the end of an ad and a poll's answer can both find it ready
+    const QString sid = gfnSession_.value("sessionId").toString();
+    if (!sid.isEmpty() && sid == gfnPrepared_) return;
+    gfnPrepared_ = sid;
+    if (gfnPollTimer_) gfnPollTimer_->stop();
+    qInfo("geforcenow: the cloud PC is ready; preparing the stream");
     gfnSet("launching", L("Connecting to the cloud PC...", "Forbinder til cloud-pc'en..."));
     gfnRequest("streamer.prepare", {{"session", gfnSession_}, {"runtimeCapabilities", QJsonDocument::fromJson(gfnCaps_.toUtf8()).object()}},
                [this](bool ok, const QJsonObject& r, const QString& msg) {
         if (gfnSession_.isEmpty()) return;
-        if (!ok || !r.value("context").isObject()) { gfnEndSession(); gfnSet("ready", msg.isEmpty() ? L("The stream could not be prepared", "Streamen kunne ikke gøres klar") : msg); return; }
+        if (!ok || !r.value("context").isObject()) { gfnPrepared_.clear(); gfnEndSession(); gfnSet("ready", msg.isEmpty() ? L("The stream could not be prepared", "Streamen kunne ikke gøres klar") : msg); return; }
         if (r.value("session").isObject()) gfnSession_ = r.value("session").toObject();
         const QJsonObject ctx = r.value("context").toObject();
         const QJsonObject st = ctx.value("settings").toObject();
@@ -584,6 +616,7 @@ void PlayerBridge::gfnEndSession() {
     const QJsonObject s = gfnSession_;
     if (!gfnAdId_.isEmpty()) { gfnReportAd("cancel", "user"); gfnAdId_.clear(); }
     gfnAdsDone_.clear();
+    gfnPrepared_.clear();
     gfnSession_ = {};
     gfnRequest("session.stop", {{"sessionId", s.value("sessionId")}, {"streamingBaseUrl", s.value("streamingBaseUrl")}}, {}, 35000);
 }

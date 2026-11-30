@@ -991,6 +991,7 @@ private:
     QHash<QString, std::function<void(bool ok, const QJsonObject& result, const QString& message)>> gfnPending_;
     QString gfnCaps_;                   // the streamer's capabilities (JSON) for session.create
     QJsonObject gfnSession_;            // the session being started / streamed
+    QString gfnPrepared_;               // the session whose stream was prepared (once)
     QJsonObject gfnScope_;
     QString gfnTitle_;
     QTimer* gfnPollTimer_ = nullptr;

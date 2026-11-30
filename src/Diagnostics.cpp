@@ -12,8 +12,12 @@
 #include <QThread>
 
 #include <deque>
+#include <string>
 #include <mutex>
+#include <chrono>
+#include <thread>
 
+#include <cerrno>
 #include <csignal>
 #include <cstdio>
 #include <cstring>
@@ -34,6 +38,7 @@ constexpr size_t kRing = 3000;
 FILE* logFp = nullptr;
 QString logPath, dirPath;
 QtMessageHandler previous = nullptr;
+int origStderr = -1;   // the real stderr, when the process's stderr goes to the log (debug builds)
 
 // crash handler state, prepared before any signal can arrive
 char crashPath[1024] = {};
@@ -58,7 +63,49 @@ void onMessage(QtMsgType type, const QMessageLogContext& ctx, const QString& msg
                 .arg(QDateTime::currentDateTime().toString("HH:mm:ss.zzz"))
                 .arg(t >= 0 && t < 5 ? tags[t] : "?")
                 .arg(msg));
-    if (previous) previous(type, ctx, msg);
+    if (origStderr >= 0) {   // (Qt's own handler would write it to the captured stderr: a second copy in the log)
+        const QByteArray b = msg.toLocal8Bit() + '\n';
+        if (::write(origStderr, b.constData(), size_t(b.size())) < 0) {}
+    } else if (previous) {
+        previous(type, ctx, msg);
+    }
+}
+
+// What the libraries and VeyAmux's non-Qt parts write to stderr (Mesa, the streamers, Remote Play, Moonlight, ...)
+// goes to the log too, and on to the real stderr. Through a file, not a pipe: a process started detached (the X11
+// relaunch, gamescope) inherits it and outlives VeyAmux, and its writes must not fail then.
+void captureStderr(const QString& path) {
+    const QByteArray p = QFile::encodeName(path);
+    const int w = ::open(p.constData(), O_WRONLY | O_CREAT | O_TRUNC | O_APPEND | O_CLOEXEC, 0600);
+    const int r = w < 0 ? -1 : ::open(p.constData(), O_RDONLY | O_CLOEXEC);
+    const int orig = r < 0 ? -1 : ::fcntl(STDERR_FILENO, F_DUPFD_CLOEXEC, 3);
+    if (orig < 0 || ::dup2(w, STDERR_FILENO) < 0) {
+        for (int fd : {w, r, orig}) if (fd >= 0) ::close(fd);
+        return;
+    }
+    ::close(w);
+    std::setvbuf(stderr, nullptr, _IONBF, 0);
+    origStderr = orig;
+    std::thread([r, orig] {
+        std::string pending;
+        char buf[8192];
+        for (;;) {
+            const ssize_t n = ::read(r, buf, sizeof buf);
+            if (n < 0 && errno == EINTR) continue;
+            if (n < 0) break;
+            if (n == 0) { std::this_thread::sleep_for(std::chrono::milliseconds(50)); continue; }
+            if (::write(orig, buf, size_t(n)) < 0) {}
+            pending.append(buf, size_t(n));
+            size_t at;
+            while ((at = pending.find('\n')) != std::string::npos) {
+                const QString line = QString::fromUtf8(pending.data(), int(at)).trimmed();
+                pending.erase(0, at + 1);
+                if (!line.isEmpty())
+                    addLine(QStringLiteral("%1 [E] %2").arg(QDateTime::currentDateTime().toString("HH:mm:ss.zzz"), line.left(2000)));
+            }
+            if (pending.size() > 16384) pending.clear();
+        }
+    }).detach();
 }
 
 void onFfmpeg(void* avcl, int level, const char* fmt, va_list vl) {
@@ -120,6 +167,8 @@ void install(bool files) {
         QDir d(dirPath);
         const QStringList old = d.entryList({"veyamux-*.log"}, QDir::Files, QDir::Time);
         for (int i = 9; i < old.size(); ++i) d.remove(old[i]);
+        const QStringList oldErr = d.entryList({"stderr-*.txt"}, QDir::Files, QDir::Time);
+        for (int i = 9; i < oldErr.size(); ++i) d.remove(oldErr[i]);
         const QString stamp = QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss");
         logPath = dirPath + "/veyamux-" + stamp + ".log";
         logFp = std::fopen(QFile::encodeName(logPath).constData(), "w");
@@ -133,6 +182,7 @@ void install(bool files) {
         void* warm[2];
         backtrace(warm, 2);   // loads libgcc now, not inside the signal handler
         for (int sig : {SIGSEGV, SIGABRT, SIGBUS, SIGFPE, SIGILL}) std::signal(sig, onCrash);
+        if (!qEnvironmentVariableIsSet("VEYAMUX_NO_STDERR_LOG")) captureStderr(dirPath + "/stderr-" + stamp + ".txt");
     }
     previous = qInstallMessageHandler(onMessage);
     qInfo("VeyAmux %s (%s)%s", qPrintable(QCoreApplication::applicationVersion()), VEYAMUX_GIT_SHA,
