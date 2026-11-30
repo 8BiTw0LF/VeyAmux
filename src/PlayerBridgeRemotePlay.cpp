@@ -21,6 +21,7 @@
 #include <QTimer>
 
 #include <chrono>
+#include <cstdio>
 #include <thread>
 
 namespace rp = veyamux::remoteplay;
@@ -401,11 +402,37 @@ bool PlayerBridge::psStart(const QString& id, QString& error) {
     rememberRemote("ps:" + id, {{"service", "ps"}, {"tab", 0}, {"id", id}, {"title", game.isEmpty() ? console : game},
                                 {"sub", game.isEmpty() ? (cfg.console.ps5 ? QStringLiteral("PlayStation 5") : QStringLiteral("PlayStation 4")) : console}});
     if (!titleId.isEmpty()) psGameCard(id, titleId);
+    // A console just woken can take the connection and send no picture (a black screen): when no video has come
+    // 12 s after the start, the stream is started again, twice at most
+    const uint64_t packetsAtStart = rp::videoPackets();
+    const QString dev = "ps:" + id;
+    QTimer::singleShot(12000, this, [this, id, dev, packetsAtStart] {
+        if (curDevice_ != dev || !engine_.isOpen()) return;
+        const uint64_t got = rp::videoPackets() - packetsAtStart;
+        qInfo("Remote Play: %llu video packets in the first 12 s", (unsigned long long)got);
+        if (got > 0) { psNoPictureRetries_ = 0; return; }
+        if (psNoPictureRetries_ >= 2) {
+            closeMedia();
+            psSay(L("The console sends no picture. Wake it with its own controller or the power button, then connect again",
+                    "Konsollen sender intet billede. Væk den med dens egen controller eller tænd-knappen, og forbind igen"), true);
+            emit remoteStreamFailed(0);
+            psNoPictureRetries_ = 0;
+            return;
+        }
+        ++psNoPictureRetries_;
+        qWarning("Remote Play: no picture from the console; connecting again (%d of 2)", psNoPictureRetries_);
+        closeMedia();
+        psSay(L("The console sends no picture yet; connecting again (%1 of 2)...", "Konsollen sender endnu intet billede; forbinder igen (%1 af 2)...")
+                  .arg(psNoPictureRetries_), false);
+        emit remoteStreamFailed(0);
+        QTimer::singleShot(4000, this, [this, id] { QString e; if (!psStart(id, e)) psSay(e, true); });
+    });
     return true;
 }
 
 void PlayerBridge::psConnect(const QString& id) {
     psInUseRetries_ = 0;
+    psNoPictureRetries_ = 0;
     const rp::Registered r = loadConsole(id);
     if (r.registKey.empty()) { psSay(L("Register the console first", "Registrér konsollen først"), true); return; }
     rp::startDiscovery();   // to see when it is awake
@@ -424,14 +451,26 @@ void PlayerBridge::psConnect(const QString& id) {
         const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(40);
         int resend = 0;
         bool seenAny = false;
+        const auto t0 = std::chrono::steady_clock::now();
         while (std::chrono::steady_clock::now() < until && !quit->load()) {
             std::this_thread::sleep_for(std::chrono::milliseconds(500));
-            for (const auto& s : rp::consoles()) if (s.id == r.id) { seenAny = true; if (s.ready) return; }
+            for (const auto& s : rp::consoles())
+                if (s.id == r.id) {
+                    seenAny = true;
+                    if (s.ready) {
+                        const auto secs = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - t0).count();
+                        std::fprintf(stderr, "Remote Play: the console is awake after %lld s\n", (long long)secs);
+                        // (it says "ready" a little before its Remote Play takes a stream with a picture)
+                        std::this_thread::sleep_for(std::chrono::seconds(4));
+                        return;
+                    }
+                }
             if (++resend % 10 == 0) rp::wake(r, e);   // again every 5 s
             if (!seenAny && resend >= 16) break;      // not visible to discovery at all: do not wait the full time
         }
         // not seen as ready (another network segment, or discovery blocked by a firewall): connect anyway; if the
         // console really is asleep, the connection fails with the console's own reason
+        std::fprintf(stderr, "Remote Play: the console was %s; connecting anyway\n", seenAny ? "seen but not ready" : "not seen by the search");
     }, [this, id] {
         if (psMessageError_) { psSay(translateMessage(psMessage_), true); return; }
         QString e;

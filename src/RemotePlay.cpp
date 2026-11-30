@@ -39,6 +39,9 @@ extern "C" {
 
 namespace veyamux::remoteplay {
 
+// the console's video packets since VeyAmux started (a stream that gets none is stuck: the bridge reconnects it)
+static std::atomic<uint64_t> g_videoPackets{0};
+
 namespace {
 
 std::once_flag g_init;
@@ -577,6 +580,7 @@ struct Stream::Impl {
 
     static bool videoCb(uint8_t* buf, size_t size, int32_t framesLost, bool, void* user) {
         auto* s = static_cast<Impl*>(user);
+        g_videoPackets.fetch_add(1, std::memory_order_relaxed);
         if (framesLost > 0) s->framesLost += uint64_t(framesLost);
         return s->decode(buf, size);
     }
@@ -827,6 +831,7 @@ double Stream::fps() const { return p_ ? (p_->cfg.fps <= 30 ? 30.0 : 60.0) : 60.
 std::string Stream::name() const { return p_ ? p_->cfg.console.name + " (Remote Play)" : "Remote Play"; }
 
 bool active() { std::lock_guard l(g_activeM); return g_active != nullptr; }
+uint64_t videoPackets() { return g_videoPackets.load(std::memory_order_relaxed); }
 
 DecodeTest decodeTest(const std::string& file, bool hevc) {
     DecodeTest t;

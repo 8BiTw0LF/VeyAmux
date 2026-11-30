@@ -109,6 +109,8 @@ void setController(uint32_t buttons, double lx, double ly, double rx, double ry,
 // rumble from the game: low / high frequency motor 0..255
 void setRumbleCallback(std::function<void(int low, int high)> cb);
 bool active();
+// the console's video packets received so far (all streams; for "no picture" checks)
+uint64_t videoPackets();
 // for the frame-time overlay (F3): what can be measured of the delay between the console and VeyAmux
 struct Stats {
     bool active = false;

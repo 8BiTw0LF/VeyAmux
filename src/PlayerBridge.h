@@ -1046,7 +1046,8 @@ private:
     QProcess* xcBrowser_ = nullptr;
     QProcess* psLoginBrowser_ = nullptr;
     bool userClosing_ = false;
-    int psInUseRetries_ = 0;            // "already in use" tries again (reset when a stream gives a picture or a new start)          // stopSource: the user closed the source   // the PSN sign-in in VeyAmux's browser
+    int psInUseRetries_ = 0;
+    int psNoPictureRetries_ = 0;        // a stream without a picture started again            // "already in use" tries again (reset when a stream gives a picture or a new start)          // stopSource: the user closed the source   // the PSN sign-in in VeyAmux's browser
     bool xcStopping_ = false;
     bool xcAutoSignIn_ = false;
     QString xcPlayUrl_;                 // a game's launch page to open instead of xbox.com/play ("Continue playing")
