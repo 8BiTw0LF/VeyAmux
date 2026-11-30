@@ -16,14 +16,26 @@
     // where the page is and how its capture goes, for VeyAmux's log and window (no ids, no query strings)
     let captureState = "starting";
     let padMessages = 0, padPolls = 0, direct = false, soundFrames = 0, soundRateTold = false;   // (for the log: does the page ask for the controller at all)
+    // the game's picture on its launch page: the page's og:image, or its biggest box art from Microsoft's store
+    const gameImage = () => {
+        const og = (document.querySelector('meta[property="og:image"]') || {}).content || "";
+        if (og && !/xbox-logo|default/i.test(og)) return og;
+        let best = "", area = 0;
+        for (const img of document.images) {
+            if (!/store-images\.s-microsoft\.com/.test(img.src)) continue;
+            const a = (img.naturalWidth || img.width) * (img.naturalHeight || img.height);
+            if (a > area) { area = a; best = img.src; }
+        }
+        return best || og;
+    };
     const sendState = () => {
         if (!ws || ws.readyState !== 1) return;
         ws.send(JSON.stringify({state: {url: location.host + location.pathname, title: document.title || "", capture: captureState,
             focus: document.hasFocus(), visible: document.visibilityState, padMessages: padMessages, padPolls: padPolls,
-            direct, soundFrames, image: ((document.querySelector('meta[property="og:image"]') || {}).content || "")}}));
+            direct, soundFrames, image: gameImage()}}));
     };
     let lastPlace = "";
-    setInterval(() => { const p = location.host + location.pathname + "|" + document.title; if (p !== lastPlace) { lastPlace = p; sendState(); } }, 2000);
+    setInterval(() => { const p = location.host + location.pathname + "|" + document.title + "|" + (/\/play\/launch\//.test(location.pathname) ? gameImage() : ""); if (p !== lastPlace) { lastPlace = p; sendState(); } }, 2000);
     // The page's Content-Security-Policy (xbox.com's allows no local connection) is taken off by the extension's
     // rules.json; a page loaded before the browser applied the rules still has it: loaded once more
     document.addEventListener("securitypolicyviolation", (e) => {

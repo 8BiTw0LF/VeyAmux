@@ -200,7 +200,8 @@ void deliver(const std::vector<uint8_t>& msg, bool binary) {
     if (!binary) {
         const std::string t(msg.begin(), msg.end());
         if (t.find("\"state\":") != std::string::npos || t.find("\"signedIn\":") != std::string::npos || t.find("\"event\":") != std::string::npos ||
-            t.find("\"needSignIn\":") != std::string::npos || t.find("\"psnRedirect\":") != std::string::npos) {
+            t.find("\"needSignIn\":") != std::string::npos || t.find("\"psnRedirect\":") != std::string::npos ||
+            t.find("\"psnNpsso\":") != std::string::npos) {
             std::function<void(const std::string&)> cb;
             { std::lock_guard c(g_cbM); cb = g_state; }
             if (cb) cb(t);

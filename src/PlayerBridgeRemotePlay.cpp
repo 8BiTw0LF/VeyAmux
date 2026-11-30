@@ -18,7 +18,10 @@
 #include <QSettings>
 #include <QVariantMap>
 
+#include <QTimer>
+
 #include <chrono>
+#include <thread>
 
 namespace rp = veyamux::remoteplay;
 
@@ -248,16 +251,35 @@ void PlayerBridge::psOpenLogin() {
     // the address comes back once: the window closes, and the account ID is asked for with it
     veyamux::xcloud::setStateCallback([this, quit = psQuit_](const std::string& json) {
         if (quit->load()) return;
-        const QString redirect = QJsonDocument::fromJson(QByteArray::fromStdString(json)).object().value("psnRedirect").toString();
+        const QJsonObject o = QJsonDocument::fromJson(QByteArray::fromStdString(json)).object();
+        // the sign-in's cookie: traded for the game list's token (names and pictures), then the window closes
+        if (o.contains("psnNpsso")) {
+            const std::string npsso = o.value("psnNpsso").toString().toStdString();
+            quit->post(this, [this] { psCloseLoginBrowser(); });
+            if (npsso.empty()) { qWarning("PlayStation: no sign-in cookie for the game list"); return; }
+            std::thread([this, npsso, quit] {
+                std::string refresh, e;
+                const bool ok = rp::psnGameToken(npsso, refresh, e);
+                if (quit->load()) return;
+                quit->post(this, [this, ok, refresh, e] {
+                    if (!ok) { qWarning("PlayStation: the game list's sign-in failed: %s", e.c_str()); return; }
+                    QSettings().setValue("ps/psnGameToken", QString::fromStdString(refresh));
+                    qInfo("PlayStation: game names and pictures from PlayStation Network are on");
+                    emit psChanged();
+                });
+            }).detach();
+            return;
+        }
+        const QString redirect = o.value("psnRedirect").toString();
         // (a test browser, VEYAMUX_XCLOUD_CHROME, serves a stand-in page on 127.0.0.1)
         const bool test = qEnvironmentVariableIsSet("VEYAMUX_XCLOUD_CHROME") && redirect.startsWith(QLatin1String("http://127.0.0.1:"));
         if ((!redirect.startsWith(QLatin1String("https://remoteplay.dl.playstation.net/")) && !test) || !redirect.contains(QLatin1String("code="))) return;
         quit->post(this, [this, redirect] {
             if (!psLoginBrowser_) return;
             qInfo("PlayStation: the sign-in came back from VeyAmux's browser");
-            psLoginBrowser_->terminate();
-            veyamux::xcloud::stopListening();
             psSetLogin(redirect);
+            // the window goes on to the sign-in's cookie (the game list), and closes then, or in 15 s
+            QTimer::singleShot(15000, this, [this] { psCloseLoginBrowser(); });
         });
     });
     if (!psLoginBrowser_) {
@@ -359,11 +381,13 @@ bool PlayerBridge::psStart(const QString& id, QString& error) {
     if (portal_) portal_->closeSession();
     if (!startCapture("ps:" + id, veyamux::CaptureMode{}, QStringLiteral("@ps"))) { error = status_; return false; }
     // the game running on it, when the console says (its search answer); the console's name otherwise
-    QString game;
-    for (const auto& c : rp::consoles()) if (c.id == cfg.console.id) game = QString::fromStdString(c.runningApp);
+    QString game, titleId;
+    for (const auto& c : rp::consoles())
+        if (c.id == cfg.console.id) { game = QString::fromStdString(c.runningApp); titleId = QString::fromStdString(c.runningTitleId); }
     const QString console = QString::fromStdString(cfg.console.name);
     rememberRemote("ps:" + id, {{"service", "ps"}, {"tab", 0}, {"id", id}, {"title", game.isEmpty() ? console : game},
                                 {"sub", game.isEmpty() ? (cfg.console.ps5 ? QStringLiteral("PlayStation 5") : QStringLiteral("PlayStation 4")) : console}});
+    if (!titleId.isEmpty()) psGameCard(id, titleId);
     return true;
 }
 
@@ -448,12 +472,52 @@ QVariantList PlayerBridge::remoteRecent() const {
     return out;
 }
 
+void PlayerBridge::psCloseLoginBrowser() {
+    if (psLoginBrowser_ && psLoginBrowser_->state() != QProcess::NotRunning) psLoginBrowser_->terminate();
+    if (!(xcBrowser_ && xcBrowser_->state() != QProcess::NotRunning)) veyamux::xcloud::stopListening();
+}
+
+bool PlayerBridge::psCovers() const { return !QSettings().value("ps/psnGameToken").toString().isEmpty(); }
+
 void PlayerBridge::psClosedConsole(const QString& id) {
     const rp::Registered r = loadConsole(id);
+    QString titleId;
     for (const auto& c : rp::consoles())
-        if (c.id == r.id && !c.runningApp.empty())
-            updateRemote("ps:" + id, {{"title", QString::fromStdString(c.runningApp)}, {"sub", QString::fromStdString(r.name)}});
+        if (c.id == r.id) {
+            titleId = QString::fromStdString(c.runningTitleId);
+            if (!c.runningApp.empty())
+                updateRemote("ps:" + id, {{"title", QString::fromStdString(c.runningApp)}, {"sub", QString::fromStdString(r.name)}});
+        }
     psSay({}, false);
+    psGameCard(id, titleId);
+}
+
+// The card's game and picture from the account's game list: the title the console runs, or the one played last
+// (within the last six hours: the stream's game)
+void PlayerBridge::psGameCard(const QString& id, const QString& titleId) {
+    std::string refresh = QSettings().value("ps/psnGameToken").toString().toStdString();
+    if (refresh.empty()) return;
+    const QString console = QString::fromStdString(loadConsole(id).name);
+    std::thread([this, quit = psQuit_, refresh, id, titleId, console]() mutable {
+        std::vector<rp::PsnTitle> titles;
+        std::string e;
+        const bool ok = rp::psnRecentGames(refresh, titles, e);
+        if (quit->load()) return;
+        quit->post(this, [this, ok, refresh, titles, e, id, titleId, console] {
+            if (!ok) { qWarning("PlayStation: the game list failed: %s", e.c_str()); return; }
+            QSettings().setValue("ps/psnGameToken", QString::fromStdString(refresh));   // (it may have been replaced)
+            const rp::PsnTitle* pick = nullptr;
+            for (const auto& t : titles) if (!titleId.isEmpty() && QString::fromStdString(t.titleId) == titleId) pick = &t;
+            if (!pick)
+                for (const auto& t : titles) {
+                    const QDateTime at = QDateTime::fromString(QString::fromStdString(t.lastPlayed), Qt::ISODateWithMs);
+                    if (at.isValid() && at.secsTo(QDateTime::currentDateTimeUtc()) < 6 * 3600 && (!pick || t.lastPlayed > pick->lastPlayed)) pick = &t;
+                }
+            if (!pick) return;
+            updateRemote("ps:" + id, {{"title", QString::fromStdString(pick->name)}, {"sub", console},
+                                      {"image", QString::fromStdString(pick->image)}});
+        });
+    }).detach();
 }
 
 void PlayerBridge::forgetRemote(const QString& key) {

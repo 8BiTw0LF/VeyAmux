@@ -91,6 +91,7 @@ void discoveryCb(ChiakiDiscoveryHost* hosts, size_t count, void*) {
         c.ps5 = chiaki_discovery_host_is_ps5(&h);
         c.ready = h.state == CHIAKI_DISCOVERY_HOST_STATE_READY;
         c.runningApp = h.running_app_name ? h.running_app_name : "";
+        c.runningTitleId = h.running_app_titleid ? h.running_app_titleid : "";
         c.systemVersion = h.system_version ? h.system_version : "";
         if (!c.id.empty() && !c.host.empty()) list.push_back(std::move(c));
     }
@@ -258,6 +259,118 @@ bool psnAccountId(const std::string& redirectUrl, std::string& accountId, std::s
     char b64[32]{};
     if (chiaki_base64_encode(le, 8, b64, sizeof b64) != CHIAKI_ERR_SUCCESS) { error = "Encoding failed"; return false; }
     accountId = b64;
+    return true;
+}
+
+// ------------------------------------------------------------------ the game list (names and pictures)
+
+namespace {
+// the PlayStation App's public client (as psn-api and Asobi use it): its token reads the account's own game list
+const char* kAppClient = "09515159-7237-4370-9b40-3806e67c0891";
+const char* kAppSecret = "ucPjka5tntB2KqsP";
+const char* kAppRedirect = "com.scee.psxandroid.scecompcall://redirect";
+const char* kAuthBase = "https://ca.account.sony.com/api/authz/v3/oauth/";
+
+struct Call {
+    std::string url, body, cookie, bearer;
+    bool basic = false;
+    std::string reply, location;
+    long code = 0;
+};
+bool call(Call& c, std::string& error) {
+    CURL* h = curl_easy_init();
+    if (!h) { error = "Network unavailable"; return false; }
+    curl_slist* hd = nullptr;
+    hd = curl_slist_append(hd, "Accept: application/json");
+    if (!c.body.empty()) hd = curl_slist_append(hd, "Content-Type: application/x-www-form-urlencoded");
+    const std::string auth = "Authorization: Bearer " + c.bearer;
+    if (!c.bearer.empty()) hd = curl_slist_append(hd, auth.c_str());
+    curl_easy_setopt(h, CURLOPT_URL, c.url.c_str());
+    curl_easy_setopt(h, CURLOPT_HTTPHEADER, hd);
+    if (c.basic) {
+        curl_easy_setopt(h, CURLOPT_HTTPAUTH, CURLAUTH_BASIC);
+        curl_easy_setopt(h, CURLOPT_USERNAME, kAppClient);
+        curl_easy_setopt(h, CURLOPT_PASSWORD, kAppSecret);
+    }
+    const std::string cookie = "npsso=" + c.cookie;
+    if (!c.cookie.empty()) curl_easy_setopt(h, CURLOPT_COOKIE, cookie.c_str());
+    if (!c.body.empty()) curl_easy_setopt(h, CURLOPT_POSTFIELDS, c.body.c_str());
+    curl_easy_setopt(h, CURLOPT_FOLLOWLOCATION, 0L);
+    curl_easy_setopt(h, CURLOPT_WRITEFUNCTION, curlWrite);
+    curl_easy_setopt(h, CURLOPT_WRITEDATA, &c.reply);
+    curl_easy_setopt(h, CURLOPT_TIMEOUT, 20L);
+    for (const char* ca : {"/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt",
+                           "/etc/ssl/ca-bundle.pem", "/etc/ssl/cert.pem"})
+        if (access(ca, R_OK) == 0) { curl_easy_setopt(h, CURLOPT_CAINFO, ca); break; }
+    const CURLcode r = curl_easy_perform(h);
+    curl_easy_getinfo(h, CURLINFO_RESPONSE_CODE, &c.code);
+    char* loc = nullptr;
+    if (curl_easy_getinfo(h, CURLINFO_REDIRECT_URL, &loc) == CURLE_OK && loc) c.location = loc;
+    curl_slist_free_all(hd);
+    curl_easy_cleanup(h);
+    if (r != CURLE_OK) { error = curl_easy_strerror(r); return false; }
+    return true;
+}
+std::string urlPart(const std::string& url, const char* key) {
+    const std::string k = std::string(key) + "=";
+    size_t at = url.find("?" + k);
+    if (at == std::string::npos) at = url.find("&" + k);
+    if (at == std::string::npos) return {};
+    std::string v = url.substr(at + 1 + k.size());
+    if (const size_t e = v.find('&'); e != std::string::npos) v.resize(e);
+    return v;
+}
+// the tokens from a code or a refresh token
+bool tokens(const std::string& body, std::string& access, std::string& refresh, std::string& error) {
+    Call t;
+    t.url = std::string(kAuthBase) + "token";
+    t.body = body;
+    t.basic = true;
+    if (!call(t, error)) return false;
+    if (t.code != 200) { error = "PlayStation Network answered " + std::to_string(t.code); return false; }
+    access = jsonString(t.reply, "access_token");
+    if (const std::string r = jsonString(t.reply, "refresh_token"); !r.empty()) refresh = r;
+    if (access.empty()) { error = "PlayStation Network sent no access token"; return false; }
+    return true;
+}
+} // namespace
+
+bool psnGameToken(const std::string& npsso, std::string& refreshToken, std::string& error) {
+    libInit();
+    Call a;
+    a.url = std::string(kAuthBase) + "authorize?access_type=offline&client_id=" + kAppClient + "&redirect_uri=" + kAppRedirect +
+            "&response_type=code&scope=psn:mobile.v2.core%20psn:clientapp";
+    a.cookie = npsso;
+    if (!call(a, error)) return false;
+    const std::string code = urlPart(a.location, "code");
+    if (code.empty()) { error = "PlayStation Network did not accept the sign-in for the game list"; return false; }
+    std::string access;
+    return tokens("code=" + code + "&redirect_uri=" + kAppRedirect + "&grant_type=authorization_code&token_format=jwt", access, refreshToken, error);
+}
+
+bool psnRecentGames(std::string& refreshToken, std::vector<PsnTitle>& out, std::string& error) {
+    libInit();
+    std::string access;
+    if (!tokens("refresh_token=" + refreshToken + "&grant_type=refresh_token&token_format=jwt&scope=psn:mobile.v2.core%20psn:clientapp",
+                access, refreshToken, error))
+        return false;
+    Call g;
+    g.url = "https://m.np.playstation.com/api/gamelist/v2/users/me/titles?categories=ps4_game,ps5_native_game&limit=30&offset=0";
+    g.bearer = access;
+    if (!call(g, error)) return false;
+    if (g.code != 200) { error = "PlayStation Network answered " + std::to_string(g.code); return false; }
+    out.clear();
+    json_object* o = json_tokener_parse(g.reply.c_str());
+    json_object* titles = nullptr;
+    if (o && json_object_object_get_ex(o, "titles", &titles) && json_object_is_type(titles, json_type_array)) {
+        for (size_t i = 0; i < json_object_array_length(titles); ++i) {
+            json_object* t = json_object_array_get_idx(titles, i);
+            auto str = [t](const char* k) { json_object* f = nullptr; return json_object_object_get_ex(t, k, &f) ? std::string(json_object_get_string(f)) : std::string(); };
+            PsnTitle p{str("titleId"), str("name"), str("imageUrl"), str("lastPlayedDateTime")};
+            if (!p.titleId.empty()) out.push_back(std::move(p));
+        }
+    }
+    if (o) json_object_put(o);
     return true;
 }
 

@@ -307,6 +307,15 @@ Item {
                     Text { font.family: Theme.font; anchors.verticalCenter: parent.verticalCenter; text: "✓ " + tr("psAccountLinked"); color: Theme.ok; font.pixelSize: 14 }
                     Btn { text: tr("psChange"); onClicked: dlg.loginOpen = true }
                 }
+                // the game list on PlayStation Network: the games' names and pictures in "Continue playing"
+                Text { visible: player.psHasAccount && !dlg.loginOpen && player.psCovers; font.family: Theme.font; text: "✓ " + tr("psCoversOn")
+                    color: Theme.ok; font.pixelSize: 13 }
+                Column {
+                    visible: player.psHasAccount && !dlg.loginOpen && !player.psCovers
+                    width: parent.width; spacing: 6
+                    Hint { text: tr("psCoversHint") }
+                    Btn { text: tr("psCoversBtn"); onClicked: player.psOpenLogin() }
+                }
                 Column {
                     visible: !player.psHasAccount || dlg.loginOpen
                     width: parent.width; spacing: 8

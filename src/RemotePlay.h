@@ -27,6 +27,7 @@ struct Console {             // as found on the network
     bool ps5 = false;
     bool ready = false;      // false: rest mode
     std::string runningApp;  // "" or the game's name
+    std::string runningTitleId;   // "" or its title ID (CUSA... / PPSA...)
     std::string systemVersion;
 };
 
@@ -51,6 +52,15 @@ std::vector<Console> consoles();
 // ends on after logging in (https://remoteplay.dl.playstation.net/remoteplay/redirect?code=...). Blocking (network).
 std::string psnLoginUrl();
 bool psnAccountId(const std::string& redirectUrl, std::string& accountIdBase64, std::string& error);
+
+// The games' names and pictures, from the account's own game list on PlayStation Network (as the PlayStation App and
+// Asobi show them). Signing in through VeyAmux's browser also gives the NPSSO cookie; it is traded once for a refresh
+// token (kept by the caller, secret), which each call turns into a short access token and may replace.
+struct PsnTitle {
+    std::string titleId, name, image, lastPlayed;   // lastPlayed: ISO 8601, UTC
+};
+bool psnGameToken(const std::string& npsso, std::string& refreshToken, std::string& error);
+bool psnRecentGames(std::string& refreshToken, std::vector<PsnTitle>& out, std::string& error);
 
 // ---- registration (blocking, up to ~30 s): `pin` = the 8 digits the console shows. A console that never answered the
 // search can be registered by its address: id empty, ps5 as chosen; the id is then the console's MAC from the answer.
