@@ -685,7 +685,7 @@ Window {
     // The D-pad / left stick moves between the menu's controls (the nearest one in that direction), A presses,
     // left/right change a slider, LB/RB jump between the columns, B closes the menu.
     // The controller also steers the start screen and the capture dialog (no game is running there).
-    Binding { target: gamepad; property: "grabbed"; value: win.panelOpen || capDlg.visible || psDlg.visible || lib.visible || osk.visible || !player.hasMedia }
+    Binding { target: gamepad; property: "grabbed"; value: win.panelOpen || capDlg.visible || psDlg.visible || lib.visible || !player.hasMedia }
     Connections {
         target: gamepad
         function onMenuCombo() {
@@ -696,7 +696,7 @@ Window {
             if (win.panelOpen) padOpenTimer.restart(); else Qt.callLater(padNav.reset)
         }
         function onButton(name) {
-            if (osk.visible) { osk.press(name); return }
+            if (hdrRoot.kbField) { if (name === "x") hdrRoot.closeKeyboard(); return }   // (Steam's keyboard has the controller)
             if (name === "x") { hdrRoot.openKeyboard(); return }
             if (name === "y") return
             if (padNav.scope()) { padNav.active = true; padNav.press(name) }
@@ -828,10 +828,11 @@ Window {
     CaptureDialog { id: capDlg; anchors.fill: parent; z: 100; tr: win.t; onRemotePlay: psDlg.openDialog() }
     RemotePlayDialog { id: psDlg; anchors.fill: parent; z: 101; tr: win.t }
 
-    // the on-screen keyboard (X on a controller, as on Steam Deck): it types into the text field of what the controller
-    // steers: the one the controller is on, else the first; ⇥ goes through the others
-    Timer { id: oskTest; interval: 800; onTriggered: { hdrRoot.openKeyboard(); "Hej VeyAmux".split("").forEach(c => osk.type(c)) } }
-    OnScreenKeyboard { id: osk; tr: win.t; onDone: Qt.callLater(function () { padRing.place() }) }
+    // Text with a controller: X puts the text field nearest the selected control in focus and opens Steam's on-screen
+    // keyboard (Steam Deck and other handhelds; steam://open/keyboard), placed below the field. What is typed shows in
+    // its own line at the top too, so it can be read wherever the keyboard lands. Steam has the controller while its
+    // keyboard is open: VeyAmux ignores the buttons until the field is left, Return / Enter, or X again.
+    property Item kbField: null
     function textInputs(item, out) {
         if (!item || !item.visible) return
         if (item.cursorPosition !== undefined && item.echoMode !== undefined && !item.readOnly && item.enabled) out.push(item)
@@ -841,16 +842,43 @@ Window {
         const scope = padNav.scope(); if (!scope) return
         const all = []; textInputs(scope, all)
         if (all.length === 0) return
-        // the field nearest to the control the controller is on
         let pick = all[0]
         if (padNav.current) {
             const c = padNav.centre(padNav.current); let best = 1e9
             for (const t of all) { const p = padNav.centre(t), d = Math.abs(p.x - c.x) + Math.abs(p.y - c.y) * 2; if (d < best) { best = d; pick = t } }
         }
-        // its hint: the placeholder of the field around it (Field components keep it there)
         let hint = ""
         for (let p = pick.parent; p && hint === ""; p = p.parent) if (p.placeholder !== undefined && typeof p.placeholder === "string") hint = p.placeholder
-        osk.open(pick, all, hint)
+        kbEcho.hint = hint
+        pick.forceActiveFocus(); pick.cursorPosition = pick.text.length
+        kbField = pick
+        const r = pick.mapToItem(null, 0, 0)
+        player.openSteamKeyboard(Math.round(r.x), Math.round(r.y), Math.round(pick.width), Math.round(pick.height))
+    }
+    function closeKeyboard() { kbField = null }
+    Timer { id: oskTest; interval: 800; onTriggered: { hdrRoot.openKeyboard(); if (hdrRoot.kbField) hdrRoot.kbField.insert(0, "Hej VeyAmux") } }
+    Connections { target: hdrRoot.kbField; ignoreUnknownSignals: true
+        function onActiveFocusChanged() { if (hdrRoot.kbField && !hdrRoot.kbField.activeFocus) hdrRoot.closeKeyboard() }
+        function onAccepted() { hdrRoot.closeKeyboard() } }
+    Rectangle {
+        id: kbEcho
+        property string hint: ""
+        visible: hdrRoot.kbField !== null
+        z: 3000
+        anchors { top: parent.top; topMargin: 18; horizontalCenter: parent.horizontalCenter }
+        width: Math.min(parent.width - 40, 1100); height: 56; radius: 12 * Theme.round
+        color: Theme.surfaceDeep; border.color: Theme.accentLine; border.width: Math.max(1, Theme.edge)
+        Text { id: kbHint; visible: kbEcho.hint !== ""; anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
+            text: kbEcho.hint + ":"; color: Theme.muted; font.family: Theme.font; font.pixelSize: 15 }
+        Text {
+            anchors { left: kbHint.visible ? kbHint.right : parent.left; leftMargin: 14; right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+            elide: Text.ElideLeft; color: Theme.text; font.family: Theme.font; font.pixelSize: 21
+            text: {
+                const f = hdrRoot.kbField; if (!f) return ""
+                const s = f.echoMode === TextInput.Password ? "•".repeat(f.text.length) : f.text
+                return s.slice(0, f.cursorPosition) + "▏" + s.slice(f.cursorPosition)
+            }
+        }
     }
 
     // ------------------------------------------------------------- keyboard

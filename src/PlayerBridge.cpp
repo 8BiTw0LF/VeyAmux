@@ -1085,6 +1085,19 @@ bool PlayerBridge::openStream(const QString& url, const QString& headers, const 
     return ok;
 }
 
+bool PlayerBridge::openSteamKeyboard(int x, int y, int w, int h) {
+    // under Steam: started by it (a non-Steam game in Game Mode or Big Picture), or in its gamescope session
+    const bool steam = qEnvironmentVariableIsSet("SteamAppId") || qEnvironmentVariableIsSet("SteamGameId") ||
+                       qEnvironmentVariableIsSet("STEAM_COMPAT_CLIENT_INSTALL_PATH") || qEnvironmentVariable("XDG_CURRENT_DESKTOP") == "gamescope" ||
+                       qEnvironmentVariableIsSet("GAMESCOPE_WAYLAND_DISPLAY");
+    if (!steam) { qInfo("Keyboard: not under Steam; the field has the focus for a keyboard"); return false; }
+    // the window's position on the screen: the field's place for Steam (it puts its keyboard so the field stays free)
+    const QPoint at = window_ ? window_->mapToGlobal(QPoint(x, y)) : QPoint(x, y);
+    const QString url = QString("steam://open/keyboard?XPosition=%1&YPosition=%2&Width=%3&Height=%4&Mode=0").arg(at.x()).arg(at.y()).arg(w).arg(h);
+    qInfo("Keyboard: Steam's on-screen keyboard");
+    return QDesktopServices::openUrl(QUrl(url));
+}
+
 void PlayerBridge::stopSource() {
     userClosing_ = true;
     closeMedia();

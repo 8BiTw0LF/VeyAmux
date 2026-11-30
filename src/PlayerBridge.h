@@ -669,6 +669,9 @@ public slots:
     void openDialog();
     void closeMedia();                             // back to the start screen (or the page it came from)
     void stopSource();                             // the user closes it (menu, Home): a Remote Play service ends too
+    // Steam's on-screen keyboard (Steam Deck, handhelds in Steam's Game Mode / Big Picture), placed by the text field at
+    // x, y, w, h (window pixels); false when VeyAmux does not run under Steam
+    bool openSteamKeyboard(int x, int y, int w, int h);
     // a game in an emulator core (GameLibrary.h, Libretro.h)
     void openGame(const QString& core, const QString& rom, const QString& title, const QString& systemId, const QString& biosDir,
                   bool resume = false);
