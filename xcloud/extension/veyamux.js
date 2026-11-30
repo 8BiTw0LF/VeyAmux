@@ -29,7 +29,14 @@
     document.addEventListener("securitypolicyviolation", (e) => {
         if (!String(e.blockedURI || "").startsWith("ws://127.0.0.1")) return;
         let n = 0;
-        try { n = Number(sessionStorage.getItem("veyamux.cspReload") || 0); sessionStorage.setItem("veyamux.cspReload", String(n + 1)); } catch (x) {}
+        // (counted per start: the browser keeps sessionStorage between starts, and an old, used-up count stopped every
+        // later start at the blocked page)
+        const key = "veyamux.cspReload." + cfg.token;
+        try {
+            for (let i = sessionStorage.length - 1; i >= 0; --i) { const k = sessionStorage.key(i); if (k && k.startsWith("veyamux.cspReload") && k !== key) sessionStorage.removeItem(k); }
+            n = Number(sessionStorage.getItem(key) || 0); sessionStorage.setItem(key, String(n + 1));
+        } catch (x) {}
+        report("the page's security policy blocked the bridge (reload " + (n + 1) + ")");
         if (n < 3) setTimeout(() => location.reload(), 500 * (n + 1));
     });
     const pendingEvents = [];
@@ -38,8 +45,13 @@
     const report = (text) => {
         if (++reports > 200) return;   // (a page in a loop of errors)
         const m = JSON.stringify({event: clean(text)});
-        if (ws && ws.readyState === 1) ws.send(m); else if (pendingEvents.length < 50) pendingEvents.push(m);
+        if (ws && ws.readyState === 1) ws.send(m);
+        else {
+            if (pendingEvents.length < 50) pendingEvents.push(m);
+            console.info("veyamux: " + clean(text));   // (VeyAmux reads these from the browser's own log while the bridge is not connected)
+        }
     };
+    console.info("veyamux: bridge on " + location.host + location.pathname + (cfg.signin ? " (sign-in window)" : ""));
     // the page's own errors (xCloud says there why a stream ends)
     for (const level of ["error", "warn"]) {
         const orig = console[level];
@@ -50,12 +62,19 @@
     }
     window.addEventListener("error", (e) => report("page error: " + (e.message || "")));
     window.addEventListener("unhandledrejection", (e) => report("unhandled: " + (e.reason && (e.reason.message || e.reason) || "")));
+    let failedConnects = 0;
     const connect = () => {
         ws = new WebSocket("ws://127.0.0.1:" + cfg.port + "/" + cfg.token);
         ws.binaryType = "arraybuffer";
         ws.onopen = () => { sendState(); while (pendingEvents.length) ws.send(pendingEvents.shift()); };
-        ws.onmessage = (e) => { if (typeof e.data === "string") onMessage(e.data); };
-        ws.onclose = () => { ws = null; setTimeout(connect, 1000); };
+        ws.onmessage = (e) => { if (!cfg.signin && typeof e.data === "string") onMessage(e.data); };   // (the sign-in window has no controller)
+        let opened = false;
+        ws.addEventListener("open", () => { opened = true; });
+        ws.onclose = (e) => {
+            if (!opened && ++failedConnects <= 3) console.info("veyamux: could not connect to VeyAmux (code " + e.code + ")");
+            ws = null;
+            setTimeout(connect, 1000);
+        };
     };
     connect();
     const open = () => ws && ws.readyState === 1;
@@ -63,8 +82,7 @@
     // The visible sign-in window: no capture, no gamepad; it only tells VeyAmux when the account is signed in to
     // Xbox Cloud (the cloud token is in the page's storage; never sent), and VeyAmux then closes it and starts the game
     // view itself
-    if (cfg.signin) {
-        const signedIn = () => {
+    const signedIn = () => {
             if (!/\/play/.test(location.pathname)) return false;
             try {
                 const u = JSON.parse(localStorage.getItem("xboxcom_xbl_user_info") || "null");
@@ -72,9 +90,25 @@
             } catch (e) {}
             try { for (let i = 0; i < localStorage.length; ++i) if (String(localStorage.key(i)).startsWith("Auth.User.")) return true; } catch (e) {}
             return false;
-        };
+    };
+    if (cfg.signin) {
         setInterval(() => { if (open() && signedIn()) ws.send(JSON.stringify({signedIn: true})); }, 1500);
         return;
+    }
+    // Playing: a Microsoft sign-in page, or xbox.com/play still without the account after 10 s, means the sign-in is
+    // needed: VeyAmux then opens the sign-in window (and comes back here by itself)
+    {
+        const t0 = Date.now();
+        let asked = false;
+        const check = () => {
+            if (asked || !open()) return;
+            const login = /^(login\.|account\.)/.test(location.host) || /\/auth\//.test(location.pathname);
+            if (login || (/\/play/.test(location.pathname) && Date.now() - t0 > 10000 && !signedIn())) {
+                asked = true;
+                ws.send(JSON.stringify({needSignIn: true}));
+            }
+        };
+        setInterval(check, 1000);
     }
     const busy = () => !open() || ws.bufferedAmount > 16 * 1024 * 1024;   // VeyAmux is behind: drop, never queue
 

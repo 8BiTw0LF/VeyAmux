@@ -89,6 +89,7 @@ static QProcessEnvironment browserEnv() {
 QStringList PlayerBridge::xcCommonArgs() const {
     // (VEYAMUX_XCLOUD_ARGS: more arguments for the browser, e.g. --no-sandbox in a test container running as root)
     return QProcess::splitCommand(qEnvironmentVariable("VEYAMUX_XCLOUD_ARGS")) + QStringList{"--user-data-dir=" + xcDir() + "/profile", "--no-first-run", "--no-default-browser-check",
+            "--enable-logging=stderr", "--log-level=0",   // (read above: errors and the bridge's own lines)
             // (xbox.com is a public site connecting to VeyAmux on 127.0.0.1: no Local Network Access prompt, nobody could answer it)
             "--disable-features=DisableLoadExtensionCommandLineSwitch,LocalNetworkAccessChecks,LocalNetworkAccessChecksWebSockets,"
             "LocalNetworkAccessChecksWebRTC,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights,PrivateNetworkAccessRespectPreflightResults", "--autoplay-policy=no-user-gesture-required",
@@ -118,14 +119,29 @@ void PlayerBridge::xcSignIn() {
     xcWatchPage();
     if (!xcBrowser_) {
         xcBrowser_ = new QProcess(this);
-        xcBrowser_->setProcessChannelMode(QProcess::ForwardedErrorChannel);
         xcBrowser_->setProcessEnvironment(browserEnv());
+        xcBrowser_->setProcessChannelMode(QProcess::SeparateChannels);
+        xcBrowser_->setStandardOutputFile(QProcess::nullDevice());
+        xcBrowser_->setReadChannel(QProcess::StandardError);
+        // the browser's own log: its errors, and the bridge's "veyamux:" lines (written there while it cannot reach
+        // VeyAmux); the page's other console lines stay out (they may carry account data)
+        connect(xcBrowser_, &QProcess::readyReadStandardError, this, [this] {
+            while (xcBrowser_->canReadLine()) {
+                const QString l = QString::fromUtf8(xcBrowser_->readLine()).trimmed();
+                if (const int at = l.indexOf(QLatin1String("veyamux: ")); at >= 0 && l.contains(QLatin1String("CONSOLE")))
+                    qInfo("xcloud: page: %s", qPrintable(l.mid(at + 9).section(QLatin1String("\", source:"), 0, 0).left(300)));
+                else if ((l.contains(QLatin1String(":ERROR:")) || l.contains(QLatin1String(":FATAL:"))) && !l.contains(QLatin1String("dbus/")) &&
+                         ++xcBrowserLines_ <= 150)   // (a desktop without some D-Bus services repeats those errors endlessly)
+                    qInfo("xcloud: browser: %s", qPrintable(l.left(400)));
+            }
+        });
         connect(xcBrowser_, &QProcess::finished, this, [this](int code, QProcess::ExitStatus st) {
             qInfo("xcloud: the browser ended (code %d%s)", code, st == QProcess::CrashExit ? ", crashed" : "");
             if (xcState_ == "signIn") xcSet("ready");
             else if (!xcStopping_) veyamux::xcloud::browserExited("Xbox Cloud's browser closed");
         });
     }
+    xcBrowserLines_ = 0;
     xcBrowser_->start(chrome, xcCommonArgs() + QStringList{"--load-extension=" + ext, "--app=" + QString(kPlayUrl)});
     xcSet("signIn");
 }
@@ -138,6 +154,20 @@ void PlayerBridge::xcWatchPage() {
         quit->post(this, [this, json] {
             const QJsonObject o = QJsonDocument::fromJson(QByteArray::fromStdString(json)).object();
             if (o.contains("event")) { qInfo("xcloud: page: %s", qPrintable(o.value("event").toString())); return; }
+            // Xbox wants a sign-in: the visible window, once per button press (it comes back here when signed in)
+            if (o.value("needSignIn").toBool()) {
+                if (xcState_ == "signIn") return;
+                if (xcAutoSignIn_) {
+                    qWarning("xcloud: Xbox asks for a sign-in again after the sign-in window");
+                    xcSet(xcState_, L("Xbox still asks for a sign-in: press Start Xbox Cloud and sign in in the window",
+                                      "Xbox beder stadig om login: tryk Start Xbox Cloud, og log ind i vinduet"));
+                    return;
+                }
+                xcAutoSignIn_ = true;
+                qInfo("xcloud: not signed in; the sign-in window opens");
+                xcSignIn();
+                return;
+            }
             if (o.value("signedIn").toBool()) {
                 if (xcState_ != "signIn") return;
                 qInfo("xcloud: signed in; the sign-in window closes and Xbox Cloud opens in VeyAmux");
@@ -153,14 +183,18 @@ void PlayerBridge::xcWatchPage() {
                   st.value("soundFrames").toInt());
             if (xcState_ == "signIn") return;   // (the sign-in window: only logged)
             if (url.startsWith("login.") || url.contains("/auth/") || url.startsWith("account."))
-                xcSet(xcState_, L("Xbox asks for a sign-in: press \"Sign in\" first, then Play again",
-                                  "Xbox beder om login: tryk først på \"Log ind\", og tryk så Spil igen"));
+                ;   // (a sign-in page: the bridge asks for the sign-in window itself, "needSignIn")
             else if (capture.startsWith("failed"))
                 xcSet(xcState_, L("The browser could not capture the Xbox page (%1)", "Browseren kunne ikke optage Xbox-siden (%1)").arg(capture));
             else if (!xcMessage_.isEmpty() && capture == "running")
                 xcSet(xcState_, {});
         });
     });
+}
+
+void PlayerBridge::xcStart() {
+    xcAutoSignIn_ = false;
+    xcPlay();
 }
 
 void PlayerBridge::xcPlay() {
@@ -175,8 +209,22 @@ void PlayerBridge::xcPlay() {
     if (!xcWriteExtension(port, QString::fromStdString(token), ext)) { xcSet("ready", L("Could not prepare the browser", "Kunne ikke gøre browseren klar")); return; }
     if (!xcBrowser_) {
         xcBrowser_ = new QProcess(this);
-        xcBrowser_->setProcessChannelMode(QProcess::ForwardedErrorChannel);
         xcBrowser_->setProcessEnvironment(browserEnv());
+        xcBrowser_->setProcessChannelMode(QProcess::SeparateChannels);
+        xcBrowser_->setStandardOutputFile(QProcess::nullDevice());
+        xcBrowser_->setReadChannel(QProcess::StandardError);
+        // the browser's own log: its errors, and the bridge's "veyamux:" lines (written there while it cannot reach
+        // VeyAmux); the page's other console lines stay out (they may carry account data)
+        connect(xcBrowser_, &QProcess::readyReadStandardError, this, [this] {
+            while (xcBrowser_->canReadLine()) {
+                const QString l = QString::fromUtf8(xcBrowser_->readLine()).trimmed();
+                if (const int at = l.indexOf(QLatin1String("veyamux: ")); at >= 0 && l.contains(QLatin1String("CONSOLE")))
+                    qInfo("xcloud: page: %s", qPrintable(l.mid(at + 9).section(QLatin1String("\", source:"), 0, 0).left(300)));
+                else if ((l.contains(QLatin1String(":ERROR:")) || l.contains(QLatin1String(":FATAL:"))) && !l.contains(QLatin1String("dbus/")) &&
+                         ++xcBrowserLines_ <= 150)   // (a desktop without some D-Bus services repeats those errors endlessly)
+                    qInfo("xcloud: browser: %s", qPrintable(l.left(400)));
+            }
+        });
         connect(xcBrowser_, &QProcess::finished, this, [this](int code, QProcess::ExitStatus st) {
             qInfo("xcloud: the browser ended (code %d%s)", code, st == QProcess::CrashExit ? ", crashed" : "");
             if (xcState_ == "signIn") xcSet("ready");
@@ -193,6 +241,7 @@ void PlayerBridge::xcPlay() {
         "--app=" + QString(kPlayUrl)};
     xcWatchPage();
     qInfo("xcloud: starting the browser (%s)", qPrintable(QFileInfo(chrome).absolutePath().section('/', -1)));
+    xcBrowserLines_ = 0;
     xcBrowser_->start(chrome, args);
     if (!xcBrowser_->waitForStarted(5000)) { xcSet("ready", L("The browser could not start", "Browseren kunne ikke starte")); return; }
     // the page's bridge never reported: the extension did not run (or the page never loaded)
@@ -200,8 +249,8 @@ void PlayerBridge::xcPlay() {
         if (!b || b->state() != QProcess::Running || !veyamux::CaptureSource::isXcloud(curDevice_.toStdString())) return;
         if (veyamux::xcloud::everConnected()) return;
         qWarning("xcloud: the page's bridge never connected in 25 s (the extension did not run, or xbox.com did not load)");
-        xcSet(xcState_, L("The Xbox page did not answer: check the internet connection, or press \"Sign in\" and check that xbox.com/play opens",
-                          "Xbox-siden svarede ikke: tjek internetforbindelsen, eller tryk \"Log ind\" og se om xbox.com/play åbner"));
+        xcSet(xcState_, L("The Xbox page did not answer: check the internet connection and press Start Xbox Cloud again",
+                          "Xbox-siden svarede ikke: tjek internetforbindelsen, og tryk Start Xbox Cloud igen"));
     });
     if (portal_) portal_->closeSession();
     xcSet("ready");

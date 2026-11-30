@@ -769,6 +769,7 @@ public slots:
     Q_INVOKABLE void xcInstall();           // downloads ungoogled-chromium
     Q_INVOKABLE void xcSignIn();            // the browser, visible, on xbox.com/play (the Microsoft sign-in, once)
     Q_INVOKABLE void xcPlay();              // the browser, headless, its tab as the source
+    Q_INVOKABLE void xcStart();             // the one button: plays, and opens the sign-in window when Xbox asks for it
     // the controller, PlayStation layout (Gamepad -> RemotePlay); idle while the menu is open
     void psPad(quint32 buttons, double lx, double ly, double rx, double ry, double l2, double r2);
     void psPlayer(int player, quint32 buttons, double lx, double ly, double rx, double ry, double l2, double r2);
@@ -1031,6 +1032,8 @@ private:
     int xcProgress_ = 0;
     QProcess* xcBrowser_ = nullptr;
     bool xcStopping_ = false;
+    bool xcAutoSignIn_ = false;
+    int xcBrowserLines_ = 0;            // the browser's error lines logged this start         // the sign-in window was opened by itself once since the button
     void xcSet(const QString& state, const QString& message = {});
     bool xcWriteExtension(int port, const QString& token, QString& dir, bool signin = false);
     void xcWatchPage();

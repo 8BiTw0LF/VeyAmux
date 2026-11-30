@@ -116,8 +116,7 @@ Item {
                     Row {
                         visible: parent.st === "ready"
                         spacing: 8
-                        Btn { text: tr("xcPlay"); primary: true; onClicked: player.xcPlay() }
-                        Btn { text: tr("xcSignIn"); onClicked: player.xcSignIn() }
+                        Btn { text: tr("xcPlay"); primary: true; onClicked: player.xcStart() }
                     }
                     Hint { visible: parent.st === "ready"; text: tr("xcSignInHint") }
                     Hint { visible: parent.st === "signIn"; text: tr("xcSigningIn"); color: Theme.accent }
