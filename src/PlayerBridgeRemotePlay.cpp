@@ -494,6 +494,12 @@ QJsonArray loadRemoteRecent() {
 void PlayerBridge::rememberRemote(const QString& key, const QVariantMap& item) {
     QJsonArray list = loadRemoteRecent(), out;
     QJsonObject o = QJsonObject::fromVariantMap(item);
+    // a picture (and a game's name) found before stay when this start has none
+    for (const QJsonValue& v : list) {
+        const QJsonObject old = v.toObject();
+        if (old.value("key").toString() != key) continue;
+        if (o.value("image").toString().isEmpty() && !old.value("image").toString().isEmpty()) o.insert("image", old.value("image"));
+    }
     o.insert("key", key);
     o.insert("kind", "remote");
     o.insert("at", double(QDateTime::currentMSecsSinceEpoch()));

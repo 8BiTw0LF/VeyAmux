@@ -4,11 +4,16 @@
 #include "PlayerBridge.h"
 #include "BrowserAddon.h"
 #include "Xcloud.h"
+#include "Download.h"
 
 #include <QDir>
+#include <QSet>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
+#include <QStandardPaths>
+#include <QUrl>
 #include <QJsonObject>
 #include <QPointer>
 #include <QTimer>
@@ -189,8 +194,11 @@ void PlayerBridge::xcWatchPage() {
                 if (!title.isEmpty() && !slug.isEmpty() && !title.startsWith(QLatin1String("Xbox Cloud Gaming")))
                 {
                     const QString image = st.value("image").toString();   // (the game's picture, og:image)
-                    rememberRemote("xbox:" + slug.section('/', -1), {{"service", "xbox"}, {"tab", 3}, {"url", "https://" + url}, {"title", title},
-                                                                     {"sub", "Xbox Cloud"}, {"image", image.startsWith("https://") ? image : QString()}});
+                    const QString product = slug.section('/', -1);
+                    QVariantMap item{{"service", "xbox"}, {"tab", 3}, {"url", "https://" + url}, {"title", title}, {"sub", "Xbox Cloud"}};
+                    if (image.startsWith("https://")) item.insert("image", image);
+                    rememberRemote("xbox:" + product, item);
+                    if (!image.startsWith("https://")) xcCover(product);
                 }
             }
             if (url.startsWith("login.") || url.contains("/auth/") || url.startsWith("account."))
@@ -201,6 +209,43 @@ void PlayerBridge::xcWatchPage() {
                 xcSet(xcState_, {});
         });
     });
+}
+
+// The game's box art from Microsoft's public store catalog (displaycatalog, by the launch page's product ID): its
+// poster, else box art, key art or hero art. Once per game: a card with a picture keeps it.
+void PlayerBridge::xcCover(const QString& product) {
+    static QSet<QString> asked;
+    if (product.isEmpty() || asked.contains(product)) return;
+    for (const QVariant& v : remoteRecent())
+        if (v.toMap().value("key").toString() == "xbox:" + product && !v.toMap().value("image").toString().isEmpty()) return;
+    asked.insert(product);
+    const QString file = QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/veyamux-xbox-" + product + ".json";
+    std::thread([this, quit = psQuit_, product, file] {
+        QString e;
+        QString image;
+        if (veyamux::httpsDownload("https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds=" + product + "&market=US&languages=en-US",
+                                   file, 4 * 1024 * 1024, {}, e)) {
+            QFile f(file);
+            if (f.open(QIODevice::ReadOnly)) {
+                const QJsonArray products = QJsonDocument::fromJson(f.readAll()).object().value("Products").toArray();
+                const QJsonArray loc = products.isEmpty() ? QJsonArray() : products.at(0).toObject().value("LocalizedProperties").toArray();
+                const QJsonArray images = loc.isEmpty() ? QJsonArray() : loc.at(0).toObject().value("Images").toArray();
+                for (const char* want : {"Poster", "BoxArt", "BrandedKeyArt", "TitledHeroArt"}) {
+                    for (const QJsonValue& im : images)
+                        if (im.toObject().value("ImagePurpose").toString() == QLatin1String(want)) { image = im.toObject().value("Uri").toString(); break; }
+                    if (!image.isEmpty()) break;
+                }
+            }
+            QFile::remove(file);
+        }
+        if (image.startsWith("//")) image = "https:" + image;
+        if (quit->load()) return;
+        quit->post(this, [this, product, image, e] {
+            if (!image.startsWith("https://")) { qInfo("xcloud: no box art for %s from the store catalog %s", qPrintable(product), qPrintable(e)); return; }
+            qInfo("xcloud: box art for %s from the store catalog", qPrintable(product));
+            updateRemote("xbox:" + product, {{"image", image + (image.contains('?') ? "&" : "?") + "w=480"}});
+        });
+    }).detach();
 }
 
 void PlayerBridge::xcStart() {

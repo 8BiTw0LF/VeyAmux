@@ -1054,6 +1054,7 @@ private:
     QString gfnResumeApp_;              // a game to start once the library is loaded ("Continue playing")
     void rememberRemote(const QString& key, const QVariantMap& item);
     void updateRemote(const QString& key, const QVariantMap& fields);   // (its place in the list stays)
+    void xcCover(const QString& product);   // an Xbox game's box art from Microsoft's store catalog
     void psClosedConsole(const QString& id);   // the game that ran, into "Continue playing"; the window's state cleared
     void psGameCard(const QString& id, const QString& titleId);   // its name and picture from the PSN game list
     void psCloseLoginBrowser();

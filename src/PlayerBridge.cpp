@@ -49,6 +49,13 @@ using veyamux::MediaEngine;
 PlayerBridge::PlayerBridge(const QString& shaderDir, QObject* parent)
     : QObject(parent), engine_(shaderDir.toStdString()), rec_(std::make_unique<veyamux::Recorder>()) {
     setTheme(QSettings().value("ui/theme", "vice").toString());
+    // "Continue playing": Xbox Cloud cards without a picture get their box art from the store catalog
+    QTimer::singleShot(3000, this, [this] {
+        for (const QVariant& v : remoteRecent()) {
+            const QVariantMap m = v.toMap();
+            if (m.value("service").toString() == "xbox" && m.value("image").toString().isEmpty()) xcCover(m.value("key").toString().mid(5));
+        }
+    });
     // the game's rumble (Remote Play) goes to the controller (main.cpp: psRumble -> GamepadInput::rumble)
     veyamux::remoteplay::setRumbleCallback([this](int low, int high) {
         QMetaObject::invokeMethod(this, [this, low, high] { emit psRumble(low, high); }, Qt::QueuedConnection);
