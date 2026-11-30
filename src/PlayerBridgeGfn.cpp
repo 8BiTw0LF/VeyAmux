@@ -128,7 +128,7 @@ void PlayerBridge::gfnRead() {
             if (!m.value("ok").toBool())
                 qInfo("geforcenow: %s failed: %s: %s", qPrintable(method), qPrintable(gfnLastCode_),
                       qPrintable(m.value("error").toObject().value("message").toString()));
-            else if (method == "session.active.get" || method == "session.remote.list" || method.startsWith("session.c")) {
+            else if (method == "session.active.get" || method == "session.remote.list" || method.startsWith("session.c") || method == "session.poll") {
                 const QJsonObject r = m.value("result").toObject();
                 const QJsonArray list = r.value("sessions").toArray();
                 const QJsonObject s = r.value("session").toObject();
@@ -146,6 +146,24 @@ void PlayerBridge::gfnRead() {
             if (name == "auth.session.changed") {
                 const QJsonObject s = m.value("payload").toObject().value("session").toObject();
                 if (s.isEmpty() && gfnState_ != "signIn") { gfnUser_.clear(); gfnGames_.clear(); gfnSet("signedOut"); }
+            } else if (name == "session.changed" && !gfnSession_.isEmpty()) {
+                // the core's view of the session moved on (a new seat or id while queued, a resume, its end):
+                // followed, as OpenNOW's shell does - the old id would be "not owned" at the next poll
+                const QJsonObject pl = m.value("payload").toObject();
+                if (pl.contains("adReportIdentity")) continue;   // (an ad report's own answer updates the session)
+                const QJsonObject s = pl.value("session").toObject();
+                if (pl.value("termination").isObject() || (pl.contains("session") && s.isEmpty())) {
+                    qInfo("geforcenow: <- session.changed: ended");
+                    if (gfnPollTimer_) gfnPollTimer_->stop();
+                    gfnSession_ = {};
+                    if (gfnState_ == "queue" || gfnState_ == "launching" || gfnState_ == "ad")
+                        gfnSet("ready", L("The session ended", "Sessionen sluttede"));
+                } else if (!s.isEmpty()) {
+                    if (s.value("sessionId") != gfnSession_.value("sessionId"))
+                        qInfo("geforcenow: <- session.changed: now session %s status %d", qPrintable(s.value("sessionId").toVariant().toString()),
+                              s.value("status").toInt());
+                    gfnSession_ = s;
+                }
             }
         }
     }
@@ -368,6 +386,7 @@ void PlayerBridge::gfnCreate(bool afterFailure) {
         }
         gfnSession_ = r.value("session").toObject();
         gfnAdsDone_.clear();
+        gfnPollFailures_ = 0;
         if (gfnSession_.isEmpty()) { gfnSet("ready", L("GeForce NOW sent no session", "GeForce NOW sendte ingen session")); return; }
         gfnPoll();
     }, 60000);
@@ -391,6 +410,7 @@ void PlayerBridge::gfnClaim(const QJsonObject& s) {
         if (!ok) { gfnSet("ready", msg.isEmpty() ? L("The running game could not be taken up", "Det kørende spil kunne ikke genoptages") : msg); return; }
         gfnSession_ = r.value("session").toObject();
         gfnAdsDone_.clear();
+        gfnPollFailures_ = 0;
         if (gfnSession_.isEmpty()) { gfnSet("ready", L("GeForce NOW sent no session", "GeForce NOW sendte ingen session")); return; }
         gfnPoll();
     }, 35000);
@@ -453,7 +473,27 @@ void PlayerBridge::gfnPoll() {
             gfnRequest("session.poll", {{"sessionId", gfnSession_.value("sessionId")}, {"streamingBaseUrl", gfnSession_.value("streamingBaseUrl")}},
                        [this](bool ok, const QJsonObject& r, const QString& msg) {
                 if (gfnSession_.isEmpty()) return;
-                if (!ok) { gfnSession_ = {}; gfnSet("ready", msg); return; }
+                if (!ok) {
+                    // the core's active session changed under the queue: taken from the core, polling goes on
+                    if (gfnLastCode_ == "session_owner_mismatch" && ++gfnPollFailures_ <= 8) {
+                        gfnRequest("session.active.get", {}, [this](bool ok, const QJsonObject& r, const QString&) {
+                            const QJsonObject a = ok ? r.value("session").toObject() : QJsonObject();
+                            if (gfnSession_.isEmpty()) return;
+                            if (!a.isEmpty()) gfnSession_ = a;
+                            gfnPollTimer_->start(2000);
+                        }, 15000);
+                        return;
+                    }
+                    // a dropped answer: tried again a few times before giving up, as OpenNOW does
+                    if (gfnLastCode_ != "session_owner_mismatch" && gfnLastCode_ != "session_owner_authentication_required" && ++gfnPollFailures_ <= 8) {
+                        gfnPollTimer_->start(2000);
+                        return;
+                    }
+                    gfnSession_ = {};
+                    gfnSet("ready", msg);
+                    return;
+                }
+                gfnPollFailures_ = 0;
                 const QJsonObject s = r.value("session").toObject();
                 if (s.isEmpty()) { gfnSession_ = {}; gfnSet("ready", L("The session ended", "Sessionen sluttede")); return; }
                 gfnSession_ = s;

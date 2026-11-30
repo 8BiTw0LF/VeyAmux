@@ -1010,6 +1010,7 @@ private:
     bool gfnOtherIsActive_ = false;     // it is the core's own active session (taken up by polling, ended by stop)
     QString gfnLastCode_;               // the core's error code of the last failed request
     QHash<QString, QString> gfnMethods_; // request id -> method (for the log)
+    int gfnPollFailures_ = 0;
     void gfnCreate(bool afterFailure);
     void gfnFindRunning(const QString& failure);
     void gfnFindRemote(const QString& failure);

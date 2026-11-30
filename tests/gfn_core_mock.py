@@ -7,9 +7,11 @@ import json, os, sys, time
 AD = os.environ.get("GFN_MOCK_AD_URL", "https://127.0.0.1:8443/ad.mp4")
 # GFN_MOCK_RUNNING: "same" / "other" - a session already running on the account (the game asked for / another one)
 RUNNING = os.environ.get("GFN_MOCK_RUNNING", "")
-state = {"polls": 0, "adDone": not os.environ.get("GFN_MOCK_AD", "1") == "1", "running": RUNNING, "claimed": False}
+# GFN_MOCK_RESEAT=1: after two polls the seat gets a new id (a session.changed event); the old id is "not owned"
+RESEAT = os.environ.get("GFN_MOCK_RESEAT") == "1"
+state = {"sid": "mock-session", "polls": 0, "adDone": not os.environ.get("GFN_MOCK_AD", "1") == "1", "running": RUNNING, "claimed": False}
 def session():
-    s = {"sessionId": "mock-session", "streamingBaseUrl": "https://example.invalid/", "status": 1, "queuePosition": 3}
+    s = {"sessionId": state["sid"], "streamingBaseUrl": "https://example.invalid/", "status": 1, "queuePosition": 3}
     if not state["adDone"]:
         s["adState"] = {"isAdsRequired": True, "sessionAdsRequired": True, "isQueuePaused": True,
                         "sessionAds": [{"adId": "ad-1", "adMediaFiles": [{"mediaFileUrl": AD}], "title": "Test ad"}]}
@@ -46,7 +48,15 @@ for line in sys.stdin:
         else:
             reply(i, {"session": session()})
     elif meth == "session.poll":
+        if RESEAT and p.get("sessionId") != state["sid"]:
+            sys.stdout.write(json.dumps({"type": "response", "id": i, "ok": False, "error": {"code": "session_owner_mismatch",
+                "message": "This session is not owned by the current account and provider. Refresh active sessions."}}) + "\n"); sys.stdout.flush()
+            continue
         if state["adDone"]: state["polls"] += 1
+        if RESEAT and state["polls"] == 1 and state["sid"] == "mock-session":
+            state["sid"] = "reseated-session"; state["polls"] = 0
+            print("mock-core: reseat -> reseated-session", file=sys.stderr, flush=True)
+            sys.stdout.write(json.dumps({"type": "event", "name": "session.changed", "payload": {"session": session()}}) + "\n"); sys.stdout.flush()
         reply(i, {"session": session()})
     elif meth == "session.ad.report":
         print("mock-core: ad", p.get("action"), p.get("adId"), "watched", p.get("watchedTimeInMs"), file=sys.stderr, flush=True)
