@@ -20,7 +20,7 @@
         if (!ws || ws.readyState !== 1) return;
         ws.send(JSON.stringify({state: {url: location.host + location.pathname, title: document.title || "", capture: captureState,
             focus: document.hasFocus(), visible: document.visibilityState, padMessages: padMessages, padPolls: padPolls,
-            direct, soundFrames}}));
+            direct, soundFrames, image: ((document.querySelector('meta[property="og:image"]') || {}).content || "")}}));
     };
     let lastPlace = "";
     setInterval(() => { const p = location.host + location.pathname + "|" + document.title; if (p !== lastPlace) { lastPlace = p; sendState(); } }, 2000);

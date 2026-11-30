@@ -4,12 +4,19 @@
 #include "PlayerBridge.h"
 #include "Moonlight.h"
 
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QRegularExpression>
 #include <QScreen>
 #include <QSettings>
+#include <QStandardPaths>
+#include <QUrl>
 #include <QVariantMap>
 
 #include <algorithm>
 #include <cmath>
+#include <thread>
 
 namespace ml = veyamux::moonlight;
 
@@ -200,8 +207,24 @@ void PlayerBridge::mlPlay(const QString& id, int appId, const QString& appName) 
         if (psMessageError_) { psSay(translateMessage(psMessage_), true); return; }
         if (portal_) portal_->closeSession();
         if (!startCapture("ml:" + id, veyamux::CaptureMode{}, QStringLiteral("@ps"))) { psSay(status_, true); return; }
-        rememberRemote(QString("ml:%1:%2").arg(id).arg(appId), {{"service", "moonlight"}, {"tab", 1}, {"host", id}, {"appId", appId},
-                                                                {"appName", appName}, {"title", appName}, {"sub", hostName}});
+        const QString key = QString("ml:%1:%2").arg(id).arg(appId);
+        rememberRemote(key, {{"service", "moonlight"}, {"tab", 1}, {"host", id}, {"appId", appId},
+                             {"appName", appName}, {"title", appName}, {"sub", hostName}});
+        // its box art from the PC, kept for the start screen
+        std::shared_ptr<MlHostState> hs;
+        for (const auto& x : mlHosts_) if (q(x->host.id) == id) hs = x;
+        if (!hs) return;
+        const QString file = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/covers/moonlight-" +
+                             QString(id).remove(QRegularExpression("[^A-Za-z0-9-]")) + "-" + QString::number(appId) + ".png";
+        std::thread([this, quit = psQuit_, host = hs->host, appId, file, key] {
+            std::string png, e;
+            if (!ml::appAsset(host, appId, png, e)) return;
+            QDir().mkpath(QFileInfo(file).absolutePath());
+            QFile f(file);
+            if (!f.open(QIODevice::WriteOnly) || f.write(png.data(), qint64(png.size())) != qint64(png.size())) return;
+            f.close();
+            if (!quit->load()) quit->post(this, [this, key, file] { updateRemote(key, {{"image", QUrl::fromLocalFile(file).toString()}}); });
+        }).detach();
     });
 }
 

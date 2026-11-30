@@ -358,8 +358,12 @@ bool PlayerBridge::psStart(const QString& id, QString& error) {
     rp::setStreamConfig(cfg);
     if (portal_) portal_->closeSession();
     if (!startCapture("ps:" + id, veyamux::CaptureMode{}, QStringLiteral("@ps"))) { error = status_; return false; }
-    rememberRemote("ps:" + id, {{"service", "ps"}, {"tab", 0}, {"id", id}, {"title", QString::fromStdString(cfg.console.name)},
-                                {"sub", cfg.console.ps5 ? QStringLiteral("PlayStation 5") : QStringLiteral("PlayStation 4")}});
+    // the game running on it, when the console says (its search answer); the console's name otherwise
+    QString game;
+    for (const auto& c : rp::consoles()) if (c.id == cfg.console.id) game = QString::fromStdString(c.runningApp);
+    const QString console = QString::fromStdString(cfg.console.name);
+    rememberRemote("ps:" + id, {{"service", "ps"}, {"tab", 0}, {"id", id}, {"title", game.isEmpty() ? console : game},
+                                {"sub", game.isEmpty() ? (cfg.console.ps5 ? QStringLiteral("PlayStation 5") : QStringLiteral("PlayStation 4")) : console}});
     return true;
 }
 
@@ -423,10 +427,33 @@ void PlayerBridge::rememberRemote(const QString& key, const QVariantMap& item) {
     emit remoteRecentChanged();
 }
 
+void PlayerBridge::updateRemote(const QString& key, const QVariantMap& fields) {
+    QJsonArray list = loadRemoteRecent();
+    bool changed = false;
+    for (int i = 0; i < list.size(); ++i) {
+        QJsonObject o = list.at(i).toObject();
+        if (o.value("key").toString() != key) continue;
+        for (auto it = fields.begin(); it != fields.end(); ++it)
+            if (o.value(it.key()).toVariant() != it.value()) { o.insert(it.key(), QJsonValue::fromVariant(it.value())); changed = true; }
+        list[i] = o;
+    }
+    if (!changed) return;
+    QSettings().setValue("remote/recent", QString::fromUtf8(QJsonDocument(list).toJson(QJsonDocument::Compact)));
+    emit remoteRecentChanged();
+}
+
 QVariantList PlayerBridge::remoteRecent() const {
     QVariantList out;
     for (const QJsonValue& v : loadRemoteRecent()) out << v.toObject().toVariantMap();
     return out;
+}
+
+void PlayerBridge::psClosedConsole(const QString& id) {
+    const rp::Registered r = loadConsole(id);
+    for (const auto& c : rp::consoles())
+        if (c.id == r.id && !c.runningApp.empty())
+            updateRemote("ps:" + id, {{"title", QString::fromStdString(c.runningApp)}, {"sub", QString::fromStdString(r.name)}});
+    psSay({}, false);
 }
 
 void PlayerBridge::forgetRemote(const QString& key) {

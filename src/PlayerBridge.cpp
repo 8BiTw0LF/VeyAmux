@@ -67,8 +67,24 @@ PlayerBridge::PlayerBridge(const QString& shaderDir, QObject* parent)
                                   "Reklamen blev lukket, så køen blev forladt (gratis-niveauet kræver den)"));
             });
         }
-        // the Xbox Cloud browser goes with its stream
-        if (veyamux::CaptureSource::isXcloud(curDevice_.toStdString())) { xcStopBrowser(); veyamux::xcloud::stopListening(); }
+        // Closing a stream ends its service too, nothing is left waiting in VeyAmux: the Xbox Cloud browser, the GeForce
+        // NOW session (above), the app on the Moonlight PC (its game quits, as Moonlight's "Quit"); PlayStation's
+        // session ends with the stream, and its card in "Continue playing" gets the game that ran, when the console says
+        const std::string dev = curDevice_.toStdString();
+        if (veyamux::CaptureSource::isXcloud(dev)) {
+            xcStopBrowser();
+            veyamux::xcloud::stopListening();
+            QTimer::singleShot(0, this, [this] { xcSet("ready"); });
+        }
+        if (veyamux::CaptureSource::isGfn(dev)) QTimer::singleShot(0, this, [this] { if (gfnState_ != "missing") gfnSet("ready"); });
+        if (veyamux::CaptureSource::isMoonlight(dev) && userClosing_) {   // (not when a new source or a restart replaces it)
+            const QString id = curDevice_.mid(3);
+            QTimer::singleShot(0, this, [this, id] { mlQuitApp(id); });
+        }
+        if (dev.rfind("ps:", 0) == 0) {
+            const QString id = curDevice_.mid(3);
+            psClosedConsole(id);
+        }
     });
     // a GeForce NOW ad: its end, pause and resume go to the core
     connect(this, &PlayerBridge::ended, this, [this] {
@@ -1067,6 +1083,12 @@ bool PlayerBridge::openStream(const QString& url, const QString& headers, const 
     const bool ok = openMedia(url, headers);
     if (ok && !title.isEmpty()) { streamTitle_ = title; emit mediaChanged(); }
     return ok;
+}
+
+void PlayerBridge::stopSource() {
+    userClosing_ = true;
+    closeMedia();
+    userClosing_ = false;
 }
 
 void PlayerBridge::closeMedia() {

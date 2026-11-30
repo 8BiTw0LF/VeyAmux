@@ -223,7 +223,7 @@ Rectangle {
         Item { visible: player.hasMedia || player.retroActive || media.playingFromLibrary; width: parent.width; height: 1 }
         Btn { visible: player.hasMedia || player.retroActive || media.playingFromLibrary; primary: true
             text: tr(player.retroActive ? "gameQuit" : media.playingFromLibrary ? "mediaStop" : "closeSource")
-            onClicked: { menu.closeRequested(); if (media.playingFromLibrary) media.stopPlayback(); else player.closeMedia() } }
+            onClicked: { menu.closeRequested(); if (media.playingFromLibrary) media.stopPlayback(); else player.stopSource() } }
     }
 
     // ---------------------------------------------------------------- tabs

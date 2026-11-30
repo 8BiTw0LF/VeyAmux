@@ -654,7 +654,7 @@ Window {
             anchors { left: parent.left; bottom: parent.bottom; leftMargin: 14; bottomMargin: 10 }
             spacing: 2
             // back to the start screen, or to the Media / Games page the video or game came from
-            IconButton { size: 40; source: "icons/home.svg"; onClicked: { if (media.playingFromLibrary) media.stopPlayback(); else player.closeMedia() } }
+            IconButton { size: 40; source: "icons/home.svg"; onClicked: { if (media.playingFromLibrary) media.stopPlayback(); else player.stopSource() } }
             // sound track and subtitles: a list to pick from, above the button (S still steps through the subtitles)
             IconButton { id: audioBtn; visible: player.audioTracks.length > 1; size: 40; source: "icons/audiotrack.svg"
                 onClicked: trackPopup.toggle("audio", audioBtn) }
@@ -897,7 +897,7 @@ Window {
             case Qt.Key_S: player.cycleSubtitles(); break
             case Qt.Key_F2: player.retroSaveState(); break
             case Qt.Key_F4: player.retroLoadState(); break
-            case Qt.Key_Home: if (media.playingFromLibrary) media.stopPlayback(); else player.closeMedia(); break
+            case Qt.Key_Home: if (media.playingFromLibrary) media.stopPlayback(); else player.stopSource(); break
             default: return
             }
             e.accepted = true

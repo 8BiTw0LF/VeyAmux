@@ -391,6 +391,12 @@ bool apps(const Host& host, std::vector<App>& out, std::string& error) {
     return true;
 }
 
+bool appAsset(const Host& host, int appId, std::string& png, std::string& error) {
+    if (!request(host, true, "appasset", "appid=" + std::to_string(appId) + "&AssetType=2&AssetIdx=0", 10000, png, error)) return false;
+    if (png.size() < 8 || png.compare(0, 4, "\x89PNG") != 0) { error = "No box art"; png.clear(); return false; }
+    return true;
+}
+
 bool quitApp(const Host& host, std::string& error) {
     std::string xml;
     if (!request(host, true, "cancel", {}, 30000, xml, error) || !statusOk(xml, error)) return false;

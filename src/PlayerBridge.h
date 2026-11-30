@@ -667,6 +667,7 @@ public slots:
     bool openStream(const QString& url, const QString& headers, const QString& title);
     void openDialog();
     void closeMedia();                             // back to the start screen (or the page it came from)
+    void stopSource();                             // the user closes it (menu, Home): a Remote Play service ends too
     // a game in an emulator core (GameLibrary.h, Libretro.h)
     void openGame(const QString& core, const QString& rom, const QString& title, const QString& systemId, const QString& biosDir,
                   bool resume = false);
@@ -1038,12 +1039,15 @@ private:
     QString xcState_ = "missing", xcMessage_;
     int xcProgress_ = 0;
     QProcess* xcBrowser_ = nullptr;
-    QProcess* psLoginBrowser_ = nullptr;   // the PSN sign-in in VeyAmux's browser
+    QProcess* psLoginBrowser_ = nullptr;
+    bool userClosing_ = false;          // stopSource: the user closed the source   // the PSN sign-in in VeyAmux's browser
     bool xcStopping_ = false;
     bool xcAutoSignIn_ = false;
     QString xcPlayUrl_;                 // a game's launch page to open instead of xbox.com/play ("Continue playing")
     QString gfnResumeApp_;              // a game to start once the library is loaded ("Continue playing")
     void rememberRemote(const QString& key, const QVariantMap& item);
+    void updateRemote(const QString& key, const QVariantMap& fields);   // (its place in the list stays)
+    void psClosedConsole(const QString& id);   // the game that ran, into "Continue playing"; the window's state cleared
     int xcBrowserLines_ = 0;            // the browser's error lines logged this start         // the sign-in window was opened by itself once since the button
     void xcSet(const QString& state, const QString& message = {});
     bool xcWriteExtension(int port, const QString& token, QString& dir, bool signin = false);

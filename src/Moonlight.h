@@ -57,6 +57,8 @@ bool pair(Host& host, const std::string& pin, std::string& error);
 bool apps(const Host& host, std::vector<App>& out, std::string& error);
 // Ends the app running on the host.
 bool quitApp(const Host& host, std::string& error);
+// The app's box art (PNG, as the host has it)
+bool appAsset(const Host& host, int appId, std::string& png, std::string& error);
 
 struct StreamConfig {
     Host host;
