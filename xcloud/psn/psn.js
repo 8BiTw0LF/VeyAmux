@@ -6,7 +6,7 @@
     const cfg = window.__veyamux;
     try { delete window.__veyamux; } catch (e) {}
     if (!cfg || !cfg.psn) return;
-    const sso = location.host === "ca.account.sony.com";
+    const sso = location.pathname.startsWith("/api/v1/ssocookie");
     // (VeyAmux reads these from the browser's log: where the sign-in is, never its codes)
     console.info("veyamux: on " + location.host + location.pathname);
     if (!sso && !/[?&]code=/.test(location.search)) return;
