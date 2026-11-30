@@ -272,7 +272,8 @@ void GamepadInput::onKey(int code, bool down) {
     case BTN_TL2: trigBtn_[0] = down; emitAnalog(); return;
     case BTN_TR2: trigBtn_[1] = down; emitAnalog(); return;
     case BTN_THUMBL: thumbL_ = down; emitAnalog(); return;
-    case BTN_NORTH: if (down && !wantGrab_) emit freeButton("y"); return;
+    case BTN_NORTH: if (down) { if (wantGrab_) emit button("y"); else emit freeButton("y"); } return;
+    case BTN_WEST: if (down && wantGrab_) emit button("x"); return;   // (X: the on-screen keyboard)
     default: return;
     }
     if (select_ && start_ && !comboFired_) { comboFired_ = true; emit menuCombo(); }

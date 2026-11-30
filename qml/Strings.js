@@ -8,6 +8,8 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "oskType": "type",
+        "oskClose": "close",
         "psCoversOn": "Game names and pictures from PlayStation Network",
         "psCoversHint": "\"Continue playing\" can show the game you played and its picture, from your game list on PlayStation Network (as the PlayStation App does). It needs one more sign-in in VeyAmux's browser (installed with Xbox Cloud).",
         "psCoversBtn": "Show game names and pictures",
@@ -457,6 +459,8 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "oskType": "skriv",
+        "oskClose": "luk",
         "psCoversOn": "Spilnavne og billeder fra PlayStation Network",
         "psCoversHint": "\"Fortsæt med at spille\" kan vise det spil, du spillede, og dets billede, fra din spilliste på PlayStation Network (som PlayStation-appen gør). Det kræver et login mere i VeyAmux' browser (installeret med Xbox Cloud).",
         "psCoversBtn": "Vis spilnavne og billeder",
@@ -906,6 +910,8 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "oskType": "tippen",
+        "oskClose": "schließen",
         "psCoversOn": "Spielnamen und Bilder von PlayStation Network",
         "psCoversHint": "\"Weiterspielen\" kann das gespielte Spiel und sein Bild aus deiner Spieleliste auf PlayStation Network zeigen (wie die PlayStation App). Dafür braucht es eine weitere Anmeldung im Browser von VeyAmux (mit Xbox Cloud installiert).",
         "psCoversBtn": "Spielnamen und Bilder zeigen",
@@ -1331,6 +1337,8 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "oskType": "escribir",
+        "oskClose": "cerrar",
         "psCoversOn": "Nombres e imágenes de juegos de PlayStation Network",
         "psCoversHint": "\"Seguir jugando\" puede mostrar el juego que jugaste y su imagen, desde tu lista de juegos en PlayStation Network (como la PlayStation App). Necesita iniciar sesión una vez más en el navegador de VeyAmux (instalado con Xbox Cloud).",
         "psCoversBtn": "Mostrar nombres e imágenes",
@@ -1756,6 +1764,8 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "oskType": "taper",
+        "oskClose": "fermer",
         "psCoversOn": "Noms et images des jeux depuis PlayStation Network",
         "psCoversHint": "\"Continuer à jouer\" peut afficher le jeu joué et son image, depuis votre liste de jeux sur PlayStation Network (comme l'application PlayStation). Il faut se connecter une fois de plus dans le navigateur de VeyAmux (installé avec Xbox Cloud).",
         "psCoversBtn": "Afficher noms et images",
@@ -2181,6 +2191,8 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "oskType": "skriv",
+        "oskClose": "stäng",
         "psCoversOn": "Spelnamn och bilder från PlayStation Network",
         "psCoversHint": "\"Fortsätt spela\" kan visa spelet du spelade och dess bild, från din spellista på PlayStation Network (som PlayStation-appen gör). Det kräver en inloggning till i VeyAmux webbläsare (installerad med Xbox Cloud).",
         "psCoversBtn": "Visa spelnamn och bilder",
@@ -2606,6 +2618,8 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "oskType": "skriv",
+        "oskClose": "lukk",
         "psCoversOn": "Spillnavn og bilder fra PlayStation Network",
         "psCoversHint": "\"Fortsett å spille\" kan vise spillet du spilte og bildet av det, fra spillisten din på PlayStation Network (slik PlayStation-appen gjør). Det krever én innlogging til i VeyAmux' nettleser (installert med Xbox Cloud).",
         "psCoversBtn": "Vis spillnavn og bilder",
@@ -3031,6 +3045,8 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "oskType": "ввод",
+        "oskClose": "закрыть",
         "psCoversOn": "Названия и изображения игр из PlayStation Network",
         "psCoversHint": "«Продолжить игру» может показывать игру, в которую вы играли, и её изображение из вашего списка игр в PlayStation Network (как приложение PlayStation). Для этого нужно ещё раз войти в браузере VeyAmux (устанавливается с Xbox Cloud).",
         "psCoversBtn": "Показывать названия и изображения",

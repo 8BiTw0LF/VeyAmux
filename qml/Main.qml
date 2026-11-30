@@ -685,7 +685,7 @@ Window {
     // The D-pad / left stick moves between the menu's controls (the nearest one in that direction), A presses,
     // left/right change a slider, LB/RB jump between the columns, B closes the menu.
     // The controller also steers the start screen and the capture dialog (no game is running there).
-    Binding { target: gamepad; property: "grabbed"; value: win.panelOpen || capDlg.visible || psDlg.visible || lib.visible || !player.hasMedia }
+    Binding { target: gamepad; property: "grabbed"; value: win.panelOpen || capDlg.visible || psDlg.visible || lib.visible || osk.visible || !player.hasMedia }
     Connections {
         target: gamepad
         function onMenuCombo() {
@@ -695,7 +695,12 @@ Window {
             padNav.active = true; padNav.current = null
             if (win.panelOpen) padOpenTimer.restart(); else Qt.callLater(padNav.reset)
         }
-        function onButton(name) { if (padNav.scope()) { padNav.active = true; padNav.press(name) } }
+        function onButton(name) {
+            if (osk.visible) { osk.press(name); return }
+            if (name === "x") { hdrRoot.openKeyboard(); return }
+            if (name === "y") return
+            if (padNav.scope()) { padNav.active = true; padNav.press(name) }
+        }
     }
     // a newly shown dialog starts on its first control
     Connections { target: capDlg; function onVisibleChanged() { if (padNav.active) { padNav.current = null; Qt.callLater(padNav.reset) } } }
@@ -823,6 +828,31 @@ Window {
     CaptureDialog { id: capDlg; anchors.fill: parent; z: 100; tr: win.t; onRemotePlay: psDlg.openDialog() }
     RemotePlayDialog { id: psDlg; anchors.fill: parent; z: 101; tr: win.t }
 
+    // the on-screen keyboard (X on a controller, as on Steam Deck): it types into the text field of what the controller
+    // steers: the one the controller is on, else the first; ⇥ goes through the others
+    Timer { id: oskTest; interval: 800; onTriggered: { hdrRoot.openKeyboard(); "Hej VeyAmux".split("").forEach(c => osk.type(c)) } }
+    OnScreenKeyboard { id: osk; tr: win.t; onDone: Qt.callLater(function () { padRing.place() }) }
+    function textInputs(item, out) {
+        if (!item || !item.visible) return
+        if (item.cursorPosition !== undefined && item.echoMode !== undefined && !item.readOnly && item.enabled) out.push(item)
+        for (var i = 0; i < item.children.length; ++i) textInputs(item.children[i], out)
+    }
+    function openKeyboard() {
+        const scope = padNav.scope(); if (!scope) return
+        const all = []; textInputs(scope, all)
+        if (all.length === 0) return
+        // the field nearest to the control the controller is on
+        let pick = all[0]
+        if (padNav.current) {
+            const c = padNav.centre(padNav.current); let best = 1e9
+            for (const t of all) { const p = padNav.centre(t), d = Math.abs(p.x - c.x) + Math.abs(p.y - c.y) * 2; if (d < best) { best = d; pick = t } }
+        }
+        // its hint: the placeholder of the field around it (Field components keep it there)
+        let hint = ""
+        for (let p = pick.parent; p && hint === ""; p = p.parent) if (p.placeholder !== undefined && typeof p.placeholder === "string") hint = p.placeholder
+        osk.open(pick, all, hint)
+    }
+
     // ------------------------------------------------------------- keyboard
     Item {
         id: keyRoot
@@ -918,6 +948,7 @@ Window {
             if (testMoonlight === "gfn" || testMoonlight === "gfnplay" || testMoonlight === "gfnend") { psDlg.openDialog(2); if (testMoonlight !== "gfn") testGfnPlay.start() }
             else if (testMoonlight === "xc" || testMoonlight === "xcplay" || testMoonlight === "xcsignin") { psDlg.openDialog(3); if (testMoonlight === "xcplay") player.xcPlay(); if (testMoonlight === "xcsignin") player.xcSignIn() }
             else if (testMoonlight === "pslogin") player.psOpenLogin()
+            else if (testMoonlight === "osk") { psDlg.openDialog(0); oskTest.start() }
             else { psDlg.openDialog(1); player.mlAddHost(testMoonlight) }
         } }
     Component.onCompleted: {

@@ -41,7 +41,8 @@ signals:
     void grabbedChanged();
     // Select + Start, or Guide held: open / close the menu
     void menuCombo();
-    // menu navigation (repeats while held): "up", "down", "left", "right", "a", "b", "lb", "rb"
+    // menu navigation (repeats while held): "up", "down", "left", "right", "a", "b", "lb", "rb"; and "x", "y" (the
+    // on-screen keyboard)
     void button(const QString& name);
     // while the menu is closed (for the demo scene): sticks -1..1, triggers 0..1 (bumpers count as triggers),
     // left stick click; and "y" pressed
