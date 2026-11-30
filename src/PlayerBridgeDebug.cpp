@@ -317,8 +317,27 @@ QString PlayerBridge::saveReport(const QString& note) {
               << ", newest 300 lines)</summary>\n\n```\n" << tailOf(sl, 300).join('\n') << "\n```\n</details>\n";
     }
 
-    o << "\n## Log (newest " << 500 << " lines)\n\n<details><summary>log</summary>\n\n```\n" << diag::recentLog(500).join('\n')
-      << "\n```\n</details>\n";
+    {
+        // the per-picture timing lines (VEYAMUX_DEBUG_PACE, VEYAMUX_SCREEN_TIMING, LiveVulkan) would fill the whole
+        // section: left out here (they stay in the log file), counted
+        QStringList kept;
+        int dropped = 0;
+        bool droppedLast = false;
+        static const QRegularExpression stamp(QStringLiteral(R"(^\d\d:\d\d:\d\d\.\d\d\d )"));
+        for (const QString& l : diag::recentLog(3000)) {
+            const bool stamped = stamp.match(l).hasMatch();
+            const bool noisy = stamped ? (l.contains(QLatin1String("] pace: ")) || l.contains(QLatin1String("] timing: ")) ||
+                                          l.contains(QLatin1String("] LiveVulkan: ")))
+                                       : droppedLast;
+            if (stamped) droppedLast = noisy;
+            if (noisy) { ++dropped; continue; }
+            kept << l;
+        }
+        if (kept.size() > 500) kept = kept.mid(kept.size() - 500);
+        o << "\n## Log (newest " << kept.size() << " lines";
+        if (dropped) o << ", " << dropped << " timing lines left out";
+        o << ")\n\n<details><summary>log</summary>\n\n```\n" << kept.join('\n') << "\n```\n</details>\n";
+    }
     if (!diag::logFile().isEmpty()) o << "\nFull log of this run: `" << diag::logFile() << "`\n";
     o.flush();
 

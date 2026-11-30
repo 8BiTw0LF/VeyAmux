@@ -887,7 +887,7 @@ Window {
     }
     }   // hdrRoot
     Timer { id: testMenuTimer; interval: testMenu; onTriggered: { win.panelOpen = true; panel.mapOpen = true } }
-    // (VEYAMUX_TEST_MOONLIGHT=<address>: the Remote Play window on its PC tab, that PC added; "gfn": the GeForce NOW tab; "gfnplay": its first game started; "xc" / "xcplay": the Xbox Cloud tab / and Play)
+    // (VEYAMUX_TEST_MOONLIGHT=<address>: the Remote Play window on its PC tab, that PC added; "gfn": the GeForce NOW tab; "gfnplay": its first game started; "xc" / "xcplay" / "xcsignin": the Xbox Cloud tab / and Play / and Sign in)
     Timer { id: testGfnPlay; interval: 300; repeat: true
         onTriggered: {
             if (player.gfnState === "conflict") { stop(); if (testGfnEnd) player.gfnEndOther(); else player.gfnResumeOther() }
@@ -898,7 +898,7 @@ Window {
     Timer { id: testMlTimer; interval: 800
         onTriggered: {
             if (testMoonlight === "gfn" || testMoonlight === "gfnplay" || testMoonlight === "gfnend") { psDlg.openDialog(2); if (testMoonlight !== "gfn") testGfnPlay.start() }
-            else if (testMoonlight === "xc" || testMoonlight === "xcplay") { psDlg.openDialog(3); if (testMoonlight === "xcplay") player.xcPlay() }
+            else if (testMoonlight === "xc" || testMoonlight === "xcplay" || testMoonlight === "xcsignin") { psDlg.openDialog(3); if (testMoonlight === "xcplay") player.xcPlay(); if (testMoonlight === "xcsignin") player.xcSignIn() }
             else { psDlg.openDialog(1); player.mlAddHost(testMoonlight) }
         } }
     Component.onCompleted: {

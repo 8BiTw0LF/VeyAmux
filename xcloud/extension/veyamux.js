@@ -21,6 +21,14 @@
     };
     let lastPlace = "";
     setInterval(() => { const p = location.host + location.pathname + "|" + document.title; if (p !== lastPlace) { lastPlace = p; sendState(); } }, 2000);
+    // The page's Content-Security-Policy (xbox.com's allows no local connection) is taken off by the extension's
+    // rules.json; a page loaded before the browser applied the rules still has it: loaded once more
+    document.addEventListener("securitypolicyviolation", (e) => {
+        if (!String(e.blockedURI || "").startsWith("ws://127.0.0.1")) return;
+        let n = 0;
+        try { n = Number(sessionStorage.getItem("veyamux.cspReload") || 0); sessionStorage.setItem("veyamux.cspReload", String(n + 1)); } catch (x) {}
+        if (n < 3) setTimeout(() => location.reload(), 500 * (n + 1));
+    });
     const connect = () => {
         ws = new WebSocket("ws://127.0.0.1:" + cfg.port + "/" + cfg.token);
         ws.binaryType = "arraybuffer";
@@ -30,6 +38,23 @@
     };
     connect();
     const open = () => ws && ws.readyState === 1;
+
+    // The visible sign-in window: no capture, no gamepad; it only tells VeyAmux when the account is signed in to
+    // Xbox Cloud (the cloud token is in the page's storage; never sent), and VeyAmux then closes it and starts the game
+    // view itself
+    if (cfg.signin) {
+        const signedIn = () => {
+            if (!/\/play/.test(location.pathname)) return false;
+            try {
+                const u = JSON.parse(localStorage.getItem("xboxcom_xbl_user_info") || "null");
+                if (u && u.tokens && u.tokens["http://gssv.xboxlive.com/"]) return true;
+            } catch (e) {}
+            try { for (let i = 0; i < localStorage.length; ++i) if (String(localStorage.key(i)).startsWith("Auth.User.")) return true; } catch (e) {}
+            return false;
+        };
+        setInterval(() => { if (open() && signedIn()) ws.send(JSON.stringify({signedIn: true})); }, 1500);
+        return;
+    }
     const busy = () => !open() || ws.bufferedAmount > 16 * 1024 * 1024;   // VeyAmux is behind: drop, never queue
 
     // ---- the virtual gamepad (standard mapping), fed by VeyAmux

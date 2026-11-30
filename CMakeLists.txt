@@ -213,7 +213,7 @@ foreach(f pq_video hdr_window)
 endforeach()
 qt_add_resources(veyamux "hdrshaders" PREFIX "/" FILES ${QSB_FILES})
 # Xbox Cloud: the browser extension written out for ungoogled-chromium (PlayerBridgeXcloud.cpp)
-qt_add_resources(veyamux "xcloud" PREFIX "/" FILES xcloud/extension/manifest.json xcloud/extension/veyamux.js
+qt_add_resources(veyamux "xcloud" PREFIX "/" FILES xcloud/extension/manifest.json xcloud/extension/rules.json xcloud/extension/veyamux.js
   third_party/better-xcloud/better-xcloud.user.js)
 qt_add_resources(veyamux "qml" PREFIX "/" FILES
   qml/qmldir qml/Theme.qml qml/Strings.js qml/Main.qml qml/Menu.qml qml/CaptureDialog.qml qml/RemotePlayDialog.qml qml/Library.qml qml/FrameGenSection.qml qml/ObsSection.qml qml/RecordSection.qml qml/IconButton.qml qml/VSlider.qml qml/Segmented.qml qml/ToggleSwitch.qml

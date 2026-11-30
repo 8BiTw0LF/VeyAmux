@@ -22,9 +22,22 @@ d.stream.getTracks().forEach(t=>a.addTrack(t,d.stream));await a.setLocalDescript
 </script></body></html>
 HTML
 cp "$R/xcloud/extension/veyamux.js" "$W/ext/"
-python3 -c "import json,sys; m=json.load(open(sys.argv[1])); m['content_scripts'][0]['matches']=['http://127.0.0.1/*']; m['content_scripts'][0]['js']=['config.js','veyamux.js']; json.dump(m,open(sys.argv[2],'w'))" \
+[ "${XC_NO_RULES:-}" = 1 ] || sed 's,|https://www.xbox.com/,|http://127.0.0.1:8765/,' "$R/xcloud/extension/rules.json" > "$W/ext/rules.json"
+python3 -c "import json,sys,os; m=json.load(open(sys.argv[1])); m['content_scripts']=m['content_scripts'][:1]; m['content_scripts'][0]['matches']=['http://127.0.0.1/*']; m['content_scripts'][0]['js']=['config.js','veyamux.js']; m['host_permissions']=['http://127.0.0.1/*']
+if os.environ.get('XC_NO_RULES')=='1': m.pop('declarative_net_request',None)
+json.dump(m,open(sys.argv[2],'w'))" \
   "$R/xcloud/extension/manifest.json" "$W/ext/manifest.json"
-python3 -m http.server 8765 --directory "$W/site" 2>"$W/http.log" & HS=$!
+# the page is served with a strict Content-Security-Policy like xbox.com's (connect-src without 127.0.0.1): the
+# extension's rules.json must take it off for the bridge to connect
+cat > "$W/serve.py" <<'PY'
+import http.server, functools, sys
+class H(http.server.SimpleHTTPRequestHandler):
+    def end_headers(self):
+        self.send_header("Content-Security-Policy", "connect-src 'self'")
+        super().end_headers()
+http.server.ThreadingHTTPServer(("127.0.0.1", 8765), functools.partial(H, directory=sys.argv[1])).serve_forever()
+PY
+python3 "$W/serve.py" "$W/site" 2>"$W/http.log" & HS=$!
 coproc T { "$B/veyamux-xcloud-test" 12; }
 read -r PORT TOKEN <&"${T[0]}"
 echo "window.__veyamux={port:$PORT,token:\"$TOKEN\",width:1920,height:1080};" > "$W/ext/config.js"

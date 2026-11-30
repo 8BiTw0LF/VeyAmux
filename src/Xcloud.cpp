@@ -191,6 +191,16 @@ namespace {
 
 void deliver(const std::vector<uint8_t>& msg, bool binary) {
     g_bytes += msg.size();
+    // the page's state and the sign-in window's "signed in": also without a stream
+    if (!binary) {
+        const std::string t(msg.begin(), msg.end());
+        if (t.find("\"state\":") != std::string::npos || t.find("\"signedIn\":") != std::string::npos) {
+            std::function<void(const std::string&)> cb;
+            { std::lock_guard c(g_cbM); cb = g_state; }
+            if (cb) cb(t);
+            return;
+        }
+    }
     std::lock_guard l(g_activeM);
     Stream::Impl* s = g_active;
     if (!s) return;
@@ -198,13 +208,6 @@ void deliver(const std::vector<uint8_t>& msg, bool binary) {
     else if (binary && !msg.empty() && msg[0] == 2) s->sound(msg.data(), msg.size());
     else if (!binary) {
         const std::string t(msg.begin(), msg.end());
-        // {"state":{...}} - where the page is and how its capture goes (for the log and the window)
-        if (t.find("\"state\":") != std::string::npos) {
-            std::function<void(const std::string&)> cb;
-            { std::lock_guard c(g_cbM); cb = g_state; }
-            if (cb) cb(t);
-            return;
-        }
         // {"rumble":[strong,weak,ms]} - strong / weak 0..1
         if (const size_t p = t.find("\"rumble\":["); p != std::string::npos) {
             double a = 0, b = 0;

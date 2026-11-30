@@ -1031,7 +1031,8 @@ private:
     QProcess* xcBrowser_ = nullptr;
     bool xcStopping_ = false;
     void xcSet(const QString& state, const QString& message = {});
-    bool xcWriteExtension(int port, const QString& token, QString& dir);
+    bool xcWriteExtension(int port, const QString& token, QString& dir, bool signin = false);
+    void xcWatchPage();
     QStringList xcCommonArgs() const;
     void xcStopBrowser();
     QVariantList psSeen_;           // last discovery result
