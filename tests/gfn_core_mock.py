@@ -26,8 +26,12 @@ for line in sys.stdin:
     elif meth == "catalog.library.list":
         reply(i, {"games": [{"id": "app-1", "title": "Mock Game", "selectedVariantIndex": 0, "variants": [{"id": "var-1", "store": "Steam", "inLibrary": True}]}]})
     elif meth == "catalog.launch.inspect": reply(i, {"decision": {"status": "ready"}, "scope": {"generation": 1}})
+    elif meth == "session.active.get":
+        # GFN_MOCK_RUNNING=active: the core's own active session is another game
+        reply(i, {"session": {"sessionId": "core-active", "streamingBaseUrl": "https://example.invalid/", "status": 3, "appId": "999"}}
+              if state["running"] == "active" else {"session": None})
     elif meth == "session.remote.list":
-        r = state["running"]
+        r = state["running"] if state["running"] in ("same", "other") else ""
         reply(i, {"sessions": [{"sessionId": "old-session", "streamingBaseUrl": "https://example.invalid/", "status": 3,
                                 "appId": "var-1" if r == "same" else "999"}] if r else []})
     elif meth == "session.claim":
@@ -36,7 +40,7 @@ for line in sys.stdin:
         reply(i, {"session": dict(session(), status=6, sessionId=p.get("sessionId"))})
     elif meth == "session.create":
         print("mock-core: create", file=sys.stderr, flush=True)
-        if state["running"]:
+        if state["running"] in ("same", "other"):
             sys.stdout.write(json.dumps({"type": "response", "id": i, "ok": False, "error": {"code": "session_conflict",
                 "message": "Session creation failed (429 Too Many Requests): REQUEST_LIMIT_EXCEEDED_STATUS"}}) + "\n"); sys.stdout.flush()
         else:
@@ -53,6 +57,6 @@ for line in sys.stdin:
         reply(i, {"context": {"settings": {"width": 1280, "height": 720, "fps": 60}}, "session": session()})
     elif meth == "session.stop":
         print("mock-core: session.stop", p.get("sessionId"), file=sys.stderr, flush=True)
-        if p.get("sessionId") == "old-session": state["running"] = ""
+        if p.get("sessionId") in ("old-session", "core-active"): state["running"] = ""
         reply(i, {})
     else: reply(i, {})

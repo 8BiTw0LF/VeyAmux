@@ -1007,9 +1007,11 @@ private:
     // a session already running on the account (another device, or one left behind): taken up or ended first
     QJsonObject gfnPendingCreate_;      // session.create's parameters for the game asked for
     QJsonObject gfnOther_;              // the running session found
+    bool gfnOtherIsActive_ = false;     // it is the core's own active session (taken up by polling, ended by stop)
     QString gfnLastCode_;               // the core's error code of the last failed request
     void gfnCreate(bool afterFailure);
     void gfnFindRunning(const QString& failure);
+    void gfnFindRemote(const QString& failure);
     void gfnClaim(const QJsonObject& s);
     // the free tier's ads while in the queue: played in VeyAmux's own player, reported to the core
     QString gfnAdId_;                   // the ad playing now (empty: none)

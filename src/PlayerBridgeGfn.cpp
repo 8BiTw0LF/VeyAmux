@@ -274,6 +274,37 @@ void PlayerBridge::gfnPlay(int index) {
 // After a failed session.create (failure set) it is looked for once; when none is found, the failure is shown.
 void PlayerBridge::gfnFindRunning(const QString& failure) {
     gfnSet("launching", L("Checking for a game already running...", "Tjekker for et spil, der allerede kører..."));
+    // first the core's own active session (one it started earlier, also in an earlier run): only it can take that up
+    // or end it - claiming a discovered session while it holds another is refused ("not owned")
+    gfnRequest("session.active.get", {}, [this, failure](bool ok, const QJsonObject& r, const QString&) {
+        const QJsonObject a = ok ? r.value("session").toObject() : QJsonObject();
+        const int st = a.value("status").toInt();
+        if (!a.isEmpty() && !a.value("sessionId").toVariant().toString().isEmpty() && st < 7) {
+            const QString app = a.value("appId").toVariant().toString();
+            if (app == gfnPendingCreate_.value("appId").toString() || app == gfnPendingCreate_.value("catalogAppId").toString()) {
+                gfnSession_ = a;
+                gfnAdsDone_.clear();
+                gfnPoll();   // polled until ready, then streamed
+                return;
+            }
+            gfnOther_ = a;
+            gfnOtherIsActive_ = true;
+            QString title;
+            for (const QJsonObject& g : gfnGameData_) {
+                if (g.value("id").toString() == app) title = g.value("title").toString();
+                for (const QJsonValue& v : g.value("variants").toArray())
+                    if (v.toObject().value("id").toString() == app) title = g.value("title").toString();
+            }
+            gfnSet("conflict", title.isEmpty() ? L("Another game is still running on your GeForce NOW account.",
+                                                   "Et andet spil kører stadig på din GeForce NOW-konto.")
+                                               : L("%1 is still running on your GeForce NOW account.", "%1 kører stadig på din GeForce NOW-konto.").arg(title));
+            return;
+        }
+        gfnFindRemote(failure);
+    }, 15000);
+}
+
+void PlayerBridge::gfnFindRemote(const QString& failure) {
     gfnRequest("session.remote.list", gfnPendingCreate_, [this, failure](bool ok, const QJsonObject& r, const QString&) {
         const QJsonArray list = ok ? r.value("sessions").toArray() : QJsonArray();
         if (list.isEmpty()) {
@@ -288,6 +319,7 @@ void PlayerBridge::gfnFindRunning(const QString& failure) {
             return;
         }
         gfnOther_ = s;
+        gfnOtherIsActive_ = false;
         // its title, when it is in the library
         QString title;
         for (const QJsonObject& g : gfnGameData_) {
@@ -324,7 +356,15 @@ void PlayerBridge::gfnClaim(const QJsonObject& s) {
     gfnRequest("session.claim", {{"sessionId", s.value("sessionId")}, {"streamingBaseUrl", s.value("streamingBaseUrl")},
                                  {"appId", s.value("appId").toVariant().toString().isEmpty() ? QString("0") : s.value("appId").toVariant().toString()},
                                  {"recoveryMode", true}},
-               [this](bool ok, const QJsonObject& r, const QString& msg) {
+               [this, s](bool ok, const QJsonObject& r, const QString& msg) {
+        if (!ok && gfnLastCode_ == "session_owner_mismatch") {
+            // the core holds another session: it can only be ended here
+            gfnOther_ = s;
+            gfnOtherIsActive_ = false;
+            gfnSet("conflict", L("Another game is still running on your GeForce NOW account and cannot be taken up here.",
+                                 "Et andet spil kører stadig på din GeForce NOW-konto og kan ikke genoptages her."));
+            return;
+        }
         if (!ok) { gfnSet("ready", msg.isEmpty() ? L("The running game could not be taken up", "Det kørende spil kunne ikke genoptages") : msg); return; }
         gfnSession_ = r.value("session").toObject();
         gfnAdsDone_.clear();
@@ -337,6 +377,7 @@ void PlayerBridge::gfnResumeOther() {
     if (gfnOther_.isEmpty()) return;
     const QJsonObject s = gfnOther_;
     gfnOther_ = {};
+    if (gfnOtherIsActive_) { gfnSession_ = s; gfnAdsDone_.clear(); gfnPoll(); return; }   // the core's own: polled, then streamed
     gfnClaim(s);
 }
 
@@ -347,7 +388,17 @@ void PlayerBridge::gfnEndOther() {
     gfnSet("launching", L("Ending the running game...", "Afslutter det kørende spil..."));
     gfnRequest("session.stop", {{"sessionId", s.value("sessionId")}, {"streamingBaseUrl", s.value("streamingBaseUrl")}},
                [this](bool ok, const QJsonObject&, const QString& msg) {
-        if (!ok) { gfnSet("ready", msg); return; }
+        if (!ok) {
+            // the core holds another session as its own: end that one too, then start
+            if (gfnLastCode_ == "session_owner_mismatch") {
+                gfnRequest("session.stop", {}, [this](bool, const QJsonObject&, const QString&) {
+                    QTimer::singleShot(3000, this, [this] { gfnCreate(true); });
+                }, 35000);
+                return;
+            }
+            gfnSet("ready", msg);
+            return;
+        }
         // NVIDIA needs a moment to free the seat
         QTimer::singleShot(3000, this, [this] { gfnCreate(true); });
     }, 35000);
