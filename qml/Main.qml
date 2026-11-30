@@ -887,8 +887,9 @@ Window {
     }
     }   // hdrRoot
     Timer { id: testMenuTimer; interval: testMenu; onTriggered: { win.panelOpen = true; panel.mapOpen = true } }
-    // (VEYAMUX_TEST_MOONLIGHT=<address>: the Remote Play window on its PC tab, that PC added - for screenshots)
-    Timer { id: testMlTimer; interval: 800; onTriggered: { psDlg.openDialog(1); if (testMoonlight !== "") player.mlAddHost(testMoonlight) } }
+    // (VEYAMUX_TEST_MOONLIGHT=<address>: the Remote Play window on its PC tab, that PC added; "gfn": the GeForce NOW tab)
+    Timer { id: testMlTimer; interval: 800
+        onTriggered: { if (testMoonlight === "gfn") psDlg.openDialog(2); else { psDlg.openDialog(1); player.mlAddHost(testMoonlight) } } }
     Component.onCompleted: {
         hideTimer.start()
         if (startDialog) capDlg.openDialog()

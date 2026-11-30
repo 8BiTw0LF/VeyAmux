@@ -161,7 +161,8 @@ void PlayerBridge::setPsFps(int f) { QSettings().setValue("ps/fps", f <= 30 ? 30
 bool PlayerBridge::psHdr() const { return QSettings().value("ps/hdr", false).toBool(); }
 void PlayerBridge::setPsHdr(bool v) { QSettings().setValue("ps/hdr", v); emit psChanged(); }
 bool PlayerBridge::psActive() const {
-    return engine_.isOpen() && (engine_.info().videoCodec == "Remote Play" || engine_.info().videoCodec == "Moonlight");
+    return engine_.isOpen() && (engine_.info().videoCodec == "Remote Play" || engine_.info().videoCodec == "Moonlight" ||
+                                engine_.info().videoCodec == "GeForce NOW");
 }
 
 void PlayerBridge::psSay(const QString& message, bool error) {

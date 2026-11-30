@@ -15,8 +15,9 @@ Item {
         if (which !== undefined) tab = which
         player.psStartSearch(); loginOpen = !player.psHasAccount; visible = true
         if (tab === 1) player.mlRefresh()
+        if (tab === 2) player.gfnOpen()
     }
-    onTabChanged: if (visible && tab === 1) player.mlRefresh()
+    onTabChanged: { if (visible && tab === 1) player.mlRefresh(); if (visible && tab === 2) player.gfnOpen() }
     property var mlHosts: player.mlHosts
     function close() { player.psStopSearch(); visible = false; closed() }
     property bool loginOpen: false
@@ -89,8 +90,71 @@ Item {
                 width: parent.width
                 spacing: 10
                 Text { font.family: Theme.headFont; width: parent.width; elide: Text.ElideRight; font.capitalization: Theme.headCaps ? Font.AllUppercase : Font.MixedCase
-                    text: dlg.tab === 0 ? "PlayStation Remote Play" : "Moonlight"; color: Theme.heading; font.pixelSize: 20 * Theme.headScale; font.weight: Font.DemiBold }
-                Segmented { width: parent.width; model: [tr("rpTabPs"), tr("rpTabPc")]; current: dlg.tab; onPicked: (i) => dlg.tab = i }
+                    text: dlg.tab === 0 ? "PlayStation Remote Play" : dlg.tab === 1 ? "Moonlight" : "GeForce NOW"; color: Theme.heading; font.pixelSize: 20 * Theme.headScale; font.weight: Font.DemiBold }
+                Segmented { width: parent.width; model: [tr("rpTabPs"), tr("rpTabPc"), "GeForce NOW"]; current: dlg.tab; onPicked: (i) => dlg.tab = i }
+
+                // ================= GeForce NOW (OpenNOW's core and streamer, the add-on)
+                Column {
+                    visible: dlg.tab === 2
+                    width: parent.width; spacing: 10
+                    readonly property string st: player.gfnState
+                    Hint { text: tr("gfnIntro") }
+                    Hint { visible: player.gfnMessage !== ""; text: player.gfnMessage
+                        color: parent.st === "error" || parent.st === "missing" ? Theme.warn : Theme.muted }
+                    // the add-on
+                    Btn { visible: parent.st === "missing"; text: tr("gfnInstall"); primary: true; onClicked: player.gfnInstall() }
+                    Hint { visible: parent.st === "installing"; text: tr("gfnInstalling") + " " + player.gfnProgress + " %" }
+                    Btn { visible: parent.st === "error"; text: tr("gfnRetry"); onClicked: player.gfnOpen() }
+                    // sign-in
+                    Btn { visible: parent.st === "signedOut"; text: tr("gfnSignIn"); primary: true; onClicked: player.gfnSignIn() }
+                    Column {
+                        visible: parent.st === "signIn"
+                        width: parent.width; spacing: 6
+                        Hint { text: tr("gfnCodeHint") }
+                        Text { font.family: Theme.font; text: player.gfnUrl; color: Theme.accent; font.pixelSize: 15; width: parent.width; wrapMode: Text.WrapAnywhere }
+                        Text { font.family: Theme.headFont; text: player.gfnCode; color: Theme.heading; font.pixelSize: 36; font.weight: Font.Bold; font.letterSpacing: 5 }
+                        Btn { text: tr("cancel"); onClicked: player.gfnCancelSignIn() }
+                    }
+                    // the queue / starting
+                    Btn { visible: parent.st === "queue" || parent.st === "launching"; text: tr("cancel"); danger: true; onClicked: player.gfnCancel() }
+                    // signed in: the library
+                    Item {
+                        visible: parent.st === "ready"
+                        width: parent.width; height: 36
+                        Text { font.family: Theme.font; anchors.verticalCenter: parent.verticalCenter; color: Theme.ok; font.pixelSize: 14
+                            text: "✓ " + (player.gfnUser !== "" ? player.gfnUser : tr("gfnSignedIn")) }
+                        Row {
+                            anchors.right: parent.right; spacing: 8
+                            Btn { text: tr("mlRefresh"); onClicked: player.gfnRefresh() }
+                            Btn { text: tr("gfnSignOut"); danger: true; onClicked: player.gfnSignOut() }
+                        }
+                    }
+                    Flow {
+                        visible: parent.st === "ready"
+                        width: parent.width; spacing: 10
+                        Repeater {
+                            model: player.gfnGames
+                            delegate: Rectangle {
+                                id: gcard
+                                required property var modelData
+                                required property int index
+                                width: 132; height: 206; radius: 10 * Theme.round
+                                color: gma.containsMouse ? Theme.surfaceHover : Theme.surface
+                                border.color: gma.containsMouse ? Theme.accent : "transparent"
+                                Image { id: gimg; x: 6; y: 6; width: parent.width - 12; height: 164; fillMode: Image.PreserveAspectCrop
+                                    source: gcard.modelData.image; asynchronous: true; clip: true }
+                                Text { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8 }
+                                    font.family: Theme.font; text: gcard.modelData.title; color: Theme.text; font.pixelSize: 12; elide: Text.ElideRight }
+                                MouseArea { id: gma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: player.gfnPlay(gcard.index) }
+                                // (the controller's A on a focused card)
+                                signal clicked()
+                                onClicked: player.gfnPlay(gcard.index)
+                            }
+                        }
+                    }
+                    Hint { text: tr("gfnNote") }
+                }
 
                 // ================= a PC through Moonlight (Sunshine)
                 Column {

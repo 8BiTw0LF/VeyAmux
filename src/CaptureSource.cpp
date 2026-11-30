@@ -3,6 +3,7 @@
 #include "Libretro.h"
 #include "RemotePlay.h"
 #include "Moonlight.h"
+#include "Gfn.h"
 #include "ScreenCast.h"
 #include <cstdio>
 
@@ -524,7 +525,9 @@ bool CaptureSource::open(const std::string& path, const CaptureMode& mode, std::
     newSinceDelivered_ = true;
     if (isRemotePlay(path)) {
         std::unique_ptr<NetStream> s;
-        if (isMoonlight(path)) s = std::make_unique<moonlight::Stream>(); else s = std::make_unique<remoteplay::Stream>();
+        if (isMoonlight(path)) s = std::make_unique<moonlight::Stream>();
+        else if (isGfn(path)) s = std::make_unique<gfn::Stream>();
+        else s = std::make_unique<remoteplay::Stream>();
         if (!s->open(path, error)) return false;
         w_ = s->width(); h_ = s->height(); fps_ = s->fps();
         card_ = s->name();
@@ -720,6 +723,13 @@ CaptureSource::Result CaptureSource::read(std::vector<uint8_t>& rgba, int timeou
         RawFrame f;
         const auto r = ps_->readLatest(f, timeoutMs, error);
         if (r != NetStream::Result::Frame) return r == NetStream::Result::Timeout ? Result::Timeout : Result::Error;
+        if (f.fmt == RawFrame::RGBA) {   // GeForce NOW: already RGBA
+            w_ = f.w; h_ = f.h;
+            rgba.swap(f.data);
+            lastRepeat_ = false;
+            probeRgba(rgba);
+            return Result::Frame;
+        }
         const int fmt = int(f.fmt);
         if (f.w != psConvW_ || f.h != psConvH_ || fmt != psConvFmt_) {
             if (!psConv_.init(f.fmt == RawFrame::P010 ? V4L2_PIX_FMT_P010 : V4L2_PIX_FMT_NV12, f.w, f.h, f.stride, error)) return Result::Error;
@@ -792,7 +802,8 @@ CaptureSource::Result CaptureSource::readLatest(RawFrame& out, int timeoutMs, st
         const auto r = ps_->readLatest(out, timeoutMs, error);
         if (r == NetStream::Result::Frame) {
             w_ = out.w; h_ = out.h;
-            if (out.fmt == RawFrame::NV12) probe_.feed(out.data.data(), out.w, out.h, out.stride, 1, out.captured);   // luma plane
+            if (out.fmt == RawFrame::RGBA) probe_.feed(out.data.data() + 1, out.w, out.h, out.stride, 4, out.captured);   // green
+            else if (out.fmt == RawFrame::NV12) probe_.feed(out.data.data(), out.w, out.h, out.stride, 1, out.captured);   // luma plane
             else probe_.feed(out.data.data() + 1, out.w, out.h, out.stride, 2, out.captured);   // P010: high byte of luma
         }
         return r == NetStream::Result::Frame ? Result::Frame : r == NetStream::Result::Timeout ? Result::Timeout : Result::Error;

@@ -52,6 +52,10 @@ PlayerBridge::PlayerBridge(const QString& shaderDir, QObject* parent)
     veyamux::remoteplay::setRumbleCallback([this](int low, int high) {
         QMetaObject::invokeMethod(this, [this, low, high] { emit psRumble(low, high); }, Qt::QueuedConnection);
     });
+    // a GeForce NOW stream that closes gives its cloud PC back
+    connect(this, &PlayerBridge::closing, this, [this] {
+        if (veyamux::CaptureSource::isGfn(curDevice_.toStdString())) gfnEndSession();
+    });
     veyamux::moonlight::setRumbleCallback([this](int low, int high) {
         QMetaObject::invokeMethod(this, [this, low, high] { emit psRumble(low, high); }, Qt::QueuedConnection);
     });
@@ -1579,6 +1583,7 @@ bool PlayerBridge::openCaptureAuto(const QString& path) {
         openDemo(p.value(0).toInt(), p.size() > 1 ? p.at(1).toInt() : 1080);
         return true;
     }
+    if (veyamux::CaptureSource::isGfn(path.toStdString())) return false;
     if (veyamux::CaptureSource::isMoonlight(path.toStdString())) { mlResume(path.mid(3)); return true; }
     if (veyamux::CaptureSource::isRemotePlay(path.toStdString())) { psConnect(path.mid(3)); return true; }
     QString card;
@@ -1842,7 +1847,8 @@ void PlayerBridge::restartWithSource() {
     // (a game is not started again: the emulator would lose what is not saved)
     // (the demo and Remote Play are not "last": passed as they are, so a restart from the menu reconnects them)
     if (engine_.isOpen() && engine_.isLive() && !retroActive_)
-        args << "--capture" << (demoActive_ || veyamux::CaptureSource::isRemotePlay(curDevice_.toStdString()) ? curDevice_ : QStringLiteral("last"));
+        if (!veyamux::CaptureSource::isGfn(curDevice_.toStdString()))   // (a GeForce NOW seat cannot be taken up again here)
+            args << "--capture" << (demoActive_ || veyamux::CaptureSource::isRemotePlay(curDevice_.toStdString()) ? curDevice_ : QStringLiteral("last"));
 
     else if (engine_.isOpen() && !openFile_.isEmpty()) args << openFile_;
     if (window_ && window_->visibility() == QWindow::FullScreen) args << "--fullscreen";
@@ -1891,6 +1897,18 @@ QString PlayerBridge::translateMessage(const QString& msg) const {
         "No picture from the PC (a firewall may block UDP 47998-48000)",
         "The PC shows protected content that cannot be streamed",
         "The connection to the PC was lost (error ",
+        "Could not load the GeForce NOW streamer: ",
+        "The GeForce NOW streamer is not the expected version",
+        "The graphics card cannot decode GeForce NOW's video with Vulkan (see the streamer log)",
+        "The GeForce NOW streamer could not start",
+        "The GeForce NOW streamer did not answer: ",
+        "The GeForce NOW streamer refused the graphics device",
+        "Could not prepare the GeForce NOW picture copy",
+        "The graphics card stopped while copying GeForce NOW's picture",
+        "The GeForce NOW streamer is not loaded",
+        "Start the game in the GeForce NOW window first",
+        "The GeForce NOW streamer refused the session",
+        "The GeForce NOW add-on is not published yet",
         "Audio unavailable: ",
         "Capture audio unavailable: ",
         "Audio output unavailable: ",

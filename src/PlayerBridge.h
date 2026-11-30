@@ -27,12 +27,15 @@
 #include <QMutex>
 #include <QObject>
 #include <QTimer>
+#include <QHash>
+#include <QJsonObject>
 #include <QUrl>
 #include <QVariantList>
 #include <QPointer>
 #include <QWindow>
 #include <memory>
 
+class QProcess;
 class LowLatency;
 class ScreenTiming;
 class PlayerBridge : public QObject {
@@ -254,6 +257,15 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(int mlHeight READ mlHeight WRITE setMlHeight NOTIFY psChanged)   // 720 / 1080 / 1440 / 2160
     Q_PROPERTY(int mlFps READ mlFps WRITE setMlFps NOTIFY psChanged)            // 30 / 60 / 120
     Q_PROPERTY(bool mlHdr READ mlHdr WRITE setMlHdr NOTIFY psChanged)
+    // GeForce NOW (Gfn.h, the add-on GfnAddon.h, OpenNOW's core): where it stands ("missing", "installing", "starting",
+    // "error", "signedOut", "signIn", "ready", "launching", "queue"), the sign-in code, the account's games
+    Q_PROPERTY(QString gfnState READ gfnState NOTIFY gfnChanged)
+    Q_PROPERTY(QString gfnMessage READ gfnMessage NOTIFY gfnChanged)
+    Q_PROPERTY(QString gfnCode READ gfnCode NOTIFY gfnChanged)
+    Q_PROPERTY(QString gfnUrl READ gfnUrl NOTIFY gfnChanged)
+    Q_PROPERTY(QString gfnUser READ gfnUser NOTIFY gfnChanged)
+    Q_PROPERTY(QVariantList gfnGames READ gfnGames NOTIFY gfnChanged)
+    Q_PROPERTY(int gfnProgress READ gfnProgress NOTIFY gfnChanged)
 public:
     explicit PlayerBridge(const QString& shaderDir, QObject* parent = nullptr);
     ~PlayerBridge() override;
@@ -725,6 +737,22 @@ public slots:
     Q_INVOKABLE void mlPlay(const QString& id, int appId, const QString& appName);
     Q_INVOKABLE void mlQuitApp(const QString& id);
     void mlResume(const QString& id);                              // the last app again (a restart from the menu)
+    // GeForce NOW
+    QString gfnState() const { return gfnState_; }
+    QString gfnMessage() const { return gfnMessage_; }
+    QString gfnCode() const { return gfnCode_; }
+    QString gfnUrl() const { return gfnUrl_; }
+    QString gfnUser() const { return gfnUser_; }
+    QVariantList gfnGames() const { return gfnGames_; }
+    int gfnProgress() const { return gfnProgress_; }
+    Q_INVOKABLE void gfnOpen();             // the tab is shown: the add-on, the core, the account
+    Q_INVOKABLE void gfnInstall();          // downloads the add-on
+    Q_INVOKABLE void gfnSignIn();           // a code to confirm on nvidia.com (phone or PC)
+    Q_INVOKABLE void gfnCancelSignIn();
+    Q_INVOKABLE void gfnSignOut();
+    Q_INVOKABLE void gfnRefresh();          // the library again
+    Q_INVOKABLE void gfnPlay(int index);    // a game of gfnGames
+    Q_INVOKABLE void gfnCancel();           // leaves the queue / ends the session
     // the controller, PlayStation layout (Gamepad -> RemotePlay); idle while the menu is open
     void psPad(quint32 buttons, double lx, double ly, double rx, double ry, double l2, double r2);
     void psPlayer(int player, quint32 buttons, double lx, double ly, double rx, double ry, double l2, double r2);
@@ -741,6 +769,7 @@ signals:
     void subtitleChanged();
     void updateChanged();
     void psChanged();
+    void gfnChanged();
     void psRumble(int low, int high);
     void demoChanged();
     void languageChanged();
@@ -934,6 +963,30 @@ private:
     void mlLoad();
     void mlSave(const MlHostState& h);
     void mlEnsureIdentity();
+    // GeForce NOW: OpenNOW's core as a child process (newline-delimited JSON on stdin/stdout)
+    QString gfnState_ = "missing", gfnMessage_, gfnCode_, gfnUrl_, gfnUser_, gfnAttempt_;
+    QVariantList gfnGames_;
+    QList<QJsonObject> gfnGameData_;   // the library as the core sent it (the variants)
+    int gfnProgress_ = 0;
+    QProcess* gfnCore_ = nullptr;
+    QByteArray gfnBuf_;
+    int gfnSeq_ = 0;
+    QHash<QString, std::function<void(bool ok, const QJsonObject& result, const QString& message)>> gfnPending_;
+    QString gfnCaps_;                   // the streamer's capabilities (JSON) for session.create
+    QJsonObject gfnSession_;            // the session being started / streamed
+    QJsonObject gfnScope_;
+    QString gfnTitle_;
+    QTimer* gfnPollTimer_ = nullptr;
+    QTimer* gfnSignInTimer_ = nullptr;
+    void gfnSet(const QString& state, const QString& message = {});
+    void gfnStartCore();
+    void gfnRequest(const QString& method, const QJsonObject& params, std::function<void(bool, const QJsonObject&, const QString&)> done, int timeoutMs = 30000);
+    void gfnRead();
+    void gfnAfterHello();
+    void gfnLoadLibrary();
+    void gfnPoll();
+    void gfnPrepare();
+    void gfnEndSession();
     QVariantList psSeen_;           // last discovery result
     void psRun(const QString& busy, std::function<void(QString& message, bool& error)> work, std::function<void()> done = {});
     void psSay(const QString& message, bool error);

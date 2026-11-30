@@ -185,7 +185,19 @@
   "The PC's certificate changed: pair it again": "Pc'ens certifikat er ændret: par den igen",
   "The app was started by another device: quit it there": "Appen blev startet af en anden enhed: luk den der",
   "The connection to the PC was lost (error ": "Forbindelsen til pc'en blev afbrudt (fejl ",
-  "Wrong PIN": "Forkert PIN-kode"
+  "Wrong PIN": "Forkert PIN-kode",
+  "Could not load the GeForce NOW streamer: ": "Kunne ikke indlæse GeForce NOW-streameren: ",
+  "The GeForce NOW streamer is not the expected version": "GeForce NOW-streameren har ikke den forventede version",
+  "The graphics card cannot decode GeForce NOW's video with Vulkan (see the streamer log)": "Grafikkortet kan ikke afkode GeForce NOW's video med Vulkan (se streamerens log)",
+  "The GeForce NOW streamer could not start": "GeForce NOW-streameren kunne ikke starte",
+  "The GeForce NOW streamer did not answer: ": "GeForce NOW-streameren svarede ikke: ",
+  "The GeForce NOW streamer refused the graphics device": "GeForce NOW-streameren afviste grafikenheden",
+  "Could not prepare the GeForce NOW picture copy": "Kunne ikke gøre kopien af GeForce NOW-billedet klar",
+  "The graphics card stopped while copying GeForce NOW's picture": "Grafikkortet stoppede under kopieringen af GeForce NOW-billedet",
+  "The GeForce NOW streamer is not loaded": "GeForce NOW-streameren er ikke indlæst",
+  "Start the game in the GeForce NOW window first": "Start spillet i GeForce NOW-vinduet først",
+  "The GeForce NOW streamer refused the session": "GeForce NOW-streameren afviste sessionen",
+  "The GeForce NOW add-on is not published yet": "GeForce NOW-tilføjelsen er ikke udgivet endnu"
  },
  "de": {
   " (CPU)": " (CPU)",
@@ -467,7 +479,19 @@
   "The PC's certificate changed: pair it again": "Das Zertifikat des PCs hat sich geändert: erneut koppeln",
   "The app was started by another device: quit it there": "Die App wurde von einem anderen Gerät gestartet: dort beenden",
   "The connection to the PC was lost (error ": "Die Verbindung zum PC ist abgerissen (Fehler ",
-  "Wrong PIN": "Falsche PIN"
+  "Wrong PIN": "Falsche PIN",
+  "Could not load the GeForce NOW streamer: ": "GeForce-NOW-Streamer konnte nicht geladen werden: ",
+  "The GeForce NOW streamer is not the expected version": "Der GeForce-NOW-Streamer hat nicht die erwartete Version",
+  "The graphics card cannot decode GeForce NOW's video with Vulkan (see the streamer log)": "Die Grafikkarte kann das Video von GeForce NOW nicht mit Vulkan dekodieren (siehe Streamer-Log)",
+  "The GeForce NOW streamer could not start": "Der GeForce-NOW-Streamer konnte nicht starten",
+  "The GeForce NOW streamer did not answer: ": "Der GeForce-NOW-Streamer hat nicht geantwortet: ",
+  "The GeForce NOW streamer refused the graphics device": "Der GeForce-NOW-Streamer hat das Grafikgerät abgelehnt",
+  "Could not prepare the GeForce NOW picture copy": "Die Bildkopie von GeForce NOW konnte nicht vorbereitet werden",
+  "The graphics card stopped while copying GeForce NOW's picture": "Die Grafikkarte ist beim Kopieren des GeForce-NOW-Bilds stehen geblieben",
+  "The GeForce NOW streamer is not loaded": "Der GeForce-NOW-Streamer ist nicht geladen",
+  "Start the game in the GeForce NOW window first": "Starte das Spiel zuerst im GeForce-NOW-Fenster",
+  "The GeForce NOW streamer refused the session": "Der GeForce-NOW-Streamer hat die Sitzung abgelehnt",
+  "The GeForce NOW add-on is not published yet": "Das GeForce-NOW-Add-on ist noch nicht veröffentlicht"
  },
  "es": {
   " (CPU)": " (CPU)",
@@ -749,7 +773,19 @@
   "The PC's certificate changed: pair it again": "El certificado del PC cambió: vuelve a emparejarlo",
   "The app was started by another device: quit it there": "La app la inició otro dispositivo: ciérrala allí",
   "The connection to the PC was lost (error ": "Se perdió la conexión con el PC (error ",
-  "Wrong PIN": "PIN incorrecto"
+  "Wrong PIN": "PIN incorrecto",
+  "Could not load the GeForce NOW streamer: ": "No se pudo cargar el streamer de GeForce NOW: ",
+  "The GeForce NOW streamer is not the expected version": "El streamer de GeForce NOW no tiene la versión esperada",
+  "The graphics card cannot decode GeForce NOW's video with Vulkan (see the streamer log)": "La tarjeta gráfica no puede decodificar el vídeo de GeForce NOW con Vulkan (ver el registro del streamer)",
+  "The GeForce NOW streamer could not start": "El streamer de GeForce NOW no pudo iniciarse",
+  "The GeForce NOW streamer did not answer: ": "El streamer de GeForce NOW no respondió: ",
+  "The GeForce NOW streamer refused the graphics device": "El streamer de GeForce NOW rechazó el dispositivo gráfico",
+  "Could not prepare the GeForce NOW picture copy": "No se pudo preparar la copia de la imagen de GeForce NOW",
+  "The graphics card stopped while copying GeForce NOW's picture": "La tarjeta gráfica se detuvo al copiar la imagen de GeForce NOW",
+  "The GeForce NOW streamer is not loaded": "El streamer de GeForce NOW no está cargado",
+  "Start the game in the GeForce NOW window first": "Inicia primero el juego en la ventana de GeForce NOW",
+  "The GeForce NOW streamer refused the session": "El streamer de GeForce NOW rechazó la sesión",
+  "The GeForce NOW add-on is not published yet": "El complemento de GeForce NOW aún no está publicado"
  },
  "fr": {
   " (CPU)": " (CPU)",
@@ -1031,7 +1067,19 @@
   "The PC's certificate changed: pair it again": "Le certificat du PC a changé : associez-le à nouveau",
   "The app was started by another device: quit it there": "L'app a été lancée par un autre appareil : quittez-la là-bas",
   "The connection to the PC was lost (error ": "La connexion au PC a été perdue (erreur ",
-  "Wrong PIN": "Code PIN incorrect"
+  "Wrong PIN": "Code PIN incorrect",
+  "Could not load the GeForce NOW streamer: ": "Impossible de charger le streamer GeForce NOW : ",
+  "The GeForce NOW streamer is not the expected version": "Le streamer GeForce NOW n'est pas de la version attendue",
+  "The graphics card cannot decode GeForce NOW's video with Vulkan (see the streamer log)": "La carte graphique ne peut pas décoder la vidéo de GeForce NOW avec Vulkan (voir le journal du streamer)",
+  "The GeForce NOW streamer could not start": "Le streamer GeForce NOW n'a pas pu démarrer",
+  "The GeForce NOW streamer did not answer: ": "Le streamer GeForce NOW n'a pas répondu : ",
+  "The GeForce NOW streamer refused the graphics device": "Le streamer GeForce NOW a refusé le périphérique graphique",
+  "Could not prepare the GeForce NOW picture copy": "Impossible de préparer la copie de l'image GeForce NOW",
+  "The graphics card stopped while copying GeForce NOW's picture": "La carte graphique s'est arrêtée en copiant l'image de GeForce NOW",
+  "The GeForce NOW streamer is not loaded": "Le streamer GeForce NOW n'est pas chargé",
+  "Start the game in the GeForce NOW window first": "Lancez d'abord le jeu dans la fenêtre GeForce NOW",
+  "The GeForce NOW streamer refused the session": "Le streamer GeForce NOW a refusé la session",
+  "The GeForce NOW add-on is not published yet": "Le module GeForce NOW n'est pas encore publié"
  },
  "nb": {
   " (CPU)": " (CPU)",
@@ -1313,7 +1361,19 @@
   "The PC's certificate changed: pair it again": "PC-ens sertifikat er endret: par den igjen",
   "The app was started by another device: quit it there": "Appen ble startet av en annen enhet: avslutt den der",
   "The connection to the PC was lost (error ": "Forbindelsen til PC-en ble brutt (feil ",
-  "Wrong PIN": "Feil PIN-kode"
+  "Wrong PIN": "Feil PIN-kode",
+  "Could not load the GeForce NOW streamer: ": "Kunne ikke laste GeForce NOW-strømmeren: ",
+  "The GeForce NOW streamer is not the expected version": "GeForce NOW-strømmeren har ikke forventet versjon",
+  "The graphics card cannot decode GeForce NOW's video with Vulkan (see the streamer log)": "Grafikkortet kan ikke dekode GeForce NOWs video med Vulkan (se strømmerens logg)",
+  "The GeForce NOW streamer could not start": "GeForce NOW-strømmeren kunne ikke starte",
+  "The GeForce NOW streamer did not answer: ": "GeForce NOW-strømmeren svarte ikke: ",
+  "The GeForce NOW streamer refused the graphics device": "GeForce NOW-strømmeren avviste grafikkenheten",
+  "Could not prepare the GeForce NOW picture copy": "Kunne ikke klargjøre kopien av GeForce NOW-bildet",
+  "The graphics card stopped while copying GeForce NOW's picture": "Grafikkortet stoppet under kopieringen av GeForce NOW-bildet",
+  "The GeForce NOW streamer is not loaded": "GeForce NOW-strømmeren er ikke lastet",
+  "Start the game in the GeForce NOW window first": "Start spillet i GeForce NOW-vinduet først",
+  "The GeForce NOW streamer refused the session": "GeForce NOW-strømmeren avviste økten",
+  "The GeForce NOW add-on is not published yet": "GeForce NOW-tillegget er ikke publisert ennå"
  },
  "ru": {
   " (CPU)": " (CPU)",
@@ -1595,7 +1655,19 @@
   "The PC's certificate changed: pair it again": "Сертификат ПК изменился: выполните сопряжение снова",
   "The app was started by another device: quit it there": "Приложение запущено другим устройством: закройте его там",
   "The connection to the PC was lost (error ": "Соединение с ПК потеряно (ошибка ",
-  "Wrong PIN": "Неверный PIN"
+  "Wrong PIN": "Неверный PIN",
+  "Could not load the GeForce NOW streamer: ": "Не удалось загрузить стример GeForce NOW: ",
+  "The GeForce NOW streamer is not the expected version": "Стример GeForce NOW не той версии",
+  "The graphics card cannot decode GeForce NOW's video with Vulkan (see the streamer log)": "Видеокарта не может декодировать видео GeForce NOW через Vulkan (см. журнал стримера)",
+  "The GeForce NOW streamer could not start": "Стример GeForce NOW не запустился",
+  "The GeForce NOW streamer did not answer: ": "Стример GeForce NOW не ответил: ",
+  "The GeForce NOW streamer refused the graphics device": "Стример GeForce NOW отклонил графическое устройство",
+  "Could not prepare the GeForce NOW picture copy": "Не удалось подготовить копирование изображения GeForce NOW",
+  "The graphics card stopped while copying GeForce NOW's picture": "Видеокарта остановилась при копировании изображения GeForce NOW",
+  "The GeForce NOW streamer is not loaded": "Стример GeForce NOW не загружен",
+  "Start the game in the GeForce NOW window first": "Сначала запустите игру в окне GeForce NOW",
+  "The GeForce NOW streamer refused the session": "Стример GeForce NOW отклонил сеанс",
+  "The GeForce NOW add-on is not published yet": "Дополнение GeForce NOW ещё не опубликовано"
  },
  "sv": {
   " (CPU)": " (CPU)",
@@ -1877,6 +1949,18 @@
   "The PC's certificate changed: pair it again": "Datorns certifikat har ändrats: parkoppla igen",
   "The app was started by another device: quit it there": "Appen startades av en annan enhet: avsluta den där",
   "The connection to the PC was lost (error ": "Anslutningen till datorn bröts (fel ",
-  "Wrong PIN": "Fel PIN-kod"
+  "Wrong PIN": "Fel PIN-kod",
+  "Could not load the GeForce NOW streamer: ": "Kunde inte läsa in GeForce NOW-streamern: ",
+  "The GeForce NOW streamer is not the expected version": "GeForce NOW-streamern har inte den förväntade versionen",
+  "The graphics card cannot decode GeForce NOW's video with Vulkan (see the streamer log)": "Grafikkortet kan inte avkoda GeForce NOW:s video med Vulkan (se streamerns logg)",
+  "The GeForce NOW streamer could not start": "GeForce NOW-streamern kunde inte starta",
+  "The GeForce NOW streamer did not answer: ": "GeForce NOW-streamern svarade inte: ",
+  "The GeForce NOW streamer refused the graphics device": "GeForce NOW-streamern avvisade grafikenheten",
+  "Could not prepare the GeForce NOW picture copy": "Kunde inte förbereda kopian av GeForce NOW-bilden",
+  "The graphics card stopped while copying GeForce NOW's picture": "Grafikkortet stannade när GeForce NOW-bilden kopierades",
+  "The GeForce NOW streamer is not loaded": "GeForce NOW-streamern är inte inläst",
+  "Start the game in the GeForce NOW window first": "Starta spelet i GeForce NOW-fönstret först",
+  "The GeForce NOW streamer refused the session": "GeForce NOW-streamern avvisade sessionen",
+  "The GeForce NOW add-on is not published yet": "GeForce NOW-tillägget är inte publicerat än"
  }
 }
