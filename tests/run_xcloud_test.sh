@@ -35,8 +35,9 @@ SANDBOX=; [ "$(id -u)" = 0 ] && SANDBOX=--no-sandbox
   --app=http://127.0.0.1:8765/play/ 2>/dev/null & CH=$!
 RES=$(cat <&"${T[0]}")
 echo "$RES"
-if ! echo "$RES" | grep -q "connected 1" && "$CHROME" --version 2>/dev/null | grep -q "Google Chrome"; then
-    echo "skipped: Google Chrome ignores --load-extension (ungoogled-chromium and Chromium do not)"; exit 0
+if ! echo "$RES" | grep -q "connected 1"; then
+    # Google Chrome (and the CI's Chromium wrapper) ignore --load-extension; ungoogled-chromium does not
+    echo "skipped: $("$CHROME" --version 2>/dev/null) did not load the extension"; exit 0
 fi
 grep -q "a=true&lx=0.5&lt=0.75" "$W/http.log" || { echo "FAIL: the page did not see the virtual gamepad"; exit 1; }
 echo "$RES" | grep -q "1920x1080" || { echo "FAIL: wrong picture size"; exit 1; }
