@@ -142,9 +142,12 @@ Item {
                         visible: parent.st === "signIn"
                         width: parent.width; spacing: 6
                         Hint { text: tr("gfnCodeHint") }
-                        Text { font.family: Theme.font; text: player.gfnUrl; color: Theme.accent; font.pixelSize: 15; width: parent.width; wrapMode: Text.WrapAnywhere }
                         Text { font.family: Theme.headFont; text: player.gfnCode; color: Theme.heading; font.pixelSize: 36; font.weight: Font.Bold; font.letterSpacing: 5 }
-                        Btn { text: tr("cancel"); onClicked: player.gfnCancelSignIn() }
+                        Row {
+                            spacing: 8
+                            Btn { text: tr("gfnOpenPage"); primary: true; enabled: player.gfnUrl !== ""; onClicked: Qt.openUrlExternally(player.gfnUrl) }
+                            Btn { text: tr("cancel"); onClicked: player.gfnCancelSignIn() }
+                        }
                     }
                     // the queue / starting
                     Btn { visible: parent.st === "queue" || parent.st === "launching" || parent.st === "ad"; text: tr("cancel"); danger: true; onClicked: player.gfnCancel() }

@@ -8,6 +8,7 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "gfnOpenPage": "Open the NVIDIA sign-in page",
         "xcIntro": "Xbox Cloud Gaming (Game Pass Ultimate) with Better xCloud, in ungoogled-chromium. The browser runs out of sight: its menus and games come through VeyAmux with all its processing, sound and recording, and your controller plays.",
         "xcInstall": "Download the browser (ungoogled-chromium, about 150 MB)",
         "xcInstalling": "Downloading the browser...",
@@ -21,7 +22,7 @@ var strings = {
         "gfnInstalling": "Downloading GeForce NOW...",
         "gfnRetry": "Try again",
         "gfnSignIn": "Sign in with NVIDIA",
-        "gfnCodeHint": "On your phone or PC, open this address, sign in to NVIDIA and enter the code:",
+        "gfnCodeHint": "Open the page with the button (or on your phone: static-login.nvidia.com), sign in to NVIDIA and enter the code:",
         "gfnSignedIn": "Signed in",
         "gfnSignOut": "Sign out",
         "gfnNote": "Needs a GeForce NOW account; on the free tier, an ad plays in VeyAmux while you wait in the queue. OpenNOW is not made by NVIDIA. The sound plays by itself; the controller plays while the menu is closed.",
@@ -451,6 +452,7 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "gfnOpenPage": "Åbn NVIDIA's login-side",
         "xcIntro": "Xbox Cloud Gaming (Game Pass Ultimate) med Better xCloud i ungoogled-chromium. Browseren kører usynligt: dens menuer og spil kommer gennem VeyAmux med al behandlingen, lyd og optagelse, og din controller spiller.",
         "xcInstall": "Hent browseren (ungoogled-chromium, ca. 150 MB)",
         "xcInstalling": "Henter browseren...",
@@ -464,7 +466,7 @@ var strings = {
         "gfnInstalling": "Henter GeForce NOW...",
         "gfnRetry": "Prøv igen",
         "gfnSignIn": "Log ind med NVIDIA",
-        "gfnCodeHint": "Åbn denne adresse på din telefon eller pc, log ind hos NVIDIA og skriv koden:",
+        "gfnCodeHint": "Åbn siden med knappen (eller på din telefon: static-login.nvidia.com), log ind hos NVIDIA og skriv koden:",
         "gfnSignedIn": "Logget ind",
         "gfnSignOut": "Log ud",
         "gfnNote": "Kræver en GeForce NOW-konto; på gratis-niveauet spiller en reklame i VeyAmux, mens du venter i køen. OpenNOW er ikke lavet af NVIDIA. Lyden spiller af sig selv; controlleren spiller, mens menuen er lukket.",
@@ -894,6 +896,7 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "gfnOpenPage": "NVIDIA-Anmeldeseite öffnen",
         "xcIntro": "Xbox Cloud Gaming (Game Pass Ultimate) mit Better xCloud in ungoogled-chromium. Der Browser läuft unsichtbar: Menüs und Spiele kommen durch VeyAmux mit der ganzen Bearbeitung, Ton und Aufnahme, und dein Controller spielt.",
         "xcInstall": "Browser herunterladen (ungoogled-chromium, etwa 150 MB)",
         "xcInstalling": "Browser wird heruntergeladen...",
@@ -907,7 +910,7 @@ var strings = {
         "gfnInstalling": "GeForce NOW wird heruntergeladen...",
         "gfnRetry": "Erneut versuchen",
         "gfnSignIn": "Mit NVIDIA anmelden",
-        "gfnCodeHint": "Öffne diese Adresse auf deinem Handy oder PC, melde dich bei NVIDIA an und gib den Code ein:",
+        "gfnCodeHint": "Öffne die Seite mit dem Knopf (oder auf dem Handy: static-login.nvidia.com), melde dich bei NVIDIA an und gib den Code ein:",
         "gfnSignedIn": "Angemeldet",
         "gfnSignOut": "Abmelden",
         "gfnNote": "Braucht ein GeForce-NOW-Konto; in der kostenlosen Stufe läuft in VeyAmux Werbung, während du in der Warteschlange bist. OpenNOW stammt nicht von NVIDIA. Der Ton läuft von selbst; der Controller spielt, solange das Menü zu ist.",
@@ -1313,6 +1316,7 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "gfnOpenPage": "Abrir la página de inicio de sesión de NVIDIA",
         "xcIntro": "Xbox Cloud Gaming (Game Pass Ultimate) con Better xCloud en ungoogled-chromium. El navegador funciona oculto: sus menús y juegos pasan por VeyAmux con todo el procesado, el sonido y la grabación, y tu mando juega.",
         "xcInstall": "Descargar el navegador (ungoogled-chromium, unos 150 MB)",
         "xcInstalling": "Descargando el navegador...",
@@ -1326,7 +1330,7 @@ var strings = {
         "gfnInstalling": "Descargando GeForce NOW...",
         "gfnRetry": "Reintentar",
         "gfnSignIn": "Iniciar sesión con NVIDIA",
-        "gfnCodeHint": "En tu móvil o PC, abre esta dirección, inicia sesión en NVIDIA e introduce el código:",
+        "gfnCodeHint": "Abre la página con el botón (o en tu móvil: static-login.nvidia.com), inicia sesión en NVIDIA e introduce el código:",
         "gfnSignedIn": "Sesión iniciada",
         "gfnSignOut": "Cerrar sesión",
         "gfnNote": "Requiere una cuenta de GeForce NOW; en el nivel gratuito, un anuncio se reproduce en VeyAmux mientras esperas en la cola. OpenNOW no es de NVIDIA. El sonido suena solo; el mando juega mientras el menú está cerrado.",
@@ -1732,6 +1736,7 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "gfnOpenPage": "Ouvrir la page de connexion NVIDIA",
         "xcIntro": "Xbox Cloud Gaming (Game Pass Ultimate) avec Better xCloud dans ungoogled-chromium. Le navigateur tourne hors de vue : ses menus et jeux passent par VeyAmux avec tout le traitement, le son et l'enregistrement, et votre manette joue.",
         "xcInstall": "Télécharger le navigateur (ungoogled-chromium, environ 150 Mo)",
         "xcInstalling": "Téléchargement du navigateur...",
@@ -1745,7 +1750,7 @@ var strings = {
         "gfnInstalling": "Téléchargement de GeForce NOW...",
         "gfnRetry": "Réessayer",
         "gfnSignIn": "Se connecter avec NVIDIA",
-        "gfnCodeHint": "Sur votre téléphone ou PC, ouvrez cette adresse, connectez-vous à NVIDIA et saisissez le code :",
+        "gfnCodeHint": "Ouvrez la page avec le bouton (ou sur votre téléphone : static-login.nvidia.com), connectez-vous à NVIDIA et saisissez le code :",
         "gfnSignedIn": "Connecté",
         "gfnSignOut": "Se déconnecter",
         "gfnNote": "Nécessite un compte GeForce NOW ; avec l'offre gratuite, une publicité est lue dans VeyAmux pendant l'attente dans la file. OpenNOW n'est pas fait par NVIDIA. Le son joue tout seul ; la manette joue tant que le menu est fermé.",
@@ -2151,6 +2156,7 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "gfnOpenPage": "Öppna NVIDIAs inloggningssida",
         "xcIntro": "Xbox Cloud Gaming (Game Pass Ultimate) med Better xCloud i ungoogled-chromium. Webbläsaren körs osynligt: menyer och spel går genom VeyAmux med all bearbetning, ljud och inspelning, och din handkontroll spelar.",
         "xcInstall": "Hämta webbläsaren (ungoogled-chromium, cirka 150 MB)",
         "xcInstalling": "Hämtar webbläsaren...",
@@ -2164,7 +2170,7 @@ var strings = {
         "gfnInstalling": "Hämtar GeForce NOW...",
         "gfnRetry": "Försök igen",
         "gfnSignIn": "Logga in med NVIDIA",
-        "gfnCodeHint": "Öppna den här adressen på telefonen eller datorn, logga in hos NVIDIA och ange koden:",
+        "gfnCodeHint": "Öppna sidan med knappen (eller på telefonen: static-login.nvidia.com), logga in hos NVIDIA och ange koden:",
         "gfnSignedIn": "Inloggad",
         "gfnSignOut": "Logga ut",
         "gfnNote": "Kräver ett GeForce NOW-konto; på gratisnivån spelas en reklam i VeyAmux medan du väntar i kön. OpenNOW är inte gjort av NVIDIA. Ljudet spelas av sig självt; handkontrollen spelar medan menyn är stängd.",
@@ -2570,6 +2576,7 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "gfnOpenPage": "Åpne NVIDIAs påloggingsside",
         "xcIntro": "Xbox Cloud Gaming (Game Pass Ultimate) med Better xCloud i ungoogled-chromium. Nettleseren kjører usynlig: menyer og spill går gjennom VeyAmux med all behandling, lyd og opptak, og kontrolleren din spiller.",
         "xcInstall": "Last ned nettleseren (ungoogled-chromium, ca. 150 MB)",
         "xcInstalling": "Laster ned nettleseren...",
@@ -2583,7 +2590,7 @@ var strings = {
         "gfnInstalling": "Laster ned GeForce NOW...",
         "gfnRetry": "Prøv igjen",
         "gfnSignIn": "Logg inn med NVIDIA",
-        "gfnCodeHint": "Åpne denne adressen på telefonen eller PC-en, logg inn hos NVIDIA og skriv inn koden:",
+        "gfnCodeHint": "Åpne siden med knappen (eller på telefonen: static-login.nvidia.com), logg inn hos NVIDIA og skriv inn koden:",
         "gfnSignedIn": "Logget inn",
         "gfnSignOut": "Logg ut",
         "gfnNote": "Krever en GeForce NOW-konto; på gratisnivået spilles en reklame i VeyAmux mens du venter i køen. OpenNOW er ikke laget av NVIDIA. Lyden spilles av seg selv; kontrolleren spiller mens menyen er lukket.",
@@ -2989,6 +2996,7 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "gfnOpenPage": "Открыть страницу входа NVIDIA",
         "xcIntro": "Xbox Cloud Gaming (Game Pass Ultimate) с Better xCloud в ungoogled-chromium. Браузер работает незаметно: его меню и игры проходят через VeyAmux со всей обработкой, звуком и записью, а играет ваш геймпад.",
         "xcInstall": "Скачать браузер (ungoogled-chromium, около 150 МБ)",
         "xcInstalling": "Загрузка браузера...",
@@ -3002,7 +3010,7 @@ var strings = {
         "gfnInstalling": "Загрузка GeForce NOW...",
         "gfnRetry": "Повторить",
         "gfnSignIn": "Войти через NVIDIA",
-        "gfnCodeHint": "Откройте этот адрес на телефоне или ПК, войдите в NVIDIA и введите код:",
+        "gfnCodeHint": "Откройте страницу кнопкой (или на телефоне: static-login.nvidia.com), войдите в NVIDIA и введите код:",
         "gfnSignedIn": "Вход выполнен",
         "gfnSignOut": "Выйти",
         "gfnNote": "Нужна учётная запись GeForce NOW; на бесплатном уровне в VeyAmux показывается реклама, пока вы ждёте в очереди. OpenNOW сделан не NVIDIA. Звук воспроизводится сам; геймпад играет, пока меню закрыто.",
