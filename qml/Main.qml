@@ -887,10 +887,12 @@ Window {
     }
     }   // hdrRoot
     Timer { id: testMenuTimer; interval: testMenu; onTriggered: { win.panelOpen = true; panel.mapOpen = true } }
-    // (VEYAMUX_TEST_MOONLIGHT=<address>: the Remote Play window on its PC tab, that PC added; "gfn": the GeForce NOW tab; "xc" / "xcplay": the Xbox Cloud tab / and Play)
+    // (VEYAMUX_TEST_MOONLIGHT=<address>: the Remote Play window on its PC tab, that PC added; "gfn": the GeForce NOW tab; "gfnplay": its first game started; "xc" / "xcplay": the Xbox Cloud tab / and Play)
+    Timer { id: testGfnPlay; interval: 300; repeat: true
+        onTriggered: if (player.gfnState === "ready" && player.gfnGames.length > 0) { stop(); player.gfnPlay(0) } }
     Timer { id: testMlTimer; interval: 800
         onTriggered: {
-            if (testMoonlight === "gfn") psDlg.openDialog(2)
+            if (testMoonlight === "gfn" || testMoonlight === "gfnplay") { psDlg.openDialog(2); if (testMoonlight === "gfnplay") testGfnPlay.start() }
             else if (testMoonlight === "xc" || testMoonlight === "xcplay") { psDlg.openDialog(3); if (testMoonlight === "xcplay") player.xcPlay() }
             else { psDlg.openDialog(1); player.mlAddHost(testMoonlight) }
         } }

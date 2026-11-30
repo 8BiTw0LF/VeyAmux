@@ -28,6 +28,7 @@
 #include <QObject>
 #include <QTimer>
 #include <QHash>
+#include <QSet>
 #include <QJsonObject>
 #include <QUrl>
 #include <QVariantList>
@@ -1001,6 +1002,14 @@ private:
     void gfnPoll();
     void gfnPrepare();
     void gfnEndSession();
+    // the free tier's ads while in the queue: played in VeyAmux's own player, reported to the core
+    QString gfnAdId_;                   // the ad playing now (empty: none)
+    QSet<QString> gfnAdsDone_;          // ads of this session already finished or cancelled
+    bool gfnAdClosing_ = false;         // VeyAmux closes the ad itself (finished): no cancel
+    bool gfnAdPaused_ = false;
+    bool gfnAdStarted_ = false;         // "start" reported (pause / resume only after it)
+    void gfnPlayAd(const QJsonObject& ad);
+    void gfnReportAd(const QString& action, const QString& cancelReason = {});
     // Xbox Cloud: the browser
     QString xcState_ = "missing", xcMessage_;
     int xcProgress_ = 0;

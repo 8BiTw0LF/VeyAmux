@@ -11,6 +11,7 @@
 #include "Gfn.h"
 #include "GfnAddon.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -135,7 +136,11 @@ void PlayerBridge::gfnAfterHello() {
     auto err = std::make_shared<std::string>();
     gfnSet("starting", L("Checking the graphics card...", "Tjekker grafikkortet..."));
     std::thread([this, quit = psQuit_, lib, caps, err] {
-        const bool ok = veyamux::gfn::load(lib.toStdString(), *caps, *err);
+        // (VEYAMUX_TEST_GFN_NO_STREAMER: tests/gfn_core_mock.py without a graphics card - the sign-in, library, queue
+        // and ads, never a stream)
+        const bool skip = qEnvironmentVariableIsSet("VEYAMUX_TEST_GFN_NO_STREAMER");
+        const bool ok = skip || veyamux::gfn::load(lib.toStdString(), *caps, *err);
+        if (skip) *caps = "{}";
         if (quit->load()) return;
         quit->post(this, [this, ok, caps, err] {
             if (!ok) { gfnSet("error", translateMessage(QString::fromStdString(*err))); return; }
@@ -263,6 +268,7 @@ void PlayerBridge::gfnPlay(int index) {
         gfnRequest("session.create", p, [this](bool ok, const QJsonObject& r, const QString& msg) {
             if (!ok) { gfnSet("ready", msg); return; }
             gfnSession_ = r.value("session").toObject();
+            gfnAdsDone_.clear();
             if (gfnSession_.isEmpty()) { gfnSet("ready", L("GeForce NOW sent no session", "GeForce NOW sendte ingen session")); return; }
             gfnPoll();
         }, 60000);
@@ -273,17 +279,20 @@ void PlayerBridge::gfnPoll() {
     if (gfnSession_.isEmpty()) return;
     const int status = gfnSession_.value("status").toInt();
     const QJsonObject ads = gfnSession_.value("adState").toObject();
-    if (ads.value("sessionAdsRequired").toBool() || ads.value("isAdsRequired").toBool()) {
-        // GeForce NOW's free tier shows ads before the game; VeyAmux cannot show them yet
-        gfnEndSession();
-        gfnSet("ready", L("This account needs ads before playing (the free tier): not supported in VeyAmux yet",
-                          "Denne konto skal se reklamer før spillet (gratis-niveauet): understøttes ikke i VeyAmux endnu"));
-        return;
+    // the free tier: an ad to watch while in the queue (the queue waits for it), shown in VeyAmux's player
+    const QJsonArray adList = ads.value("sessionAds").isArray() ? ads.value("sessionAds").toArray() : ads.value("ads").toArray();
+    if (gfnAdId_.isEmpty() && status < 2) {
+        for (const QJsonValue& v : adList) {
+            const QJsonObject ad = v.toObject();
+            const QString id = ad.value("adId").toString();
+            if (!id.isEmpty() && !gfnAdsDone_.contains(id)) { gfnPlayAd(ad); break; }
+        }
     }
     if (status >= 2 && status <= 3) { gfnPrepare(); return; }
     if (status >= 4 && status != 6) { gfnSession_ = {}; gfnSet("ready", L("The cloud PC could not be started", "Cloud-pc'en kunne ikke startes")); return; }
     const int pos = gfnSession_.value("queuePosition").toInt();
-    gfnSet("queue", pos > 0 ? L("In the queue: place %1", "I køen: plads %1").arg(pos) : L("Preparing the cloud PC...", "Gør cloud-pc'en klar..."));
+    if (!gfnAdId_.isEmpty()) gfnSet("ad", pos > 0 ? L("Ad while you wait: place %1 in the queue", "Reklame mens du venter: plads %1 i køen").arg(pos) : QString());
+    else gfnSet("queue", pos > 0 ? L("In the queue: place %1", "I køen: plads %1").arg(pos) : L("Preparing the cloud PC...", "Gør cloud-pc'en klar..."));
     if (!gfnPollTimer_) {
         gfnPollTimer_ = new QTimer(this);
         gfnPollTimer_->setSingleShot(true);
@@ -328,6 +337,44 @@ void PlayerBridge::gfnPrepare() {
     }, 15000);
 }
 
+// ---- ads (the free tier), as OpenNOW's QueueAdPlayback does it: start when it plays, pause / resume, finish at its
+// end, cancel when closed before
+void PlayerBridge::gfnPlayAd(const QJsonObject& ad) {
+    QString url;
+    for (const QJsonValue& f : ad.value("adMediaFiles").toArray())
+        if (const QString u = f.toObject().value("mediaFileUrl").toString(); !u.isEmpty()) { url = u; break; }
+    if (url.isEmpty()) url = ad.value("adUrl").toString();
+    if (url.isEmpty()) url = ad.value("mediaUrl").toString();
+    const QString id = ad.value("adId").toString();
+    if (!url.startsWith("https://")) { gfnAdsDone_.insert(id); gfnAdId_ = id; gfnReportAd("cancel", "error"); gfnAdId_.clear(); return; }
+    gfnAdId_ = id;
+    gfnAdPaused_ = false;
+    gfnAdStarted_ = false;
+    gfnSet("ad");
+    gfnAdClosing_ = true;   // (opening closes what played before: that is not the ad being closed)
+    const bool opened = openStream(url, {}, L("GeForce NOW: ad while you wait", "GeForce NOW: reklame mens du venter"));
+    gfnAdClosing_ = false;
+    if (!opened) {
+        gfnReportAd("cancel", "error");
+        gfnAdsDone_.insert(id);
+        gfnAdId_.clear();
+        return;
+    }
+    gfnReportAd("start");
+    gfnAdStarted_ = true;
+}
+
+void PlayerBridge::gfnReportAd(const QString& action, const QString& cancelReason) {
+    if (gfnSession_.isEmpty() || gfnAdId_.isEmpty()) return;
+    QJsonObject p{{"sessionId", gfnSession_.value("sessionId")}, {"adId", gfnAdId_}, {"action", action},
+                  {"watchedTimeInMs", action == "start" ? qint64(0) : qint64(position() * 1000)}, {"pausedTimeInMs", 0},
+                  {"clientTimestamp", QDateTime::currentSecsSinceEpoch()}};
+    if (!cancelReason.isEmpty()) p.insert("cancelReason", cancelReason);
+    gfnRequest("session.ad.report", p, [this](bool ok, const QJsonObject& r, const QString&) {
+        if (ok && r.value("session").isObject() && !gfnSession_.isEmpty()) gfnSession_ = r.value("session").toObject();
+    }, 30000);
+}
+
 void PlayerBridge::gfnCancel() {
     if (gfnPollTimer_) gfnPollTimer_->stop();
     gfnEndSession();
@@ -338,6 +385,8 @@ void PlayerBridge::gfnCancel() {
 void PlayerBridge::gfnEndSession() {
     if (gfnSession_.isEmpty()) return;
     const QJsonObject s = gfnSession_;
+    if (!gfnAdId_.isEmpty()) { gfnReportAd("cancel", "user"); gfnAdId_.clear(); }
+    gfnAdsDone_.clear();
     gfnSession_ = {};
     gfnRequest("session.stop", {{"sessionId", s.value("sessionId")}, {"streamingBaseUrl", s.value("streamingBaseUrl")}}, {}, 35000);
 }

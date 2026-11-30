@@ -18,6 +18,16 @@ Item {
         if (tab === 2) player.gfnOpen()
         if (tab === 3) player.xcOpen()
     }
+    // GeForce NOW's free tier: the window steps aside while an ad plays, and comes back on the queue after it
+    property string gfnLast: ""
+    Connections {
+        target: player
+        function onGfnChanged() {
+            if (player.gfnState === "ad" && dlg.gfnLast !== "ad") dlg.visible = false
+            else if (dlg.gfnLast === "ad" && (player.gfnState === "queue" || player.gfnState === "launching" || player.gfnState === "ready")) dlg.openDialog(2)
+            dlg.gfnLast = player.gfnState
+        }
+    }
     onTabChanged: { if (visible && tab === 1) player.mlRefresh(); if (visible && tab === 2) player.gfnOpen(); if (visible && tab === 3) player.xcOpen() }
     property var mlHosts: player.mlHosts
     function close() { player.psStopSearch(); visible = false; closed() }
@@ -137,7 +147,7 @@ Item {
                         Btn { text: tr("cancel"); onClicked: player.gfnCancelSignIn() }
                     }
                     // the queue / starting
-                    Btn { visible: parent.st === "queue" || parent.st === "launching"; text: tr("cancel"); danger: true; onClicked: player.gfnCancel() }
+                    Btn { visible: parent.st === "queue" || parent.st === "launching" || parent.st === "ad"; text: tr("cancel"); danger: true; onClicked: player.gfnCancel() }
                     // signed in: the library
                     Item {
                         visible: parent.st === "ready"

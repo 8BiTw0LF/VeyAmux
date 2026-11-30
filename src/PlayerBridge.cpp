@@ -56,8 +56,36 @@ PlayerBridge::PlayerBridge(const QString& shaderDir, QObject* parent)
     // a GeForce NOW stream that closes gives its cloud PC back
     connect(this, &PlayerBridge::closing, this, [this] {
         if (veyamux::CaptureSource::isGfn(curDevice_.toStdString())) gfnEndSession();
+        // a GeForce NOW ad closed before its end: reported as cancelled, and the queue is left (the free tier needs it)
+        if (!gfnAdId_.isEmpty() && !gfnAdClosing_) {
+            gfnReportAd("cancel", "user");
+            gfnAdsDone_.insert(gfnAdId_);
+            gfnAdId_.clear();
+            QTimer::singleShot(0, this, [this] {
+                gfnCancel();
+                gfnSet("ready", L("The ad was closed, so the queue was left (the free tier needs it)",
+                                  "Reklamen blev lukket, så køen blev forladt (gratis-niveauet kræver den)"));
+            });
+        }
         // the Xbox Cloud browser goes with its stream
         if (veyamux::CaptureSource::isXcloud(curDevice_.toStdString())) { xcStopBrowser(); veyamux::xcloud::stopListening(); }
+    });
+    // a GeForce NOW ad: its end, pause and resume go to the core
+    connect(this, &PlayerBridge::ended, this, [this] {
+        if (gfnAdId_.isEmpty()) return;
+        gfnReportAd("finish");
+        gfnAdsDone_.insert(gfnAdId_);
+        gfnAdId_.clear();
+        gfnAdClosing_ = true;
+        closeMedia();
+        gfnAdClosing_ = false;
+        gfnPoll();   // the queue again (or the next ad, or the game)
+    });
+    connect(this, &PlayerBridge::playingChanged, this, [this] {
+        if (gfnAdId_.isEmpty() || !gfnAdStarted_ || !engine_.isOpen()) return;
+        const bool playing = engine_.playing();
+        if (!playing && !gfnAdPaused_) { gfnAdPaused_ = true; gfnReportAd("pause"); }
+        else if (playing && gfnAdPaused_) { gfnAdPaused_ = false; gfnReportAd("resume"); }
     });
     veyamux::xcloud::setRumbleCallback([this](int low, int high) {
         QMetaObject::invokeMethod(this, [this, low, high] { emit psRumble(low, high); }, Qt::QueuedConnection);
