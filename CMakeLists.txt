@@ -136,6 +136,8 @@ pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET libavformat libavcodec libavut
 pkg_check_modules(PULSE REQUIRED IMPORTED_TARGET libpulse-simple libpulse)
 # ---- chiaki-ng (PlayStation Remote Play, AGPL-3.0) ----
 include(cmake/chiaki.cmake)
+# ---- moonlight-common-c (Moonlight / Sunshine streaming, GPL-3.0) ----
+include(cmake/moonlight.cmake)
 
 # RetroAchievements' library (MIT, third_party/rcheevos): achievements in games (Achievements.cpp)
 file(GLOB VEYAMUX_RCHEEVOS_SRC third_party/rcheevos/src/*.c third_party/rcheevos/src/rapi/*.c third_party/rcheevos/src/rcheevos/*.c
@@ -147,7 +149,7 @@ target_compile_definitions(veyamux_rcheevos PUBLIC RC_CLIENT_SUPPORTS_HASH RC_DI
 set_target_properties(veyamux_rcheevos PROPERTIES POSITION_INDEPENDENT_CODE ON C_STANDARD 99)
 target_compile_options(veyamux_rcheevos PRIVATE -w)
 find_package(CURL REQUIRED)
-add_library(veyamux_media STATIC src/MediaEngine.cpp src/CaptureSource.cpp src/DemoSource.cpp src/RemotePlay.cpp src/DualSense.cpp src/Libretro.cpp src/RetroRemote.cpp src/Achievements.cpp src/RetroGl.cpp src/Subtitles.cpp src/ContentProbe.cpp src/Recorder.cpp src/ScreenCast.cpp src/PulseDevices.cpp src/AudioMeter.cpp)
+add_library(veyamux_media STATIC src/MediaEngine.cpp src/CaptureSource.cpp src/DemoSource.cpp src/RemotePlay.cpp src/Moonlight.cpp src/DualSense.cpp src/Libretro.cpp src/RetroRemote.cpp src/Achievements.cpp src/RetroGl.cpp src/Subtitles.cpp src/ContentProbe.cpp src/Recorder.cpp src/ScreenCast.cpp src/PulseDevices.cpp src/AudioMeter.cpp)
 target_include_directories(veyamux_media PUBLIC src)
 # PipeWire (window/screen source): headers only, libpipewire-0.3 is loaded from the system at run time
 pkg_check_modules(PIPEWIRE REQUIRED libpipewire-0.3)
@@ -156,12 +158,14 @@ target_link_libraries(veyamux_media PRIVATE ${CMAKE_DL_LIBS})
 # zip / 7z / rar files (games, downloaded emulator cores)
 pkg_check_modules(LIBARCHIVE REQUIRED IMPORTED_TARGET libarchive)
 target_link_libraries(veyamux_media PRIVATE PkgConfig::LIBARCHIVE veyamux_rcheevos CURL::libcurl)
-target_link_libraries(veyamux_media PUBLIC veyamux_core PkgConfig::FFMPEG PkgConfig::PULSE Threads::Threads veyamux_chiaki)
+target_link_libraries(veyamux_media PUBLIC veyamux_core PkgConfig::FFMPEG PkgConfig::PULSE Threads::Threads veyamux_chiaki veyamux_moonlight)
 find_package(Threads REQUIRED)
 add_executable(veyamux-ps-decode-test src/ps_decode_test.cpp)
 target_link_libraries(veyamux-ps-decode-test PRIVATE veyamux_media)
 add_executable(veyamux-mjpeg-test src/mjpeg_test.cpp)
 target_link_libraries(veyamux-mjpeg-test PRIVATE veyamux_media)
+add_executable(veyamux-moonlight-test src/moonlight_test.cpp)
+target_link_libraries(veyamux-moonlight-test PRIVATE veyamux_media)
 add_executable(veyamux-retro-test src/retro_test.cpp)
 target_link_libraries(veyamux-retro-test PRIVATE veyamux_media PkgConfig::LIBARCHIVE)
 add_executable(veyamux-play-test src/play_test.cpp)
@@ -192,7 +196,7 @@ endif()
 # ---- Application (Qt 6 / QML) ----
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick Widgets Svg Network DBus)
 qt_standard_project_setup()
-qt_add_executable(veyamux src/main.cpp src/PlayerBridge.cpp src/PlayerBridgeRemotePlay.cpp src/PlayerBridgeSetup.cpp src/PlayerBridgeUpdate.cpp src/AppUpdate.cpp src/AppUpdate.h src/PlayerBridge.h src/VideoItem.cpp src/VideoItem.h src/LiveVulkan.cpp src/LiveVulkan.h src/LosslessScaling.cpp src/ObsStream.cpp src/LosslessScaling.h src/LsfgInstall.cpp src/LsfgInstall.h src/Download.cpp src/Download.h src/Fsr4Addon.cpp src/Fsr4Addon.h src/DisplayVrr.cpp src/DisplayVrr.h src/FramePacingRepair.h src/SteamShortcut.cpp src/SteamShortcut.h src/Watcher.cpp src/Watcher.h src/ScreenCastPortal.cpp src/ScreenCastPortal.h src/Gamepad.cpp src/Gamepad.h src/Diagnostics.cpp src/Diagnostics.h src/PlayerBridgeDebug.cpp src/PlayerBridgeSignalTest.cpp src/LowLatency.cpp src/LowLatency.h src/ScreenTiming.cpp src/ScreenTiming.h src/PlayerBridgeGames.cpp src/PlayerBridgeSubtitles.cpp src/GameLibrary.cpp src/GameLibrary.h src/MediaLibrary.cpp src/MediaLibrary.h)
+qt_add_executable(veyamux src/main.cpp src/PlayerBridge.cpp src/PlayerBridgeRemotePlay.cpp src/PlayerBridgeMoonlight.cpp src/PlayerBridgeSetup.cpp src/PlayerBridgeUpdate.cpp src/AppUpdate.cpp src/AppUpdate.h src/PlayerBridge.h src/VideoItem.cpp src/VideoItem.h src/LiveVulkan.cpp src/LiveVulkan.h src/LosslessScaling.cpp src/ObsStream.cpp src/LosslessScaling.h src/LsfgInstall.cpp src/LsfgInstall.h src/Download.cpp src/Download.h src/Fsr4Addon.cpp src/Fsr4Addon.h src/DisplayVrr.cpp src/DisplayVrr.h src/FramePacingRepair.h src/SteamShortcut.cpp src/SteamShortcut.h src/Watcher.cpp src/Watcher.h src/ScreenCastPortal.cpp src/ScreenCastPortal.h src/Gamepad.cpp src/Gamepad.h src/Diagnostics.cpp src/Diagnostics.h src/PlayerBridgeDebug.cpp src/PlayerBridgeSignalTest.cpp src/LowLatency.cpp src/LowLatency.h src/ScreenTiming.cpp src/ScreenTiming.h src/PlayerBridgeGames.cpp src/PlayerBridgeSubtitles.cpp src/GameLibrary.cpp src/GameLibrary.h src/MediaLibrary.cpp src/MediaLibrary.h)
 # Qt Quick shaders for the HDR display output (Qt Shader Baker: qsb, package qt6-shader-baker)
 find_program(VEYAMUX_QSB qsb PATHS /usr/lib/qt6/bin /usr/lib/qt6/libexec ${QT6_INSTALL_PREFIX}/bin REQUIRED)
 set(QSB_OUT "${CMAKE_BINARY_DIR}/qsb")

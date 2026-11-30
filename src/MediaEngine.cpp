@@ -3,6 +3,7 @@
 #include "FramePacingRepair.h"
 #include "DemoSource.h"
 #include "RemotePlay.h"
+#include "Moonlight.h"
 #include "Libretro.h"
 
 extern "C" {
@@ -329,7 +330,7 @@ bool MediaEngine::openCapture(const std::string& devicePath, const CaptureMode& 
     info_.height = cap_->height();
     info_.fps = cap_->fps();
     info_.videoCodec = CaptureSource::isScreenCast(devicePath) ? "PipeWire" : CaptureSource::isDemo(devicePath) ? "Demo"
-                    : CaptureSource::isRemotePlay(devicePath) ? "Remote Play" : CaptureSource::isRetro(devicePath) ? "Libretro"
+                    : CaptureSource::isMoonlight(devicePath) ? "Moonlight" : CaptureSource::isRemotePlay(devicePath) ? "Remote Play" : CaptureSource::isRetro(devicePath) ? "Libretro"
                     : fourccName(mode.fourcc);
     info_.audioCodec = audioSource.empty() ? "" : "live";
     capAudioSource_ = audioSource;
@@ -583,7 +584,8 @@ void MediaEngine::captureAudioLoop() {
     size_t lineHead = 0, lineFill = 0;
     int tick = 0;
     while (!quit_) {
-        if (psSound) remoteplay::audio(buf.data(), int(buf.size() / 2));
+        if (psSound && CaptureSource::isMoonlight(capPath_)) moonlight::audio(buf.data(), int(buf.size() / 2));
+        else if (psSound) remoteplay::audio(buf.data(), int(buf.size() / 2));
         else if (retroSound) retro::audio(buf.data(), int(buf.size() / 2));
         else if (demoSound) demo::audio(buf.data(), int(buf.size() / 2));
         else if (pa_simple_read(rec, buf.data(), buf.size() * 2, &err) < 0) break;

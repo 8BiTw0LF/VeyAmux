@@ -18,7 +18,7 @@ struct AVBufferRef;
 
 namespace veyamux { class ScreenCastStream; }
 namespace veyamux::demo { class Stream; }
-namespace veyamux::remoteplay { class Stream; }
+namespace veyamux { class NetStream; }
 namespace veyamux::retro { class Stream; }
 
 namespace veyamux {
@@ -126,7 +126,9 @@ public:
     // "demo:30" / "demo:60": the built-in demo scene (DemoSource.h)
     static bool isDemo(const std::string& path) { return path.rfind("demo:", 0) == 0; }
     // "ps:<console id>": PlayStation Remote Play (RemotePlay.h)
-    static bool isRemotePlay(const std::string& path) { return path.rfind("ps:", 0) == 0; }
+    // a game streamed over the network: PlayStation Remote Play ("ps:") or Moonlight ("ml:")
+    static bool isRemotePlay(const std::string& path) { return path.rfind("ps:", 0) == 0 || path.rfind("ml:", 0) == 0; }
+    static bool isMoonlight(const std::string& path) { return path.rfind("ml:", 0) == 0; }
     // "retro:": a game in an emulator core (Libretro.h; the game is set with retro::setGame)
     static bool isRetro(const std::string& path) { return path.rfind("retro:", 0) == 0; }
     void close();
@@ -159,7 +161,7 @@ private:
     int fd_ = -1;
     std::unique_ptr<ScreenCastStream> sc_;   // window / screen source
     std::unique_ptr<demo::Stream> demo_;     // demo scene
-    std::unique_ptr<remoteplay::Stream> ps_; // PlayStation Remote Play
+    std::unique_ptr<NetStream> ps_; // PlayStation Remote Play or Moonlight
     std::unique_ptr<retro::Stream> retro_;   // a game (libretro core)
     FrameConverter psConv_;                  // its picture as RGBA (software path)
     int psConvW_ = 0, psConvH_ = 0, psConvFmt_ = -1;

@@ -144,7 +144,7 @@ Window {
                 Repeater {
                     model: [
                         { icon: "icons/capture.svg", title: "startCapture", sub: "startCaptureSub", act: 0 },
-                        { icon: "icons/gamepad.svg", title: "startPs", sub: "startPsSub", act: 1 },
+                        { icon: "icons/gamepad.svg", title: "startRemote", sub: "startRemoteSub", act: 1 },
                         { icon: "icons/joystick.svg", title: "startGames", sub: "startGamesSub", act: 3 },
                         { icon: "icons/tv.svg", title: "startMedia", sub: "startMediaSub", act: 2 }
                     ]
@@ -887,6 +887,8 @@ Window {
     }
     }   // hdrRoot
     Timer { id: testMenuTimer; interval: testMenu; onTriggered: { win.panelOpen = true; panel.mapOpen = true } }
+    // (VEYAMUX_TEST_MOONLIGHT=<address>: the Remote Play window on its PC tab, that PC added - for screenshots)
+    Timer { id: testMlTimer; interval: 800; onTriggered: { psDlg.openDialog(1); if (testMoonlight !== "") player.mlAddHost(testMoonlight) } }
     Component.onCompleted: {
         hideTimer.start()
         if (startDialog) capDlg.openDialog()
@@ -895,5 +897,6 @@ Window {
         else if (testPage !== "") lib.openPage(testPage)                                          // VEYAMUX_TEST_PAGE
         else if (startPageNow !== "") lib.openPage(startPageNow)                                  // System -> Start in
         if (testMenu > 0) testMenuTimer.start()
+        if (testMoonlight !== "") testMlTimer.start()
     }
 }

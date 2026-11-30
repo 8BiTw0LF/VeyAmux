@@ -5,6 +5,7 @@
 #include "Sandbox.h"
 #include "DemoSource.h"
 #include "RemotePlay.h"
+#include "Moonlight.h"
 #include "Libretro.h"
 #include "PulseDevices.h"
 #include <cstring>
@@ -49,6 +50,9 @@ PlayerBridge::PlayerBridge(const QString& shaderDir, QObject* parent)
     setTheme(QSettings().value("ui/theme", "vice").toString());
     // the game's rumble (Remote Play) goes to the controller (main.cpp: psRumble -> GamepadInput::rumble)
     veyamux::remoteplay::setRumbleCallback([this](int low, int high) {
+        QMetaObject::invokeMethod(this, [this, low, high] { emit psRumble(low, high); }, Qt::QueuedConnection);
+    });
+    veyamux::moonlight::setRumbleCallback([this](int low, int high) {
         QMetaObject::invokeMethod(this, [this, low, high] { emit psRumble(low, high); }, Qt::QueuedConnection);
     });
     setLanguageChoice(QSettings().value("ui/lang", "auto").toString());
@@ -230,6 +234,7 @@ void PlayerBridge::setPointerHidden(bool hidden) {
 PlayerBridge::~PlayerBridge() {
     saveSettings();
     veyamux::remoteplay::setRumbleCallback({});
+    veyamux::moonlight::setRumbleCallback({});
     // a running Remote Play task (registration, wake-up: up to ~40 s) is not waited for
     psQuit_->close();
     if (psWorker_.joinable()) psWorker_.detach();
@@ -512,6 +517,16 @@ void PlayerBridge::updateOverlay() {
                      .arg(net + rp.decodeMs + vey, 0, 'f', 0).arg(rp.mbit, 0, 'f', 1).arg(rp.loss * 100.0, 0, 'f', 1);
             if (rp.framesLost) r += L(" · %1 frames lost", " · %1 billeder tabt").arg(rp.framesLost);
             r += rp.hwDecode ? L(" · decoded on the GPU (VA-API)", " · afkodet på grafikkortet (VA-API)")
+                             : L(" · decoded on the CPU", " · afkodet på processoren");
+            s += r;
+        }
+        if (const auto ml = veyamux::moonlight::stats(); ml.active) {
+            const double vey = liveVulkanActive() ? liveVk_->pipelineMs() : 0;
+            QString r = L("\nMoonlight: network %1 ms (round trip %2) · decoding %3 ms · VeyAmux %4 ms · %5",
+                          "\nMoonlight: netværk %1 ms (rundtur %2) · afkodning %3 ms · VeyAmux %4 ms · %5")
+                            .arg(ml.rttMs / 2, 0, 'f', 1).arg(ml.rttMs, 0, 'f', 1).arg(ml.decodeMs, 0, 'f', 1).arg(vey, 0, 'f', 1)
+                            .arg(QString::fromStdString(ml.codec) + (ml.hdr ? " HDR" : ""));
+            r += ml.hwDecode ? L(" · decoded on the GPU (VA-API)", " · afkodet på grafikkortet (VA-API)")
                              : L(" · decoded on the CPU", " · afkodet på processoren");
             s += r;
         }
@@ -1564,6 +1579,7 @@ bool PlayerBridge::openCaptureAuto(const QString& path) {
         openDemo(p.value(0).toInt(), p.size() > 1 ? p.at(1).toInt() : 1080);
         return true;
     }
+    if (veyamux::CaptureSource::isMoonlight(path.toStdString())) { mlResume(path.mid(3)); return true; }
     if (veyamux::CaptureSource::isRemotePlay(path.toStdString())) { psConnect(path.mid(3)); return true; }
     QString card;
     for (const auto& d : veyamux::listCaptureDevices()) if (QString::fromStdString(d.path) == path) card = QString::fromStdString(d.name);
@@ -1852,6 +1868,29 @@ QString PlayerBridge::translateMessage(const QString& msg) const {
     if (lang_ == "en" || msg.isEmpty()) return msg;
     // messages from the engine start with one of these English texts; the rest (a path, a reason) is kept
     static const char* const prefixes[] = {
+        "The PC sent no answer Moonlight understands",
+        "The PC no longer knows this device: pair it again",
+        "The PC answered: ",
+        "The PC's certificate changed: pair it again",
+        "The PC does not answer (is Sunshine running?)",
+        "Could not reach the PC: ",
+        "That is not a Sunshine / GameStream PC",
+        "No identity for Moonlight",
+        "The PC refused the pairing",
+        "The PC is already pairing with another device: try again",
+        "Pairing failed (step ",
+        "The PC's answer is not signed by its certificate",
+        "Wrong PIN",
+        "The app was started by another device: quit it there",
+        "Another app is running on the PC: quit it first",
+        "Start the app in the Moonlight window first",
+        "Another Moonlight stream is still running",
+        "Moonlight could not connect to the PC",
+        "Moonlight could not connect (",
+        "The PC ended the stream",
+        "No picture from the PC (a firewall may block UDP 47998-48000)",
+        "The PC shows protected content that cannot be streamed",
+        "The connection to the PC was lost (error ",
         "Audio unavailable: ",
         "Capture audio unavailable: ",
         "Audio output unavailable: ",

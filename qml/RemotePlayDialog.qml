@@ -9,7 +9,15 @@ Item {
     signal closed()
     visible: false
 
-    function openDialog() { player.psStartSearch(); loginOpen = !player.psHasAccount; visible = true }
+    // 0: PlayStation, 1: a PC through Moonlight (the last one used comes back)
+    property int tab: 0
+    function openDialog(which) {
+        if (which !== undefined) tab = which
+        player.psStartSearch(); loginOpen = !player.psHasAccount; visible = true
+        if (tab === 1) player.mlRefresh()
+    }
+    onTabChanged: if (visible && tab === 1) player.mlRefresh()
+    property var mlHosts: player.mlHosts
     function close() { player.psStopSearch(); visible = false; closed() }
     property bool loginOpen: false
     // the consoles, updated in place (a new JS array would rebuild the rows and lose what is being typed)
@@ -81,7 +89,107 @@ Item {
                 width: parent.width
                 spacing: 10
                 Text { font.family: Theme.headFont; width: parent.width; elide: Text.ElideRight; font.capitalization: Theme.headCaps ? Font.AllUppercase : Font.MixedCase
-                    text: "PlayStation Remote Play"; color: Theme.heading; font.pixelSize: 20 * Theme.headScale; font.weight: Font.DemiBold }
+                    text: dlg.tab === 0 ? "PlayStation Remote Play" : "Moonlight"; color: Theme.heading; font.pixelSize: 20 * Theme.headScale; font.weight: Font.DemiBold }
+                Segmented { width: parent.width; model: [tr("rpTabPs"), tr("rpTabPc")]; current: dlg.tab; onPicked: (i) => dlg.tab = i }
+
+                // ================= a PC through Moonlight (Sunshine)
+                Column {
+                    visible: dlg.tab === 1
+                    width: parent.width; spacing: 10
+                    Hint { text: tr("mlIntro") }
+                    Item {
+                        width: parent.width; height: 36
+                        Section { anchors.verticalCenter: parent.verticalCenter; text: tr("mlPcs") }
+                        Btn { anchors.right: parent.right; text: tr("mlRefresh"); enabled: !dlg.busy; onClicked: player.mlRefresh() }
+                    }
+                    Hint { visible: dlg.mlHosts.length === 0; text: tr("mlNone") }
+                    Repeater {
+                        model: dlg.mlHosts
+                        delegate: Rectangle {
+                            id: pc
+                            required property var modelData
+                            width: col.width; height: pcCol.height + 16; radius: 10 * Theme.round
+                            color: Theme.surface
+                            Column {
+                                id: pcCol
+                                x: 12; y: 8; width: parent.width - 24; spacing: 8
+                                Item {
+                                    width: parent.width; height: 30
+                                    Column {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - 230
+                                        Text { font.family: Theme.font; width: parent.width; elide: Text.ElideRight; color: Theme.heading; font.pixelSize: 15; font.weight: Font.Medium
+                                            text: pc.modelData.name }
+                                        Text { font.family: Theme.font; width: parent.width; elide: Text.ElideRight; font.pixelSize: 12
+                                            color: pc.modelData.online && pc.modelData.paired ? Theme.ok : Theme.muted
+                                            text: (!pc.modelData.online ? tr("mlOffline") : pc.modelData.paired ? tr("mlPaired") : tr("mlNotPaired"))
+                                                  + (pc.modelData.running ? "  ·  " + tr("mlRunning") + ": " + pc.modelData.running : "") + "  ·  " + pc.modelData.address }
+                                    }
+                                    Row {
+                                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                                        spacing: 8
+                                        Btn { visible: pc.modelData.currentGame > 0 && pc.modelData.paired; text: tr("mlQuit"); enabled: !dlg.busy
+                                            onClicked: player.mlQuitApp(pc.modelData.id) }
+                                        Btn { visible: !pc.modelData.paired; text: tr("mlPair"); primary: true; enabled: !dlg.busy && pc.modelData.online
+                                            onClicked: player.mlPair(pc.modelData.id) }
+                                        Btn { text: tr("mlRemove"); danger: true; onClicked: player.mlRemoveHost(pc.modelData.id) }
+                                    }
+                                }
+                                // pairing: the PIN to type into Sunshine
+                                Column {
+                                    visible: player.mlPin !== "" && player.mlPairingId === pc.modelData.id
+                                    width: parent.width; spacing: 4
+                                    Hint { text: tr("mlPairHint") }
+                                    Text { font.family: Theme.headFont; text: player.mlPin; color: Theme.accent; font.pixelSize: 34; font.weight: Font.Bold; font.letterSpacing: 6 }
+                                }
+                                // its apps (Desktop, Steam Big Picture and what was added in Sunshine)
+                                Flow {
+                                    visible: pc.modelData.paired && pc.modelData.online
+                                    width: parent.width; spacing: 8
+                                    Repeater {
+                                        model: pc.modelData.apps
+                                        delegate: Btn {
+                                            required property var modelData
+                                            text: (modelData.id === pc.modelData.currentGame ? "▶ " : "") + modelData.name
+                                            primary: modelData.id === pc.modelData.currentGame || pc.modelData.currentGame === 0
+                                            enabled: !dlg.busy && (pc.modelData.currentGame === 0 || modelData.id === pc.modelData.currentGame)
+                                            onClicked: player.mlPlay(pc.modelData.id, modelData.id, modelData.name)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Section { text: tr("mlAddTitle") }
+                    Hint { text: tr("mlAddHint") }
+                    Row {
+                        spacing: 8
+                        Field { id: mlIp; width: Math.min(260, col.width - 140); placeholder: "192.168.1.20"; maxLength: 253
+                            onAccepted: { player.mlAddHost(text); text = "" } }
+                        Btn { text: tr("mlAdd"); enabled: mlIp.text.trim() !== "" && !dlg.busy
+                            onClicked: { player.mlAddHost(mlIp.text); mlIp.text = "" } }
+                    }
+                    Section { text: tr("psPicture") }
+                    Segmented { width: col.width; model: ["720p", "1080p", "1440p", "4K"]
+                        current: player.mlHeight === 720 ? 0 : player.mlHeight === 1440 ? 2 : player.mlHeight === 2160 ? 3 : 1
+                        onPicked: (i) => player.mlHeight = [720, 1080, 1440, 2160][i] }
+                    Segmented { width: col.width; model: ["30 fps", "60 fps", "120 fps"]
+                        current: player.mlFps === 30 ? 0 : player.mlFps === 120 ? 2 : 1
+                        onPicked: (i) => player.mlFps = [30, 60, 120][i] }
+                    Item {
+                        width: col.width; height: 36
+                        Text { font.family: Theme.font; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 70; wrapMode: Text.Wrap
+                            text: tr("mlHdr"); color: Theme.text; font.pixelSize: 14 }
+                        ToggleSwitch { anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                            checked: player.mlHdr; onToggled: (v) => player.mlHdr = v }
+                    }
+                    Hint { text: tr("mlControllerHint") }
+                }
+
+                // ================= PlayStation
+                Column {
+                visible: dlg.tab === 0
+                width: parent.width; spacing: 10
                 Hint { text: tr("psIntro") }
 
                 // ---- account
@@ -208,6 +316,7 @@ Item {
                         checked: player.psHdr; onToggled: (v) => player.psHdr = v }
                 }
                 Hint { text: tr("psControllerHint") }
+                }
             }
         }
 

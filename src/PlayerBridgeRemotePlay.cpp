@@ -160,10 +160,12 @@ int PlayerBridge::psFps() const { return QSettings().value("ps/fps", 60).toInt()
 void PlayerBridge::setPsFps(int f) { QSettings().setValue("ps/fps", f <= 30 ? 30 : 60); emit psChanged(); }
 bool PlayerBridge::psHdr() const { return QSettings().value("ps/hdr", false).toBool(); }
 void PlayerBridge::setPsHdr(bool v) { QSettings().setValue("ps/hdr", v); emit psChanged(); }
-bool PlayerBridge::psActive() const { return engine_.isOpen() && engine_.info().videoCodec == "Remote Play"; }
+bool PlayerBridge::psActive() const {
+    return engine_.isOpen() && (engine_.info().videoCodec == "Remote Play" || engine_.info().videoCodec == "Moonlight");
+}
 
 void PlayerBridge::psSay(const QString& message, bool error) {
-    psMessage_ = message;
+    psMessage_ = error ? translateMessage(message) : message;   // (the engine's and Moonlight's English messages)
     psMessageError_ = error;
     emit psChanged();
 }

@@ -246,6 +246,14 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(int psFps READ psFps WRITE setPsFps NOTIFY psChanged)            // 30 / 60
     Q_PROPERTY(bool psHdr READ psHdr WRITE setPsHdr NOTIFY psChanged)           // PS5: HDR picture
     Q_PROPERTY(bool psActive READ psActive NOTIFY mediaChanged)
+    // Moonlight (Moonlight.h): the PCs added, [{id, name, address, paired, online, currentGame, apps: [{id, name}]}];
+    // the PIN shown while pairing; the picture asked for
+    Q_PROPERTY(QVariantList mlHosts READ mlHosts NOTIFY psChanged)
+    Q_PROPERTY(QString mlPin READ mlPin NOTIFY psChanged)
+    Q_PROPERTY(QString mlPairingId READ mlPairingId NOTIFY psChanged)   // the PC the PIN is for
+    Q_PROPERTY(int mlHeight READ mlHeight WRITE setMlHeight NOTIFY psChanged)   // 720 / 1080 / 1440 / 2160
+    Q_PROPERTY(int mlFps READ mlFps WRITE setMlFps NOTIFY psChanged)            // 30 / 60 / 120
+    Q_PROPERTY(bool mlHdr READ mlHdr WRITE setMlHdr NOTIFY psChanged)
 public:
     explicit PlayerBridge(const QString& shaderDir, QObject* parent = nullptr);
     ~PlayerBridge() override;
@@ -700,6 +708,23 @@ public slots:
     // does not answer the search. ps5: the console type, used only until it answers.
     Q_INVOKABLE bool psAddHost(const QString& address, bool ps5);
     Q_INVOKABLE void psRemoveHost(const QString& address);   // wakes the console if needed, then starts Remote Play
+    // Moonlight: a PC running Sunshine
+    QVariantList mlHosts() const;
+    QString mlPin() const { return mlPin_; }
+    QString mlPairingId() const { return mlPairingId_; }
+    int mlHeight() const;
+    void setMlHeight(int h);
+    int mlFps() const;
+    void setMlFps(int f);
+    bool mlHdr() const;
+    void setMlHdr(bool v);
+    Q_INVOKABLE void mlRefresh();                                  // the PCs' state and apps (when the window opens)
+    Q_INVOKABLE void mlAddHost(const QString& address);
+    Q_INVOKABLE void mlRemoveHost(const QString& id);
+    Q_INVOKABLE void mlPair(const QString& id);                    // shows mlPin until it is typed into Sunshine
+    Q_INVOKABLE void mlPlay(const QString& id, int appId, const QString& appName);
+    Q_INVOKABLE void mlQuitApp(const QString& id);
+    void mlResume(const QString& id);                              // the last app again (a restart from the menu)
     // the controller, PlayStation layout (Gamepad -> RemotePlay); idle while the menu is open
     void psPad(quint32 buttons, double lx, double ly, double rx, double ry, double l2, double r2);
     void psPlayer(int player, quint32 buttons, double lx, double ly, double rx, double ry, double l2, double r2);
@@ -901,6 +926,14 @@ private:
     QElapsedTimer nudgeUntil_;
     std::shared_ptr<UiGate> psQuit_ = std::make_shared<UiGate>();   // VeyAmux is closing
     QTimer* psTimer_ = nullptr;     // refreshes the console list while searching
+    // Moonlight: the hosts (as last seen), their apps, the PIN of a pairing under way
+    struct MlHostState;
+    std::vector<std::shared_ptr<MlHostState>> mlHosts_;
+    bool mlLoaded_ = false;
+    QString mlPin_, mlPairingId_;
+    void mlLoad();
+    void mlSave(const MlHostState& h);
+    void mlEnsureIdentity();
     QVariantList psSeen_;           // last discovery result
     void psRun(const QString& busy, std::function<void(QString& message, bool& error)> work, std::function<void()> done = {});
     void psSay(const QString& message, bool error);

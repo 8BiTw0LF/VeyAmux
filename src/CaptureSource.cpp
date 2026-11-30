@@ -2,6 +2,7 @@
 #include "DemoSource.h"
 #include "Libretro.h"
 #include "RemotePlay.h"
+#include "Moonlight.h"
 #include "ScreenCast.h"
 #include <cstdio>
 
@@ -522,7 +523,8 @@ bool CaptureSource::open(const std::string& path, const CaptureMode& mode, std::
     rawCompare_.reset();
     newSinceDelivered_ = true;
     if (isRemotePlay(path)) {
-        auto s = std::make_unique<remoteplay::Stream>();
+        std::unique_ptr<NetStream> s;
+        if (isMoonlight(path)) s = std::make_unique<moonlight::Stream>(); else s = std::make_unique<remoteplay::Stream>();
         if (!s->open(path, error)) return false;
         w_ = s->width(); h_ = s->height(); fps_ = s->fps();
         card_ = s->name();
@@ -717,7 +719,7 @@ CaptureSource::Result CaptureSource::read(std::vector<uint8_t>& rgba, int timeou
     if (ps_) {
         RawFrame f;
         const auto r = ps_->readLatest(f, timeoutMs, error);
-        if (r != remoteplay::Stream::Result::Frame) return r == remoteplay::Stream::Result::Timeout ? Result::Timeout : Result::Error;
+        if (r != NetStream::Result::Frame) return r == NetStream::Result::Timeout ? Result::Timeout : Result::Error;
         const int fmt = int(f.fmt);
         if (f.w != psConvW_ || f.h != psConvH_ || fmt != psConvFmt_) {
             if (!psConv_.init(f.fmt == RawFrame::P010 ? V4L2_PIX_FMT_P010 : V4L2_PIX_FMT_NV12, f.w, f.h, f.stride, error)) return Result::Error;
@@ -788,12 +790,12 @@ CaptureSource::Result CaptureSource::readLatest(RawFrame& out, int timeoutMs, st
     if (ps_) {
         out.repeat = false;
         const auto r = ps_->readLatest(out, timeoutMs, error);
-        if (r == remoteplay::Stream::Result::Frame) {
+        if (r == NetStream::Result::Frame) {
             w_ = out.w; h_ = out.h;
             if (out.fmt == RawFrame::NV12) probe_.feed(out.data.data(), out.w, out.h, out.stride, 1, out.captured);   // luma plane
             else probe_.feed(out.data.data() + 1, out.w, out.h, out.stride, 2, out.captured);   // P010: high byte of luma
         }
-        return r == remoteplay::Stream::Result::Frame ? Result::Frame : r == remoteplay::Stream::Result::Timeout ? Result::Timeout : Result::Error;
+        return r == NetStream::Result::Frame ? Result::Frame : r == NetStream::Result::Timeout ? Result::Timeout : Result::Error;
     }
     if (retro_) {
         const auto r = retro_->readLatest(out, timeoutMs, error);

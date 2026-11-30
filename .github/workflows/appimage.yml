@@ -35,7 +35,7 @@ jobs:
             qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-layouts qml6-module-qtqml-workerscript \
             libvulkan-dev libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev \
             libpulse-dev libva-dev libpipewire-0.3-dev mesa-vulkan-drivers libegl1 libegl-mesa0 libgl1-mesa-dri libglx-mesa0 xvfb xauth \
-            libssl-dev libcurl4-openssl-dev libjson-c-dev libminiupnpc-dev libevent-dev libopus-dev zlib1g-dev libarchive-dev
+            libssl-dev libcurl4-openssl-dev libjson-c-dev libminiupnpc-dev libevent-dev libopus-dev zlib1g-dev libarchive-dev python3-cryptography
 
       - name: Build AppImage
         working-directory: ${{ env.SRC }}
@@ -52,6 +52,8 @@ jobs:
           ./build/veyamux-live-test build/shaders
           # games: the libretro frontend with a real emulator core
           ./tests/run_retro_test.sh build
+          # Moonlight: pairing, apps and launch against a pretend Sunshine host
+          ./tests/run_moonlight_test.sh build
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -92,7 +94,7 @@ jobs:
             qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-layouts qml6-module-qtqml-workerscript \
             libvulkan-dev libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev \
             libpulse-dev libva-dev libpipewire-0.3-dev mesa-vulkan-drivers libegl1 libegl-mesa0 libgl1-mesa-dri libglx-mesa0 xvfb xauth \
-            libssl-dev libcurl4-openssl-dev libjson-c-dev libminiupnpc-dev libevent-dev libopus-dev zlib1g-dev libarchive-dev
+            libssl-dev libcurl4-openssl-dev libjson-c-dev libminiupnpc-dev libevent-dev libopus-dev zlib1g-dev libarchive-dev python3-cryptography
 
       - name: Build VeyAmux Debug
         working-directory: ${{ env.SRC }}
@@ -152,7 +154,7 @@ jobs:
             qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-layouts qml6-module-qtqml-workerscript \
             libvulkan-dev libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev \
             libpulse-dev libva-dev libpipewire-0.3-dev mesa-vulkan-drivers libegl1 libegl-mesa0 libgl1-mesa-dri libglx-mesa0 xvfb xauth \
-            libssl-dev libcurl4-openssl-dev libjson-c-dev libminiupnpc-dev libevent-dev libopus-dev zlib1g-dev libarchive-dev
+            libssl-dev libcurl4-openssl-dev libjson-c-dev libminiupnpc-dev libevent-dev libopus-dev zlib1g-dev libarchive-dev python3-cryptography
 
       - name: Build the tests with ASan + UBSan
         working-directory: ${{ env.SRC }}

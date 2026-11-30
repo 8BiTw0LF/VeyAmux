@@ -4,6 +4,7 @@
 #include "Libretro.h"
 #include "Achievements.h"
 #include "RemotePlay.h"
+#include "Moonlight.h"
 #include <QFileInfo>
 #include <QHash>
 #include <QScreen>
@@ -72,6 +73,7 @@ void PlayerBridge::retroKey(const QString& key, bool down) {
 void PlayerBridge::psPad(quint32 buttons, double lx, double ly, double rx, double ry, double l2, double r2) {
     if (retroActive_) return;   // a game takes each controller as its own player (psPlayer)
     rp::setController(buttons, lx, ly, rx, ry, l2, r2);
+    veyamux::moonlight::setController(buttons, lx, ly, rx, ry, l2, r2);   // (each does nothing while its stream is not running)
 }
 
 // players 1-4 of a game. On a system without L2 (NES, SNES, Mega Drive, Game Boy, ...) player 1's L2 rewinds while
