@@ -92,6 +92,8 @@ QStringList PlayerBridge::xcCommonArgs() const {
             // (xbox.com is a public site connecting to VeyAmux on 127.0.0.1: no Local Network Access prompt, nobody could answer it)
             "--disable-features=DisableLoadExtensionCommandLineSwitch,LocalNetworkAccessChecks,LocalNetworkAccessChecksWebSockets,"
             "LocalNetworkAccessChecksWebRTC,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights,PrivateNetworkAccessRespectPreflightResults", "--autoplay-policy=no-user-gesture-required",
+            // WebRTC may use every network interface (ungoogled-chromium's own flag; xCloud's stream is WebRTC)
+            "--webrtc-ip-handling-policy=default_public_and_private_interfaces",
             "--password-store=basic"};
 }
 
@@ -135,6 +137,7 @@ void PlayerBridge::xcWatchPage() {
         if (quit->load()) return;
         quit->post(this, [this, json] {
             const QJsonObject o = QJsonDocument::fromJson(QByteArray::fromStdString(json)).object();
+            if (o.contains("event")) { qInfo("xcloud: page: %s", qPrintable(o.value("event").toString())); return; }
             if (o.value("signedIn").toBool()) {
                 if (xcState_ != "signIn") return;
                 qInfo("xcloud: signed in; the sign-in window closes and Xbox Cloud opens in VeyAmux");
@@ -144,9 +147,10 @@ void PlayerBridge::xcWatchPage() {
             }
             const QJsonObject st = o.value("state").toObject();
             const QString url = st.value("url").toString(), capture = st.value("capture").toString();
-            qInfo("xcloud: page %s \"%s\", capture %s, focus %d %s, controller: %d messages, %d polls by the page, direct %d",
+            qInfo("xcloud: page %s \"%s\", capture %s, focus %d %s, controller: %d messages, %d polls by the page, direct %d, sound %d blocks",
                   qPrintable(url), qPrintable(st.value("title").toString().left(120)), qPrintable(capture), st.value("focus").toBool(),
-                  qPrintable(st.value("visible").toString()), st.value("padMessages").toInt(), st.value("padPolls").toInt(), st.value("direct").toBool());
+                  qPrintable(st.value("visible").toString()), st.value("padMessages").toInt(), st.value("padPolls").toInt(), st.value("direct").toBool(),
+                  st.value("soundFrames").toInt());
             if (xcState_ == "signIn") return;   // (the sign-in window: only logged)
             if (url.startsWith("login.") || url.contains("/auth/") || url.startsWith("account."))
                 xcSet(xcState_, L("Xbox asks for a sign-in: press \"Sign in\" first, then Play again",

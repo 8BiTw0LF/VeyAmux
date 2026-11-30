@@ -15,12 +15,12 @@
     let ws = null;
     // where the page is and how its capture goes, for VeyAmux's log and window (no ids, no query strings)
     let captureState = "starting";
-    let padMessages = 0, padPolls = 0, direct = false;   // (for the log: does the page ask for the controller at all)
+    let padMessages = 0, padPolls = 0, direct = false, soundFrames = 0, soundRateTold = false;   // (for the log: does the page ask for the controller at all)
     const sendState = () => {
         if (!ws || ws.readyState !== 1) return;
         ws.send(JSON.stringify({state: {url: location.host + location.pathname, title: document.title || "", capture: captureState,
             focus: document.hasFocus(), visible: document.visibilityState, padMessages: padMessages, padPolls: padPolls,
-            direct}}));
+            direct, soundFrames}}));
     };
     let lastPlace = "";
     setInterval(() => { const p = location.host + location.pathname + "|" + document.title; if (p !== lastPlace) { lastPlace = p; sendState(); } }, 2000);
@@ -32,10 +32,28 @@
         try { n = Number(sessionStorage.getItem("veyamux.cspReload") || 0); sessionStorage.setItem("veyamux.cspReload", String(n + 1)); } catch (x) {}
         if (n < 3) setTimeout(() => location.reload(), 500 * (n + 1));
     });
+    const pendingEvents = [];
+    const clean = (t) => String(t).replace(/https?:\/\/[^\s"')]+/g, (u) => u.split("?")[0]).replace(/[A-Za-z0-9+/_=-]{40,}/g, "(hidden)").slice(0, 300);
+    let reports = 0;
+    const report = (text) => {
+        if (++reports > 200) return;   // (a page in a loop of errors)
+        const m = JSON.stringify({event: clean(text)});
+        if (ws && ws.readyState === 1) ws.send(m); else if (pendingEvents.length < 50) pendingEvents.push(m);
+    };
+    // the page's own errors (xCloud says there why a stream ends)
+    for (const level of ["error", "warn"]) {
+        const orig = console[level];
+        console[level] = function (...a) {
+            try { report("console." + level + ": " + a.map((x) => x instanceof Error ? x.name + ": " + x.message : typeof x === "object" ? JSON.stringify(x) : String(x)).join(" ")); } catch (e) {}
+            return orig.apply(this, a);
+        };
+    }
+    window.addEventListener("error", (e) => report("page error: " + (e.message || "")));
+    window.addEventListener("unhandledrejection", (e) => report("unhandled: " + (e.reason && (e.reason.message || e.reason) || "")));
     const connect = () => {
         ws = new WebSocket("ws://127.0.0.1:" + cfg.port + "/" + cfg.token);
         ws.binaryType = "arraybuffer";
-        ws.onopen = sendState;
+        ws.onopen = () => { sendState(); while (pendingEvents.length) ws.send(pendingEvents.shift()); };
         ws.onmessage = (e) => { if (typeof e.data === "string") onMessage(e.data); };
         ws.onclose = () => { ws = null; setTimeout(connect, 1000); };
     };
@@ -198,6 +216,7 @@
             const {value: a, done} = await reader.read();
             if (done) break;
             try {
+                if (a.sampleRate !== 48000 && !soundRateTold) { soundRateTold = true; report("sound at " + a.sampleRate + " Hz: not sent (48000 expected)"); }
                 if (open() && a.sampleRate === 48000) {
                     const n = a.numberOfFrames, ch = Math.min(2, a.numberOfChannels);
                     const planes = [];
@@ -207,16 +226,39 @@
                     for (let i = 0; i < n; ++i)
                         for (let c = 0; c < ch; ++c) out[6 + i * ch + c] = Math.max(-32768, Math.min(32767, Math.round(planes[c][i] * 32767)));
                     ws.send(out.buffer);
+                    ++soundFrames;
+                    if (soundFrames === 1 || soundFrames === 500) {
+                        let peak = 0;
+                        for (const p of planes) for (const v of p) peak = Math.max(peak, Math.abs(v));
+                        report("sound: " + a.sampleRate + " Hz, " + a.numberOfChannels + " channels, " + a.format + ", block " + soundFrames + " peak " + peak.toFixed(3));
+                    }
                 }
             } catch (e) {}
             a.close();
         }
     };
+    // Each connection is watched from its first setRemoteDescription (the page's own RTCPeerConnection stays the
+    // browser's: no wrapper the page could notice): its sound is tapped, and its states go to VeyAmux's log
     const NativePC = window.RTCPeerConnection;
     if (NativePC) {
         const add = NativePC.prototype.addEventListener;
-        const watch = (pc) => add.call(pc, "track", (e) => { if (e.track && e.track.kind === "audio") tapAudio(e.track); });
-        window.RTCPeerConnection = new Proxy(NativePC, {construct(t, args, nt) { const pc = Reflect.construct(t, args, nt); watch(pc); return pc; }});
+        const srd = NativePC.prototype.setRemoteDescription;
+        const watched = new WeakSet();
+        let pcs = 0;
+        const watch = (pc) => {
+            if (watched.has(pc)) return;
+            watched.add(pc);
+            const n = ++pcs;
+            add.call(pc, "track", (e) => {
+                report("connection " + n + ": " + (e.track ? e.track.kind : "?") + " track");
+                if (e.track && e.track.kind === "audio") tapAudio(e.track);
+            });
+            add.call(pc, "connectionstatechange", () => report("connection " + n + ": " + pc.connectionState));
+            add.call(pc, "iceconnectionstatechange", () => report("connection " + n + ": ICE " + pc.iceConnectionState));
+            // the tracks that came before the watch
+            try { for (const r of pc.getReceivers()) if (r.track && r.track.kind === "audio") tapAudio(r.track); } catch (e) {}
+        };
+        NativePC.prototype.setRemoteDescription = function (...args) { try { watch(this); } catch (e) {} return srd.apply(this, args); };
     }
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", capture, {once: true});
