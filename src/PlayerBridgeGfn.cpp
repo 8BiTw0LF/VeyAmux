@@ -100,6 +100,12 @@ void PlayerBridge::gfnRequest(const QString& method, const QJsonObject& params, 
     if (!gfnCore_ || gfnCore_->state() != QProcess::Running) { if (done) done(false, {}, "GeForce NOW is not running"); return; }
     const QString id = QString::number(++gfnSeq_);
     gfnPending_.insert(id, std::move(done));
+    gfnMethods_.insert(id, method);
+    // (the steps of a launch, for debug reports: which session, which game - no tokens are in these)
+    if (method.startsWith("session.") || method == "catalog.launch.inspect" || method == "streamer.prepare")
+        qInfo("geforcenow: -> %s %s", qPrintable(method),
+              qPrintable(QString::fromUtf8(QJsonDocument(QJsonObject{{"sessionId", params.value("sessionId")}, {"appId", params.value("appId")},
+                                                                     {"variantId", params.value("variantId")}}).toJson(QJsonDocument::Compact))));
     const QJsonObject req{{"type", "request"}, {"id", id}, {"method", method}, {"params", params}};
     gfnCore_->write(QJsonDocument(req).toJson(QJsonDocument::Compact) + "\n");
     QTimer::singleShot(timeoutMs, this, [this, id] {
@@ -118,6 +124,21 @@ void PlayerBridge::gfnRead() {
             auto cb = gfnPending_.take(m.value("id").toString());
             if (!cb) continue;
             gfnLastCode_ = m.value("ok").toBool() ? QString() : m.value("error").toObject().value("code").toString();
+            const QString method = gfnMethods_.take(m.value("id").toString());
+            if (!m.value("ok").toBool())
+                qInfo("geforcenow: %s failed: %s: %s", qPrintable(method), qPrintable(gfnLastCode_),
+                      qPrintable(m.value("error").toObject().value("message").toString()));
+            else if (method == "session.active.get" || method == "session.remote.list" || method.startsWith("session.c")) {
+                const QJsonObject r = m.value("result").toObject();
+                const QJsonArray list = r.value("sessions").toArray();
+                const QJsonObject s = r.value("session").toObject();
+                qInfo("geforcenow: <- %s: %s", qPrintable(method),
+                      list.isEmpty() && s.isEmpty() ? "none"
+                      : qPrintable(QString("session %1 app %2 status %3%4").arg((s.isEmpty() ? list.first().toObject() : s).value("sessionId").toVariant().toString(),
+                                                                         (s.isEmpty() ? list.first().toObject() : s).value("appId").toVariant().toString())
+                                       .arg((s.isEmpty() ? list.first().toObject() : s).value("status").toInt())
+                                       .arg(list.size() > 1 ? QString(" (+%1 more)").arg(list.size() - 1) : QString())));
+            }
             if (m.value("ok").toBool()) cb(true, m.value("result").toObject(), {});
             else cb(false, {}, m.value("error").toObject().value("message").toString());
         } else if (m.value("type") == "event") {
@@ -151,6 +172,8 @@ void PlayerBridge::gfnAfterHello() {
                 const QJsonObject s = r.value("session").toObject();
                 if (s.isEmpty()) { gfnSet("signedOut"); return; }
                 gfnUser_ = s.value("user").toObject().value("displayName").toString();
+                qInfo("geforcenow: signed in with provider %s", qPrintable(s.value("provider").toObject().value("displayName").toString()
+                      + " / " + s.value("provider").toObject().value("code").toString()));
                 gfnLoadLibrary();
             }, 25000);
         });
