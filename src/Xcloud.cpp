@@ -16,10 +16,12 @@
 
 #include <algorithm>
 #include <atomic>
+#include <charconv>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <deque>
 #include <mutex>
@@ -213,8 +215,13 @@ void deliver(const std::vector<uint8_t>& msg, bool binary) {
         const std::string t(msg.begin(), msg.end());
         // {"rumble":[strong,weak,ms]} - strong / weak 0..1
         if (const size_t p = t.find("\"rumble\":["); p != std::string::npos) {
+            // (from_chars: not the locale's decimal comma, as sscanf's %lf would be)
             double a = 0, b = 0;
-            if (std::sscanf(t.c_str() + p + 10, "%lf,%lf", &a, &b) == 2) {
+            const char* q = t.c_str() + p + 10;
+            const char* end = t.c_str() + t.size();
+            auto r1 = std::from_chars(q, end, a);
+            auto r2 = r1.ec == std::errc() && r1.ptr < end && *r1.ptr == ',' ? std::from_chars(r1.ptr + 1, end, b) : std::from_chars_result{r1.ptr, std::errc::invalid_argument};
+            if (r1.ec == std::errc() && r2.ec == std::errc()) {
                 std::function<void(int, int)> cb;
                 { std::lock_guard c(g_cbM); cb = g_rumble; }
                 if (cb) cb(int(std::lround(std::clamp(a, 0.0, 1.0) * 255)), int(std::lround(std::clamp(b, 0.0, 1.0) * 255)));
@@ -401,9 +408,17 @@ void setController(uint32_t buttons, double lx, double ly, double rx, double ry,
         std::lock_guard l(g_activeM);
         if (!g_active) return;
     }
-    // only on a change (the bridge holds the state between messages)
-    char buf[160];
-    std::snprintf(buf, sizeof buf, "{\"pad\":[%u,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f]}", buttons, lx, ly, rx, ry, l2, r2);
+    // only on a change (the bridge holds the state between messages). The numbers are written by hand: printf's
+    // %f follows the locale (VeyAmux runs with the user's), and a Danish "0,500" is not JSON - the page threw every
+    // message away
+    auto num = [](double v) {
+        const long m = std::lround(std::clamp(v, -1.0, 1.0) * 1000);
+        char b[16];
+        std::snprintf(b, sizeof b, "%s%ld.%03ld", m < 0 ? "-" : "", std::labs(m) / 1000, std::labs(m) % 1000);
+        return std::string(b);
+    };
+    const std::string buf = "{\"pad\":[" + std::to_string(buttons) + "," + num(lx) + "," + num(ly) + "," + num(rx) + "," + num(ry) +
+                            "," + num(l2) + "," + num(r2) + "]}";
     {
         std::lock_guard l(g_padM);
         if (g_lastPad == buf) return;
