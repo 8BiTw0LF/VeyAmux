@@ -917,6 +917,7 @@ Window {
         onTriggered: {
             if (testMoonlight === "gfn" || testMoonlight === "gfnplay" || testMoonlight === "gfnend") { psDlg.openDialog(2); if (testMoonlight !== "gfn") testGfnPlay.start() }
             else if (testMoonlight === "xc" || testMoonlight === "xcplay" || testMoonlight === "xcsignin") { psDlg.openDialog(3); if (testMoonlight === "xcplay") player.xcPlay(); if (testMoonlight === "xcsignin") player.xcSignIn() }
+            else if (testMoonlight === "pslogin") player.psOpenLogin()
             else { psDlg.openDialog(1); player.mlAddHost(testMoonlight) }
         } }
     Component.onCompleted: {

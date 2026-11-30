@@ -2,9 +2,13 @@
 // registration, wake-up and starting the stream. Registered consoles are kept in QSettings under ps/consoles/<id>.
 #include "PlayerBridge.h"
 #include "RemotePlay.h"
+#include "BrowserAddon.h"
+#include "Xcloud.h"
 
 #include <QDateTime>
 #include <QDesktopServices>
+#include <QDir>
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -220,7 +224,57 @@ void PlayerBridge::psStopSearch() {
 
 // ------------------------------------------------------------------ PSN account
 
-void PlayerBridge::psOpenLogin() { QDesktopServices::openUrl(QUrl(QString::fromStdString(rp::psnLoginUrl()))); }
+// The PSN sign-in: in VeyAmux's own browser (ungoogled-chromium, the Xbox Cloud add-on) when it is installed, which
+// hands the address the sign-in ends on straight back (xcloud/psn); otherwise the desktop's browser, and the address is
+// pasted by hand.
+void PlayerBridge::psOpenLogin() {
+    const QString url = QString::fromStdString(rp::psnLoginUrl());
+    const QString chrome = browseraddon::chromePath();
+    const bool xboxBusy = xcBrowser_ && xcBrowser_->state() != QProcess::NotRunning;   // (it has the local server)
+    if (chrome.isEmpty() || xboxBusy) { QDesktopServices::openUrl(QUrl(url)); return; }
+    int port = 0;
+    std::string token, err;
+    if (!veyamux::xcloud::listen(port, token, err)) { QDesktopServices::openUrl(QUrl(url)); return; }
+    const QString dir = QDir::homePath() + "/.local/share/VeyAmux/xcloud/psn-extension";
+    QDir(dir).removeRecursively();
+    QDir().mkpath(dir);
+    bool ok = true;
+    for (const char* f : {"manifest.json", "rules.json", "psn.js"}) ok = ok && QFile::copy(QString(":/xcloud/psn/") + f, dir + "/" + f);
+    QFile cfg(dir + "/config.js");
+    ok = ok && cfg.open(QIODevice::WriteOnly) &&
+         cfg.write("window.__veyamux = {psn: true, port: " + QByteArray::number(port) + ", token: \"" + QByteArray::fromStdString(token) + "\"};\n") > 0;
+    cfg.close();
+    if (!ok) { QDesktopServices::openUrl(QUrl(url)); return; }
+    // the address comes back once: the window closes, and the account ID is asked for with it
+    veyamux::xcloud::setStateCallback([this, quit = psQuit_](const std::string& json) {
+        if (quit->load()) return;
+        const QString redirect = QJsonDocument::fromJson(QByteArray::fromStdString(json)).object().value("psnRedirect").toString();
+        // (a test browser, VEYAMUX_XCLOUD_CHROME, serves a stand-in page on 127.0.0.1)
+        const bool test = qEnvironmentVariableIsSet("VEYAMUX_XCLOUD_CHROME") && redirect.startsWith(QLatin1String("http://127.0.0.1:"));
+        if ((!redirect.startsWith(QLatin1String("https://remoteplay.dl.playstation.net/")) && !test) || !redirect.contains(QLatin1String("code="))) return;
+        quit->post(this, [this, redirect] {
+            if (!psLoginBrowser_) return;
+            qInfo("PlayStation: the sign-in came back from VeyAmux's browser");
+            psLoginBrowser_->terminate();
+            veyamux::xcloud::stopListening();
+            psSetLogin(redirect);
+        });
+    });
+    if (!psLoginBrowser_) {
+        psLoginBrowser_ = new QProcess(this);
+        psLoginBrowser_->setProcessChannelMode(QProcess::SeparateChannels);
+        psLoginBrowser_->setStandardOutputFile(QProcess::nullDevice());
+        psLoginBrowser_->setStandardErrorFile(QProcess::nullDevice());
+        connect(psLoginBrowser_, &QProcess::finished, this, [] { qInfo("PlayStation: the sign-in window closed"); });
+    }
+    if (psLoginBrowser_->state() != QProcess::NotRunning) { psLoginBrowser_->kill(); psLoginBrowser_->waitForFinished(2000); }
+    psLoginBrowser_->setProcessEnvironment(QProcessEnvironment::systemEnvironment());
+    psLoginBrowser_->start(chrome, QProcess::splitCommand(qEnvironmentVariable("VEYAMUX_XCLOUD_ARGS")) + QStringList{
+        "--user-data-dir=" + QDir::homePath() + "/.local/share/VeyAmux/xcloud/psn-profile", "--no-first-run", "--no-default-browser-check", "--password-store=basic",
+        "--disable-features=DisableLoadExtensionCommandLineSwitch,LocalNetworkAccessChecks,LocalNetworkAccessChecksWebSockets",
+        "--load-extension=" + dir, "--window-size=900,900", "--app=" + url});
+    qInfo("PlayStation: the sign-in opens in VeyAmux's browser");
+}
 
 void PlayerBridge::psSetLogin(const QString& input) {
     const QString t = input.trimmed();

@@ -1038,6 +1038,7 @@ private:
     QString xcState_ = "missing", xcMessage_;
     int xcProgress_ = 0;
     QProcess* xcBrowser_ = nullptr;
+    QProcess* psLoginBrowser_ = nullptr;   // the PSN sign-in in VeyAmux's browser
     bool xcStopping_ = false;
     bool xcAutoSignIn_ = false;
     QString xcPlayUrl_;                 // a game's launch page to open instead of xbox.com/play ("Continue playing")
