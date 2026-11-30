@@ -287,19 +287,39 @@ void PlayerBridge::gfnRefresh() { gfnLoadLibrary(); }
 // ---- the account's library (the games it owns and has added), first page
 void PlayerBridge::gfnLoadLibrary() {
     gfnSet("ready", L("Loading your library...", "Henter dit bibliotek..."));
-    gfnRequest("catalog.library.list", {{"limit", 100}}, [this](bool ok, const QJsonObject& r, const QString& msg) {
-        if (!ok) { gfnSet("ready", msg); return; }
-        gfnGames_.clear();
-        gfnGameData_.clear();
-        for (const QJsonValue& g : r.value("games").toArray()) {
-            const QJsonObject o = g.toObject();
-            const QJsonArray variants = o.value("variants").toArray();
-            const int sel = std::clamp(o.value("selectedVariantIndex").toInt(), 0, std::max(0, int(variants.size()) - 1));
-            const QJsonObject v = variants.isEmpty() ? QJsonObject() : variants.at(sel).toObject();
-            gfnGameData_ << o;
-            gfnGames_ << QVariantMap{{"title", o.value("title").toString()}, {"store", v.value("store").toString()},
-                                     {"image", o.value("boxArtUrl").toString().isEmpty() ? o.value("imageUrl").toString() : o.value("boxArtUrl").toString()}};
+    gfnGames_.clear();
+    gfnGameData_.clear();
+    gfnLibraryPage({});
+}
+
+// one page of the library (100 games); the next one follows its cursor, up to 30 pages
+void PlayerBridge::gfnLibraryPage(const QJsonObject& from) {
+    QJsonObject params{{"limit", 100}};
+    for (const char* k : {"cursor", "catalogRevision", "catalogContext", "traversalId"})
+        if (from.contains(k)) params.insert(k, from.value(k));
+    if (!from.contains("traversalId")) params.insert("traversalId", "veyamux-" + QString::number(QDateTime::currentMSecsSinceEpoch()));
+    gfnRequest("catalog.library.list", params, [this, params](bool ok, const QJsonObject& r, const QString& msg) {
+        if (!ok && gfnGames_.isEmpty()) { gfnSet("ready", msg); return; }
+        if (ok) {
+            for (const QJsonValue& g : r.value("games").toArray()) {
+                const QJsonObject o = g.toObject();
+                const QJsonArray variants = o.value("variants").toArray();
+                const int sel = std::clamp(o.value("selectedVariantIndex").toInt(), 0, std::max(0, int(variants.size()) - 1));
+                const QJsonObject v = variants.isEmpty() ? QJsonObject() : variants.at(sel).toObject();
+                gfnGameData_ << o;
+                gfnGames_ << QVariantMap{{"title", o.value("title").toString()}, {"store", v.value("store").toString()},
+                                         {"image", o.value("boxArtUrl").toString().isEmpty() ? o.value("imageUrl").toString() : o.value("boxArtUrl").toString()}};
+            }
+            if (r.value("hasNextPage").toBool() && !r.value("nextCursor").toString().isEmpty() && gfnGames_.size() < 3000) {
+                QJsonObject next{{"cursor", r.value("nextCursor")}, {"traversalId", params.value("traversalId")}};
+                if (r.contains("catalogRevision")) next.insert("catalogRevision", r.value("catalogRevision"));
+                if (r.contains("catalogContext")) next.insert("catalogContext", r.value("catalogContext"));
+                emit gfnChanged();
+                gfnLibraryPage(next);
+                return;
+            }
         }
+        qInfo("geforcenow: library: %d games%s", int(gfnGames_.size()), ok ? "" : " (a later page failed)");
         gfnSet("ready", gfnGames_.isEmpty() ? L("Your GeForce NOW library is empty: add games on play.geforcenow.com",
                                                 "Dit GeForce NOW-bibliotek er tomt: tilføj spil på play.geforcenow.com") : QString());
     }, 60000);

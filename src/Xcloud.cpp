@@ -19,6 +19,7 @@
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
+#include <cstdio>
 #include <cstring>
 #include <deque>
 #include <mutex>
@@ -50,6 +51,9 @@ std::mutex g_activeM;
 Stream::Impl* g_active = nullptr;
 std::mutex g_cbM;
 std::function<void(int, int)> g_rumble;
+std::function<void(const std::string&)> g_state;
+std::atomic<bool> g_everConnected{false};
+std::atomic<bool> g_firstPicture{false};
 std::atomic<uint64_t> g_bytes{0};
 
 bool readAll(int fd, void* buf, size_t n) {
@@ -157,6 +161,7 @@ struct Stream::Impl {
             return;
         }
         f.captured = std::chrono::steady_clock::now();
+        if (!g_firstPicture.exchange(true)) std::fprintf(stderr, "xcloud: first picture %dx%d (format %d)\n", f.w, f.h, int(f0));
         std::lock_guard l(m);
         w = f.w; h = f.h; fmt = f0;
         std::swap(latest, f);
@@ -193,6 +198,13 @@ void deliver(const std::vector<uint8_t>& msg, bool binary) {
     else if (binary && !msg.empty() && msg[0] == 2) s->sound(msg.data(), msg.size());
     else if (!binary) {
         const std::string t(msg.begin(), msg.end());
+        // {"state":{...}} - where the page is and how its capture goes (for the log and the window)
+        if (t.find("\"state\":") != std::string::npos) {
+            std::function<void(const std::string&)> cb;
+            { std::lock_guard c(g_cbM); cb = g_state; }
+            if (cb) cb(t);
+            return;
+        }
         // {"rumble":[strong,weak,ms]} - strong / weak 0..1
         if (const size_t p = t.find("\"rumble\":["); p != std::string::npos) {
             double a = 0, b = 0;
@@ -237,6 +249,8 @@ void serve() {
             g_srv.clientFd = fd;
         }
         { std::lock_guard l(g_activeM); if (g_active) { std::lock_guard s(g_active->m); g_active->connected = true; } }
+        g_everConnected = true;
+        std::fprintf(stderr, "xcloud: the page's bridge connected\n");
         std::vector<uint8_t> msg;
         bool msgBinary = false;
         for (;;) {
@@ -277,6 +291,7 @@ void serve() {
             if (g_srv.clientFd == fd) g_srv.clientFd = -1;
         }
         ::close(fd);
+        std::fprintf(stderr, "xcloud: the page's bridge disconnected (the page reloads or closed)\n");
         { std::lock_guard l(g_activeM); if (g_active) { std::lock_guard s(g_active->m); g_active->connected = false; } }
     }
 }
@@ -285,6 +300,8 @@ void serve() {
 
 bool listen(int& port, std::string& token, std::string& error) {
     stopListening();
+    g_everConnected = false;
+    g_firstPicture = false;
     const int fd = ::socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
     sockaddr_in a{};
     a.sin_family = AF_INET;
@@ -390,6 +407,8 @@ void setController(uint32_t buttons, double lx, double ly, double rx, double ry,
 }
 
 void setRumbleCallback(std::function<void(int, int)> cb) { std::lock_guard l(g_cbM); g_rumble = std::move(cb); }
+void setStateCallback(std::function<void(const std::string&)> cb) { std::lock_guard l(g_cbM); g_state = std::move(cb); }
+bool everConnected() { return g_everConnected; }
 
 void browserExited(const std::string& reason) {
     std::lock_guard l(g_activeM);

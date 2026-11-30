@@ -1002,6 +1002,7 @@ private:
     void gfnRead();
     void gfnAfterHello();
     void gfnLoadLibrary();
+    void gfnLibraryPage(const QJsonObject& from);
     void gfnPoll();
     void gfnPrepare();
     void gfnEndSession();

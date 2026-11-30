@@ -13,9 +13,18 @@
 
     // ---- the connection (reconnects: the page may reload)
     let ws = null;
+    // where the page is and how its capture goes, for VeyAmux's log and window (no ids, no query strings)
+    let captureState = "starting";
+    const sendState = () => {
+        if (!ws || ws.readyState !== 1) return;
+        ws.send(JSON.stringify({state: {url: location.host + location.pathname, title: document.title || "", capture: captureState}}));
+    };
+    let lastPlace = "";
+    setInterval(() => { const p = location.host + location.pathname + "|" + document.title; if (p !== lastPlace) { lastPlace = p; sendState(); } }, 2000);
     const connect = () => {
         ws = new WebSocket("ws://127.0.0.1:" + cfg.port + "/" + cfg.token);
         ws.binaryType = "arraybuffer";
+        ws.onopen = sendState;
         ws.onmessage = (e) => { if (typeof e.data === "string") onMessage(e.data); };
         ws.onclose = () => { ws = null; setTimeout(connect, 1000); };
     };
@@ -81,9 +90,13 @@
                 audio: false, preferCurrentTab: true, selfBrowserSurface: "include", surfaceSwitching: "exclude",
             });
         } catch (e) {
+            const s = "failed: " + ((e && e.name) || "error") + " " + ((e && e.message) || "");
+            if (s !== captureState) { captureState = s; sendState(); }
             setTimeout(capture, 2000);
             return;
         }
+        captureState = "running";
+        sendState();
         const track = stream.getVideoTracks()[0];
         const reader = new MediaStreamTrackProcessor({track}).readable.getReader();
         let buf = new Uint8Array(0);
@@ -116,6 +129,8 @@
             }
             f.close();
         }
+        captureState = "ended";
+        sendState();
         setTimeout(capture, 1000);
     };
 

@@ -18,6 +18,25 @@
       "run_at": "document_start",
       "world": "MAIN",
       "all_frames": false
+    },
+    {
+      "matches": [
+        "https://login.live.com/*",
+        "https://login.microsoftonline.com/*",
+        "https://account.microsoft.com/*",
+        "https://account.xbox.com/*",
+        "https://www.xbox.com/*/auth/*"
+      ],
+      "exclude_matches": [
+        "https://www.xbox.com/*/auth/msa*"
+      ],
+      "js": [
+        "config.js",
+        "veyamux.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": false
     }
   ]
 }

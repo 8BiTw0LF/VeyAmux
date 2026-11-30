@@ -40,6 +40,10 @@ private:
 // the controller, PlayStation layout as in remoteplay::setController
 void setController(uint32_t buttons, double lx, double ly, double rx, double ry, double l2, double r2);
 void setRumbleCallback(std::function<void(int low, int high)> cb);
+// the page's {"state":{"url","title","capture"}} messages (JSON text), on the server's thread
+void setStateCallback(std::function<void(const std::string& json)> cb);
+// the page's bridge has connected since the last listen()
+bool everConnected();
 // the browser went away (the Qt side saw it exit): the stream ends with this reason
 void browserExited(const std::string& reason);
 bool active();

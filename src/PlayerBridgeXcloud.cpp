@@ -7,6 +7,11 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QPointer>
+#include <QTimer>
 #include <QProcess>
 #include <QScreen>
 #include <QSettings>
@@ -68,6 +73,17 @@ bool PlayerBridge::xcWriteExtension(int port, const QString& token, QString& dir
     return true;
 }
 
+// the browser's environment: VeyAmux's own Vulkan / frame-generation settings stay out of it
+static QProcessEnvironment browserEnv() {
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.insert("DISABLE_LSFGVK", "1");
+    env.insert("DISABLE_MANGOHUD", "1");
+    env.insert("DISABLE_VKBASALT", "1");
+    for (const char* k : {"LSFGVK_PROFILE", "LSFGVK_CONFIG", "LSFG_PROCESS", "VK_ADD_LAYER_PATH", "VK_INSTANCE_LAYERS", "VK_LOADER_LAYERS_ENABLE", "ENABLE_VKBASALT"})
+        env.remove(k);
+    return env;
+}
+
 QStringList PlayerBridge::xcCommonArgs() const {
     // (VEYAMUX_XCLOUD_ARGS: more arguments for the browser, e.g. --no-sandbox in a test container running as root)
     return QProcess::splitCommand(qEnvironmentVariable("VEYAMUX_XCLOUD_ARGS")) + QStringList{"--user-data-dir=" + xcDir() + "/profile", "--no-first-run", "--no-default-browser-check",
@@ -93,7 +109,9 @@ void PlayerBridge::xcSignIn() {
     if (!xcBrowser_) {
         xcBrowser_ = new QProcess(this);
         xcBrowser_->setProcessChannelMode(QProcess::ForwardedErrorChannel);
-        connect(xcBrowser_, &QProcess::finished, this, [this](int, QProcess::ExitStatus) {
+        xcBrowser_->setProcessEnvironment(browserEnv());
+        connect(xcBrowser_, &QProcess::finished, this, [this](int code, QProcess::ExitStatus st) {
+            qInfo("xcloud: the browser ended (code %d%s)", code, st == QProcess::CrashExit ? ", crashed" : "");
             if (xcState_ == "signIn") xcSet("ready");
             else if (!xcStopping_) veyamux::xcloud::browserExited("Xbox Cloud's browser closed");
         });
@@ -115,7 +133,9 @@ void PlayerBridge::xcPlay() {
     if (!xcBrowser_) {
         xcBrowser_ = new QProcess(this);
         xcBrowser_->setProcessChannelMode(QProcess::ForwardedErrorChannel);
-        connect(xcBrowser_, &QProcess::finished, this, [this](int, QProcess::ExitStatus) {
+        xcBrowser_->setProcessEnvironment(browserEnv());
+        connect(xcBrowser_, &QProcess::finished, this, [this](int code, QProcess::ExitStatus st) {
+            qInfo("xcloud: the browser ended (code %d%s)", code, st == QProcess::CrashExit ? ", crashed" : "");
             if (xcState_ == "signIn") xcSet("ready");
             else if (!xcStopping_) veyamux::xcloud::browserExited("Xbox Cloud's browser closed");
         });
@@ -128,8 +148,33 @@ void PlayerBridge::xcPlay() {
         "--disable-backgrounding-occluded-windows",
         "--user-agent=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36",
         "--app=" + QString(kPlayUrl)};
+    // what the page reports (where it is, its capture): logged, and a sign-in page is told in the window
+    veyamux::xcloud::setStateCallback([this, quit = psQuit_](const std::string& json) {
+        if (quit->load()) return;
+        quit->post(this, [this, json] {
+            const QJsonObject st = QJsonDocument::fromJson(QByteArray::fromStdString(json)).object().value("state").toObject();
+            const QString url = st.value("url").toString(), capture = st.value("capture").toString();
+            qInfo("xcloud: page %s \"%s\", capture %s", qPrintable(url), qPrintable(st.value("title").toString().left(120)), qPrintable(capture));
+            if (url.startsWith("login.") || url.contains("/auth/") || url.startsWith("account."))
+                xcSet(xcState_, L("Xbox asks for a sign-in: press \"Sign in\" first, then Play again",
+                                  "Xbox beder om login: tryk først på \"Log ind\", og tryk så Spil igen"));
+            else if (capture.startsWith("failed"))
+                xcSet(xcState_, L("The browser could not capture the Xbox page (%1)", "Browseren kunne ikke optage Xbox-siden (%1)").arg(capture));
+            else if (!xcMessage_.isEmpty() && capture == "running")
+                xcSet(xcState_, {});
+        });
+    });
+    qInfo("xcloud: starting the browser (%s)", qPrintable(QFileInfo(chrome).absolutePath().section('/', -1)));
     xcBrowser_->start(chrome, args);
     if (!xcBrowser_->waitForStarted(5000)) { xcSet("ready", L("The browser could not start", "Browseren kunne ikke starte")); return; }
+    // the page's bridge never reported: the extension did not run (or the page never loaded)
+    QTimer::singleShot(25000, this, [this, b = QPointer<QProcess>(xcBrowser_)] {
+        if (!b || b->state() != QProcess::Running || !veyamux::CaptureSource::isXcloud(curDevice_.toStdString())) return;
+        if (veyamux::xcloud::everConnected()) return;
+        qWarning("xcloud: the page's bridge never connected in 25 s (the extension did not run, or xbox.com did not load)");
+        xcSet(xcState_, L("The Xbox page did not answer: check the internet connection, or press \"Sign in\" and check that xbox.com/play opens",
+                          "Xbox-siden svarede ikke: tjek internetforbindelsen, eller tryk \"Log ind\" og se om xbox.com/play åbner"));
+    });
     if (portal_) portal_->closeSession();
     xcSet("ready");
     if (!startCapture("xc:" + QString::fromStdString(token), veyamux::CaptureMode{}, QStringLiteral("@ps"))) {
