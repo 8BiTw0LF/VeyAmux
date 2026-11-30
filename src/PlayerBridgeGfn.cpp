@@ -125,6 +125,10 @@ void PlayerBridge::gfnRead() {
             if (!cb) continue;
             gfnLastCode_ = m.value("ok").toBool() ? QString() : m.value("error").toObject().value("code").toString();
             const QString method = gfnMethods_.take(m.value("id").toString());
+            // a created session must be acknowledged at once, or the core deletes the seat again after 10 s
+            // (core protocol: "acknowledge an accepted successful session.create response with {type: ack, id}")
+            if (method == "session.create" && m.value("ok").toBool())
+                gfnCore_->write(QJsonDocument(QJsonObject{{"type", "ack"}, {"id", m.value("id")}}).toJson(QJsonDocument::Compact) + "\n");
             if (!m.value("ok").toBool())
                 qInfo("geforcenow: %s failed: %s: %s", qPrintable(method), qPrintable(gfnLastCode_),
                       qPrintable(m.value("error").toObject().value("message").toString()));

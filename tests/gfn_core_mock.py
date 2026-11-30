@@ -22,7 +22,12 @@ def session():
 def reply(i, result):
     sys.stdout.write(json.dumps({"type": "response", "id": i, "ok": True, "result": result}) + "\n"); sys.stdout.flush()
 for line in sys.stdin:
-    m = json.loads(line); i, meth, p = m["id"], m["method"], m.get("params", {})
+    m = json.loads(line)
+    if m.get("type") == "ack":
+        state["acked"] = True
+        print("mock-core: ack", m.get("id"), file=sys.stderr, flush=True)
+        continue
+    i, meth, p = m["id"], m["method"], m.get("params", {})
     if meth == "core.hello": reply(i, {"protocolVersion": 6})
     elif meth == "auth.session.get": reply(i, {"session": {"user": {"displayName": "Mock User"}}})
     elif meth == "catalog.library.list":
@@ -47,6 +52,10 @@ for line in sys.stdin:
                 "message": "Session creation failed (429 Too Many Requests): REQUEST_LIMIT_EXCEEDED_STATUS"}}) + "\n"); sys.stdout.flush()
         else:
             reply(i, {"session": session()})
+    elif meth == "session.poll" and not state.get("acked") and not state.get("claimed"):
+        # like the real core: a fresh session that was never acknowledged is deleted
+        sys.stdout.write(json.dumps({"type": "response", "id": i, "ok": False, "error": {"code": "session_owner_mismatch",
+            "message": "This session is not owned by the current account and provider. Refresh active sessions."}}) + "\n"); sys.stdout.flush()
     elif meth == "session.poll":
         if RESEAT and p.get("sessionId") != state["sid"]:
             sys.stdout.write(json.dumps({"type": "response", "id": i, "ok": False, "error": {"code": "session_owner_mismatch",
