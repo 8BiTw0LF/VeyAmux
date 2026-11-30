@@ -14,8 +14,9 @@ namespace gfnaddon {
 namespace {
 
 constexpr const char* kUrl = "https://github.com/8BiTw0LF/VeyAmux/releases/download/opennow-addon-1/veyamux-opennow-1.tar.gz";
-// the add-on's release opennow-addon-1 (built by the opennow-addon workflow from OpenNOW v1.0.6); empty until published
-constexpr const char* kSha256 = "";
+// the add-on's release opennow-addon-1 (built by the opennow-addon workflow from OpenNOW v1.0.6, commit 8e7fcec of this
+// repository), its SHA-256 as GitHub lists it
+constexpr const char* kSha256 = "29ed9dd834e912712e8739bf026b0ae429a5217974d5ebed73cb6f210865d22d";
 constexpr qint64 kMaxBytes = 160ll * 1024 * 1024;
 
 QString baseDir() { return QDir::homePath() + "/.local/share/VeyAmux/opennow"; }
