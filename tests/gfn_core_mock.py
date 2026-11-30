@@ -5,7 +5,9 @@
 # folder with this file as "opennow-core" and VEYAMUX_TEST_GFN_NO_STREAMER=1.   env GFN_MOCK_AD_URL: the ad's video
 import json, os, sys, time
 AD = os.environ.get("GFN_MOCK_AD_URL", "https://127.0.0.1:8443/ad.mp4")
-state = {"polls": 0, "adDone": False}
+# GFN_MOCK_RUNNING: "same" / "other" - a session already running on the account (the game asked for / another one)
+RUNNING = os.environ.get("GFN_MOCK_RUNNING", "")
+state = {"polls": 0, "adDone": not os.environ.get("GFN_MOCK_AD", "1") == "1", "running": RUNNING, "claimed": False}
 def session():
     s = {"sessionId": "mock-session", "streamingBaseUrl": "https://example.invalid/", "status": 1, "queuePosition": 3}
     if not state["adDone"]:
@@ -24,7 +26,21 @@ for line in sys.stdin:
     elif meth == "catalog.library.list":
         reply(i, {"games": [{"id": "app-1", "title": "Mock Game", "selectedVariantIndex": 0, "variants": [{"id": "var-1", "store": "Steam", "inLibrary": True}]}]})
     elif meth == "catalog.launch.inspect": reply(i, {"decision": {"status": "ready"}, "scope": {"generation": 1}})
-    elif meth == "session.create": reply(i, {"session": session()})
+    elif meth == "session.remote.list":
+        r = state["running"]
+        reply(i, {"sessions": [{"sessionId": "old-session", "streamingBaseUrl": "https://example.invalid/", "status": 3,
+                                "appId": "var-1" if r == "same" else "999"}] if r else []})
+    elif meth == "session.claim":
+        print("mock-core: claim", p.get("sessionId"), file=sys.stderr, flush=True)
+        state["adDone"] = True; state["claimed"] = True
+        reply(i, {"session": dict(session(), status=6, sessionId=p.get("sessionId"))})
+    elif meth == "session.create":
+        print("mock-core: create", file=sys.stderr, flush=True)
+        if state["running"]:
+            sys.stdout.write(json.dumps({"type": "response", "id": i, "ok": False, "error": {"code": "session_conflict",
+                "message": "Session creation failed (429 Too Many Requests): REQUEST_LIMIT_EXCEEDED_STATUS"}}) + "\n"); sys.stdout.flush()
+        else:
+            reply(i, {"session": session()})
     elif meth == "session.poll":
         if state["adDone"]: state["polls"] += 1
         reply(i, {"session": session()})
@@ -36,5 +52,7 @@ for line in sys.stdin:
         print("mock-core: streamer.prepare", file=sys.stderr, flush=True)
         reply(i, {"context": {"settings": {"width": 1280, "height": 720, "fps": 60}}, "session": session()})
     elif meth == "session.stop":
-        print("mock-core: session.stop", file=sys.stderr, flush=True); reply(i, {})
+        print("mock-core: session.stop", p.get("sessionId"), file=sys.stderr, flush=True)
+        if p.get("sessionId") == "old-session": state["running"] = ""
+        reply(i, {})
     else: reply(i, {})

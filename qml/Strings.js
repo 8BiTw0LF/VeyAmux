@@ -8,6 +8,8 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "gfnResumeOther": "Continue that game",
+        "gfnEndOther": "End it and start the new one",
         "gfnOpenPage": "Open the NVIDIA sign-in page",
         "xcIntro": "Xbox Cloud Gaming (Game Pass Ultimate) with Better xCloud, in ungoogled-chromium. The browser runs out of sight: its menus and games come through VeyAmux with all its processing, sound and recording, and your controller plays.",
         "xcInstall": "Download the browser (ungoogled-chromium, about 150 MB)",
@@ -452,6 +454,8 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "gfnResumeOther": "Fortsæt det spil",
+        "gfnEndOther": "Afslut det og start det nye",
         "gfnOpenPage": "Åbn NVIDIA's login-side",
         "xcIntro": "Xbox Cloud Gaming (Game Pass Ultimate) med Better xCloud i ungoogled-chromium. Browseren kører usynligt: dens menuer og spil kommer gennem VeyAmux med al behandlingen, lyd og optagelse, og din controller spiller.",
         "xcInstall": "Hent browseren (ungoogled-chromium, ca. 150 MB)",
@@ -896,6 +900,8 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "gfnResumeOther": "Dieses Spiel fortsetzen",
+        "gfnEndOther": "Beenden und das neue starten",
         "gfnOpenPage": "NVIDIA-Anmeldeseite öffnen",
         "xcIntro": "Xbox Cloud Gaming (Game Pass Ultimate) mit Better xCloud in ungoogled-chromium. Der Browser läuft unsichtbar: Menüs und Spiele kommen durch VeyAmux mit der ganzen Bearbeitung, Ton und Aufnahme, und dein Controller spielt.",
         "xcInstall": "Browser herunterladen (ungoogled-chromium, etwa 150 MB)",
@@ -1316,6 +1322,8 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "gfnResumeOther": "Continuar ese juego",
+        "gfnEndOther": "Terminarlo y empezar el nuevo",
         "gfnOpenPage": "Abrir la página de inicio de sesión de NVIDIA",
         "xcIntro": "Xbox Cloud Gaming (Game Pass Ultimate) con Better xCloud en ungoogled-chromium. El navegador funciona oculto: sus menús y juegos pasan por VeyAmux con todo el procesado, el sonido y la grabación, y tu mando juega.",
         "xcInstall": "Descargar el navegador (ungoogled-chromium, unos 150 MB)",
@@ -1736,6 +1744,8 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "gfnResumeOther": "Reprendre ce jeu",
+        "gfnEndOther": "Le terminer et lancer le nouveau",
         "gfnOpenPage": "Ouvrir la page de connexion NVIDIA",
         "xcIntro": "Xbox Cloud Gaming (Game Pass Ultimate) avec Better xCloud dans ungoogled-chromium. Le navigateur tourne hors de vue : ses menus et jeux passent par VeyAmux avec tout le traitement, le son et l'enregistrement, et votre manette joue.",
         "xcInstall": "Télécharger le navigateur (ungoogled-chromium, environ 150 Mo)",
@@ -2156,6 +2166,8 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "gfnResumeOther": "Fortsätt det spelet",
+        "gfnEndOther": "Avsluta det och starta det nya",
         "gfnOpenPage": "Öppna NVIDIAs inloggningssida",
         "xcIntro": "Xbox Cloud Gaming (Game Pass Ultimate) med Better xCloud i ungoogled-chromium. Webbläsaren körs osynligt: menyer och spel går genom VeyAmux med all bearbetning, ljud och inspelning, och din handkontroll spelar.",
         "xcInstall": "Hämta webbläsaren (ungoogled-chromium, cirka 150 MB)",
@@ -2576,6 +2588,8 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "gfnResumeOther": "Fortsett det spillet",
+        "gfnEndOther": "Avslutt det og start det nye",
         "gfnOpenPage": "Åpne NVIDIAs påloggingsside",
         "xcIntro": "Xbox Cloud Gaming (Game Pass Ultimate) med Better xCloud i ungoogled-chromium. Nettleseren kjører usynlig: menyer og spill går gjennom VeyAmux med all behandling, lyd og opptak, og kontrolleren din spiller.",
         "xcInstall": "Last ned nettleseren (ungoogled-chromium, ca. 150 MB)",
@@ -2996,6 +3010,8 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "gfnResumeOther": "Продолжить ту игру",
+        "gfnEndOther": "Завершить и запустить новую",
         "gfnOpenPage": "Открыть страницу входа NVIDIA",
         "xcIntro": "Xbox Cloud Gaming (Game Pass Ultimate) с Better xCloud в ungoogled-chromium. Браузер работает незаметно: его меню и игры проходят через VeyAmux со всей обработкой, звуком и записью, а играет ваш геймпад.",
         "xcInstall": "Скачать браузер (ungoogled-chromium, около 150 МБ)",

@@ -149,6 +149,14 @@ Item {
                             Btn { text: tr("cancel"); onClicked: player.gfnCancelSignIn() }
                         }
                     }
+                    // a game already running on the account: take it up, or end it and start the one chosen
+                    Row {
+                        visible: parent.st === "conflict"
+                        spacing: 8
+                        Btn { text: tr("gfnResumeOther"); primary: true; onClicked: player.gfnResumeOther() }
+                        Btn { text: tr("gfnEndOther"); danger: true; onClicked: player.gfnEndOther() }
+                        Btn { text: tr("cancel"); onClicked: player.gfnCancel() }
+                    }
                     // the queue / starting
                     Btn { visible: parent.st === "queue" || parent.st === "launching" || parent.st === "ad"; text: tr("cancel"); danger: true; onClicked: player.gfnCancel() }
                     // signed in: the library

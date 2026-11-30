@@ -759,6 +759,8 @@ public slots:
     Q_INVOKABLE void gfnRefresh();          // the library again
     Q_INVOKABLE void gfnPlay(int index);    // a game of gfnGames
     Q_INVOKABLE void gfnCancel();           // leaves the queue / ends the session
+    Q_INVOKABLE void gfnResumeOther();      // "conflict": takes up the session already running on the account
+    Q_INVOKABLE void gfnEndOther();         // "conflict": ends it, then starts the game asked for
     // Xbox Cloud
     QString xcState() const { return xcState_; }
     QString xcMessage() const { return xcMessage_; }
@@ -1002,6 +1004,13 @@ private:
     void gfnPoll();
     void gfnPrepare();
     void gfnEndSession();
+    // a session already running on the account (another device, or one left behind): taken up or ended first
+    QJsonObject gfnPendingCreate_;      // session.create's parameters for the game asked for
+    QJsonObject gfnOther_;              // the running session found
+    QString gfnLastCode_;               // the core's error code of the last failed request
+    void gfnCreate(bool afterFailure);
+    void gfnFindRunning(const QString& failure);
+    void gfnClaim(const QJsonObject& s);
     // the free tier's ads while in the queue: played in VeyAmux's own player, reported to the core
     QString gfnAdId_;                   // the ad playing now (empty: none)
     QSet<QString> gfnAdsDone_;          // ads of this session already finished or cancelled

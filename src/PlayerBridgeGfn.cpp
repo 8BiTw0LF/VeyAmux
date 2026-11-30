@@ -117,6 +117,7 @@ void PlayerBridge::gfnRead() {
         if (m.value("type") == "response") {
             auto cb = gfnPending_.take(m.value("id").toString());
             if (!cb) continue;
+            gfnLastCode_ = m.value("ok").toBool() ? QString() : m.value("error").toObject().value("code").toString();
             if (m.value("ok").toBool()) cb(true, m.value("result").toObject(), {});
             else cb(false, {}, m.value("error").toObject().value("message").toString());
         } else if (m.value("type") == "event") {
@@ -264,15 +265,92 @@ void PlayerBridge::gfnPlay(int index) {
                       {"maxEntitledFps", 60},
                       {"screenDpi", scr ? scr->physicalDotsPerInch() : 96.0},
                       {"devicePixelRatio", scr ? scr->devicePixelRatio() : 1.0}};
-        gfnSet("launching", L("Asking for a cloud PC...", "Beder om en cloud-pc..."));
-        gfnRequest("session.create", p, [this](bool ok, const QJsonObject& r, const QString& msg) {
-            if (!ok) { gfnSet("ready", msg); return; }
-            gfnSession_ = r.value("session").toObject();
-            gfnAdsDone_.clear();
-            if (gfnSession_.isEmpty()) { gfnSet("ready", L("GeForce NOW sent no session", "GeForce NOW sendte ingen session")); return; }
-            gfnPoll();
-        }, 60000);
+        gfnPendingCreate_ = p;
+        gfnFindRunning({});   // a session already running on the account comes first (NVIDIA allows one)
     });
+}
+
+// Is a session already running on the account? The same game: taken up. Another: the user chooses. None: created.
+// After a failed session.create (failure set) it is looked for once; when none is found, the failure is shown.
+void PlayerBridge::gfnFindRunning(const QString& failure) {
+    gfnSet("launching", L("Checking for a game already running...", "Tjekker for et spil, der allerede kører..."));
+    gfnRequest("session.remote.list", gfnPendingCreate_, [this, failure](bool ok, const QJsonObject& r, const QString&) {
+        const QJsonArray list = ok ? r.value("sessions").toArray() : QJsonArray();
+        if (list.isEmpty()) {
+            if (!failure.isEmpty()) { gfnSet("ready", failure); return; }
+            gfnCreate(false);
+            return;
+        }
+        const QJsonObject s = list.first().toObject();
+        const QString app = s.value("appId").toVariant().toString();
+        if (app == gfnPendingCreate_.value("appId").toString() || app == gfnPendingCreate_.value("catalogAppId").toString()) {
+            gfnClaim(s);
+            return;
+        }
+        gfnOther_ = s;
+        // its title, when it is in the library
+        QString title;
+        for (const QJsonObject& g : gfnGameData_) {
+            if (g.value("id").toString() == app) title = g.value("title").toString();
+            for (const QJsonValue& v : g.value("variants").toArray())
+                if (v.toObject().value("id").toString() == app) title = g.value("title").toString();
+        }
+        gfnSet("conflict", title.isEmpty() ? L("Another game is still running on your GeForce NOW account.",
+                                               "Et andet spil kører stadig på din GeForce NOW-konto.")
+                                           : L("%1 is still running on your GeForce NOW account.", "%1 kører stadig på din GeForce NOW-konto.").arg(title));
+    }, 30000);
+}
+
+void PlayerBridge::gfnCreate(bool afterFailure) {
+    gfnSet("launching", L("Asking for a cloud PC...", "Beder om en cloud-pc..."));
+    gfnRequest("session.create", gfnPendingCreate_, [this, afterFailure](bool ok, const QJsonObject& r, const QString& msg) {
+        if (!ok) {
+            // a session left behind or running elsewhere is the usual reason (session_conflict, or 429 from NVIDIA):
+            // looked for once, never a second create on its own
+            if (!afterFailure) { gfnFindRunning(msg.isEmpty() ? L("The session could not start", "Sessionen kunne ikke starte") : msg); return; }
+            gfnSet("ready", msg);
+            return;
+        }
+        gfnSession_ = r.value("session").toObject();
+        gfnAdsDone_.clear();
+        if (gfnSession_.isEmpty()) { gfnSet("ready", L("GeForce NOW sent no session", "GeForce NOW sendte ingen session")); return; }
+        gfnPoll();
+    }, 60000);
+}
+
+// takes up a running session: the seat is resumed and polled until ready, then streamed as usual
+void PlayerBridge::gfnClaim(const QJsonObject& s) {
+    gfnSet("launching", L("Taking up your running game...", "Genoptager dit kørende spil..."));
+    gfnRequest("session.claim", {{"sessionId", s.value("sessionId")}, {"streamingBaseUrl", s.value("streamingBaseUrl")},
+                                 {"appId", s.value("appId").toVariant().toString().isEmpty() ? QString("0") : s.value("appId").toVariant().toString()},
+                                 {"recoveryMode", true}},
+               [this](bool ok, const QJsonObject& r, const QString& msg) {
+        if (!ok) { gfnSet("ready", msg.isEmpty() ? L("The running game could not be taken up", "Det kørende spil kunne ikke genoptages") : msg); return; }
+        gfnSession_ = r.value("session").toObject();
+        gfnAdsDone_.clear();
+        if (gfnSession_.isEmpty()) { gfnSet("ready", L("GeForce NOW sent no session", "GeForce NOW sendte ingen session")); return; }
+        gfnPoll();
+    }, 35000);
+}
+
+void PlayerBridge::gfnResumeOther() {
+    if (gfnOther_.isEmpty()) return;
+    const QJsonObject s = gfnOther_;
+    gfnOther_ = {};
+    gfnClaim(s);
+}
+
+void PlayerBridge::gfnEndOther() {
+    if (gfnOther_.isEmpty()) return;
+    const QJsonObject s = gfnOther_;
+    gfnOther_ = {};
+    gfnSet("launching", L("Ending the running game...", "Afslutter det kørende spil..."));
+    gfnRequest("session.stop", {{"sessionId", s.value("sessionId")}, {"streamingBaseUrl", s.value("streamingBaseUrl")}},
+               [this](bool ok, const QJsonObject&, const QString& msg) {
+        if (!ok) { gfnSet("ready", msg); return; }
+        // NVIDIA needs a moment to free the seat
+        QTimer::singleShot(3000, this, [this] { gfnCreate(true); });
+    }, 35000);
 }
 
 void PlayerBridge::gfnPoll() {
@@ -289,7 +367,7 @@ void PlayerBridge::gfnPoll() {
         }
     }
     if (status >= 2 && status <= 3) { gfnPrepare(); return; }
-    if (status >= 4 && status != 6) { gfnSession_ = {}; gfnSet("ready", L("The cloud PC could not be started", "Cloud-pc'en kunne ikke startes")); return; }
+    if (status >= 7) { gfnSession_ = {}; gfnSet("ready", L("The cloud PC could not be started", "Cloud-pc'en kunne ikke startes")); return; }
     const int pos = gfnSession_.value("queuePosition").toInt();
     if (!gfnAdId_.isEmpty()) gfnSet("ad", pos > 0 ? L("Ad while you wait: place %1 in the queue", "Reklame mens du venter: plads %1 i køen").arg(pos) : QString());
     else gfnSet("queue", pos > 0 ? L("In the queue: place %1", "I køen: plads %1").arg(pos) : L("Preparing the cloud PC...", "Gør cloud-pc'en klar..."));
@@ -376,6 +454,7 @@ void PlayerBridge::gfnReportAd(const QString& action, const QString& cancelReaso
 }
 
 void PlayerBridge::gfnCancel() {
+    gfnOther_ = {};
     if (gfnPollTimer_) gfnPollTimer_->stop();
     gfnEndSession();
     gfnSet("ready");
