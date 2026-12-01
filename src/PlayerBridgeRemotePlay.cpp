@@ -234,10 +234,10 @@ void PlayerBridge::psStopSearch() {
 // pasted by hand.
 void PlayerBridge::psOpenLogin() {
     const QString url = QString::fromStdString(rp::psnLoginUrl());
-    if (!psPsnBrowser(url, false)) QDesktopServices::openUrl(QUrl(url));
+    if (!psPsnBrowser(url)) QDesktopServices::openUrl(QUrl(url));
 }
 
-bool PlayerBridge::psPsnBrowser(const QString& url, bool headless) {
+bool PlayerBridge::psPsnBrowser(const QString& url) {
     const QString chrome = browseraddon::chromePath();
     const bool xboxBusy = xcBrowser_ && xcBrowser_->state() != QProcess::NotRunning;   // (it has the local server)
     if (chrome.isEmpty() || xboxBusy) return false;
@@ -258,24 +258,6 @@ bool PlayerBridge::psPsnBrowser(const QString& url, bool headless) {
     veyamux::xcloud::setStateCallback([this, quit = psQuit_](const std::string& json) {
         if (quit->load()) return;
         const QJsonObject o = QJsonDocument::fromJson(QByteArray::fromStdString(json)).object();
-        // the sign-in's cookie: traded for the game list's token (names and pictures), then the window closes
-        if (o.contains("psnNpsso")) {
-            const std::string npsso = o.value("psnNpsso").toString().toStdString();
-            quit->post(this, [this] { psSsoPending_ = false; psCloseLoginBrowser(); });
-            if (npsso.empty()) { qWarning("PlayStation: PSN's cookie page has no sign-in"); return; }
-            std::thread([this, npsso, quit] {
-                std::string refresh, e;
-                const bool ok = rp::psnGameToken(npsso, refresh, e);
-                if (quit->load()) return;
-                quit->post(this, [this, ok, refresh, e] {
-                    if (!ok) { qWarning("PlayStation: the game list's sign-in failed (from PSN's cookie page): %s", e.c_str()); return; }
-                    QSettings().setValue("ps/psnGameToken", QString::fromStdString(refresh));
-                    qInfo("PlayStation: game names and pictures from PlayStation Network are on");
-                    emit psChanged();
-                });
-            }).detach();
-            return;
-        }
         const QString redirect = o.value("psnRedirect").toString();
         // (a test browser, VEYAMUX_XCLOUD_CHROME, serves a stand-in page on 127.0.0.1)
         const bool test = qEnvironmentVariableIsSet("VEYAMUX_XCLOUD_CHROME") && redirect.startsWith(QLatin1String("http://127.0.0.1:"));
@@ -284,10 +266,7 @@ bool PlayerBridge::psPsnBrowser(const QString& url, bool headless) {
             if (!psLoginBrowser_) return;
             qInfo("PlayStation: the sign-in came back from VeyAmux's browser");
             psSetLogin(redirect);
-            // the same sign-in gives the game list: the window closes (the browser writes its cookies then), and the
-            // sign-in's cookie is read from its profile
             psCloseLoginBrowser();
-            QTimer::singleShot(1500, this, [this] { psTokenFromProfile(true); });
         });
     });
     if (!psLoginBrowser_) {
@@ -314,8 +293,8 @@ bool PlayerBridge::psPsnBrowser(const QString& url, bool headless) {
         "--user-data-dir=" + QDir::homePath() + "/.local/share/VeyAmux/xcloud/psn-profile", "--no-first-run", "--no-default-browser-check", "--password-store=basic",
         "--enable-logging=stderr", "--log-level=0",
         "--disable-features=DisableLoadExtensionCommandLineSwitch,LocalNetworkAccessChecks,LocalNetworkAccessChecksWebSockets",
-        "--load-extension=" + dir, "--window-size=900,900", "--app=" + url} + (headless ? QStringList{"--headless=new"} : QStringList{}));
-    qInfo(headless ? "PlayStation: VeyAmux's browser asks PSN for the kept sign-in (no window)" : "PlayStation: the sign-in opens in VeyAmux's browser");
+        "--load-extension=" + dir, "--window-size=900,900", "--app=" + url});
+    qInfo("PlayStation: the sign-in opens in VeyAmux's browser");
     return true;
 }
 
@@ -402,13 +381,12 @@ bool PlayerBridge::psStart(const QString& id, QString& error) {
     if (portal_) portal_->closeSession();
     if (!startCapture("ps:" + id, veyamux::CaptureMode{}, QStringLiteral("@ps"))) { error = status_; return false; }
     // the game running on it, when the console says (its search answer); the console's name otherwise
-    QString game, titleId;
+    QString game;
     for (const auto& c : rp::consoles())
-        if (c.id == cfg.console.id) { game = QString::fromStdString(c.runningApp); titleId = QString::fromStdString(c.runningTitleId); }
+        if (c.id == cfg.console.id) game = QString::fromStdString(c.runningApp);
     const QString console = QString::fromStdString(cfg.console.name);
     rememberRemote("ps:" + id, {{"service", "ps"}, {"tab", 0}, {"id", id}, {"title", game.isEmpty() ? console : game},
                                 {"sub", game.isEmpty() ? (cfg.console.ps5 ? QStringLiteral("PlayStation 5") : QStringLiteral("PlayStation 4")) : console}});
-    if (!titleId.isEmpty()) psGameCard(id, titleId);
     // A console just woken can take the connection and send no picture (a black screen): when no video has come
     // 12 s after the start, the stream is started again, twice at most
     const uint64_t packetsAtStart = rp::videoPackets();
@@ -543,96 +521,12 @@ void PlayerBridge::psCloseLoginBrowser() {
     if (!(xcBrowser_ && xcBrowser_->state() != QProcess::NotRunning)) veyamux::xcloud::stopListening();
 }
 
-// The game list's token from the PSN sign-in kept in VeyAmux's browser profile, without any window (Asobi reads its own
-// web view's sign-in the same way): after a sign-in there, and at start when the token is missing.
-void PlayerBridge::psTokenFromProfile(bool afterSignIn) {
-    if (psCovers() && !afterSignIn) return;
-    if (psSsoPending_) return;
-    // PSN's own cookie page in VeyAmux's browser, without a window (what PSN says now); the browser's cookie store if
-    // that gives nothing in 20 s
-    psSsoPending_ = true;
-    if (!psPsnBrowser("https://ca.account.sony.com/api/v1/ssocookie", true)) { psSsoPending_ = false; psTokenFromCookieStore(afterSignIn); return; }
-    QTimer::singleShot(20000, this, [this, afterSignIn] {
-        if (!psSsoPending_) return;
-        psSsoPending_ = false;
-        psCloseLoginBrowser();
-        qInfo("PlayStation: PSN's cookie page gave nothing; trying the browser's cookie store");
-        psTokenFromCookieStore(afterSignIn);
-    });
-}
-
-void PlayerBridge::psTokenFromCookieStore(bool afterSignIn) {
-    const std::string profile = (QDir::homePath() + "/.local/share/VeyAmux/xcloud/psn-profile").toStdString();
-    std::thread([this, quit = psQuit_, profile, afterSignIn] {
-        std::vector<rp::PsnCookie> cookies;
-        std::string refresh, e;
-        bool ok = rp::psnNpssoFromProfile(profile, cookies, e);
-        if (ok) {
-            // newest first; a sign-in Sony no longer knows is passed over (its host in the log, never its value)
-            ok = false;
-            std::string tried;
-            for (const auto& c : cookies) {
-                std::string ce;
-                if (rp::psnGameToken(c.value, refresh, ce)) { ok = true; break; }
-                tried += (tried.empty() ? "" : "; ") + c.host + ": " + ce;
-            }
-            if (!ok) e = std::to_string(cookies.size()) + " kept, " + tried;
-        }
-        if (quit->load()) return;
-        quit->post(this, [this, ok, refresh, e, afterSignIn] {
-            if (!ok) {
-                if (afterSignIn) qWarning("PlayStation: no game list from the sign-in: %s", e.c_str());
-                else qInfo("PlayStation: no game list sign-in kept (%s)", e.c_str());
-                return;
-            }
-            QSettings().setValue("ps/psnGameToken", QString::fromStdString(refresh));
-            qInfo("PlayStation: game names and pictures from PlayStation Network are on");
-            emit psChanged();
-        });
-    }).detach();
-}
-
-bool PlayerBridge::psCovers() const { return !QSettings().value("ps/psnGameToken").toString().isEmpty(); }
-
 void PlayerBridge::psClosedConsole(const QString& id) {
     const rp::Registered r = loadConsole(id);
-    QString titleId;
     for (const auto& c : rp::consoles())
-        if (c.id == r.id) {
-            titleId = QString::fromStdString(c.runningTitleId);
-            if (!c.runningApp.empty())
-                updateRemote("ps:" + id, {{"title", QString::fromStdString(c.runningApp)}, {"sub", QString::fromStdString(r.name)}});
-        }
+        if (c.id == r.id && !c.runningApp.empty())
+            updateRemote("ps:" + id, {{"title", QString::fromStdString(c.runningApp)}, {"sub", QString::fromStdString(r.name)}});
     psSay({}, false);
-    psGameCard(id, titleId);
-}
-
-// The card's game and picture from the account's game list: the title the console runs, or the one played last
-// (within the last six hours: the stream's game)
-void PlayerBridge::psGameCard(const QString& id, const QString& titleId) {
-    std::string refresh = QSettings().value("ps/psnGameToken").toString().toStdString();
-    if (refresh.empty()) { qInfo("PlayStation: no game list token for the card"); psTokenFromProfile(false); return; }
-    const QString console = QString::fromStdString(loadConsole(id).name);
-    std::thread([this, quit = psQuit_, refresh, id, titleId, console]() mutable {
-        std::vector<rp::PsnTitle> titles;
-        std::string e;
-        const bool ok = rp::psnRecentGames(refresh, titles, e);
-        if (quit->load()) return;
-        quit->post(this, [this, ok, refresh, titles, e, id, titleId, console] {
-            if (!ok) { qWarning("PlayStation: the game list failed: %s", e.c_str()); return; }
-            QSettings().setValue("ps/psnGameToken", QString::fromStdString(refresh));   // (it may have been replaced)
-            const rp::PsnTitle* pick = nullptr;
-            for (const auto& t : titles) if (!titleId.isEmpty() && QString::fromStdString(t.titleId) == titleId) pick = &t;
-            if (!pick)
-                for (const auto& t : titles) {
-                    const QDateTime at = QDateTime::fromString(QString::fromStdString(t.lastPlayed), Qt::ISODateWithMs);
-                    if (at.isValid() && at.secsTo(QDateTime::currentDateTimeUtc()) < 6 * 3600 && (!pick || t.lastPlayed > pick->lastPlayed)) pick = &t;
-                }
-            if (!pick) return;
-            updateRemote("ps:" + id, {{"title", QString::fromStdString(pick->name)}, {"sub", console},
-                                      {"image", QString::fromStdString(pick->image)}});
-        });
-    }).detach();
 }
 
 void PlayerBridge::forgetRemote(const QString& key) {

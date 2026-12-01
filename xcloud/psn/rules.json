@@ -21,28 +21,5 @@
         "main_frame"
       ]
     }
-  },
-  {
-    "id": 2,
-    "priority": 1,
-    "action": {
-      "type": "modifyHeaders",
-      "responseHeaders": [
-        {
-          "header": "content-security-policy",
-          "operation": "remove"
-        },
-        {
-          "header": "content-security-policy-report-only",
-          "operation": "remove"
-        }
-      ]
-    },
-    "condition": {
-      "urlFilter": "|https://ca.account.sony.com/api/v1/ssocookie",
-      "resourceTypes": [
-        "main_frame"
-      ]
-    }
   }
 ]
