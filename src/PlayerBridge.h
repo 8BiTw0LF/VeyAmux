@@ -246,7 +246,15 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(QString psBusy READ psBusy NOTIFY psChanged)          // what is running ("" = nothing)
     Q_PROPERTY(QString psMessage READ psMessage NOTIFY psChanged)    // the last error / result
     Q_PROPERTY(bool psMessageError READ psMessageError NOTIFY psChanged)
-    Q_PROPERTY(int psHeight READ psHeight WRITE setPsHeight NOTIFY psChanged)   // 720 / 1080
+    Q_PROPERTY(int psHeight READ psHeight WRITE setPsHeight NOTIFY psChanged)   // 360 / 540 / 720 / 1080
+    Q_PROPERTY(int psBitrate READ psBitrate WRITE setPsBitrate NOTIFY psChanged)   // kbit/s, 0 = the console's own
+    Q_PROPERTY(int psHaptics READ psHaptics WRITE setPsHaptics NOTIFY psChanged)   // DualSense: 0 off, 1 rumble, 2 haptics
+    Q_PROPERTY(int psVibration READ psVibration WRITE setPsVibration NOTIFY psChanged)   // 25..100 %
+    Q_PROPERTY(bool psTouchpad READ psTouchpad WRITE setPsTouchpad NOTIFY psChanged)   // the picture as touchpad
+    Q_PROPERTY(int psOnEnd READ psOnEnd WRITE setPsOnEnd NOTIFY psChanged)   // closing: 0 ask, 1 rest mode, 2 leave on
+    Q_PROPERTY(bool psInternet READ psInternet WRITE setPsInternet NOTIFY psChanged)   // over the internet when away
+    Q_PROPERTY(bool psInternetReady READ psInternetReady NOTIFY psChanged)   // the sign-in can do it
+    Q_PROPERTY(bool psMic READ psMic NOTIFY psChanged)
     Q_PROPERTY(int psFps READ psFps WRITE setPsFps NOTIFY psChanged)            // 30 / 60
     Q_PROPERTY(bool psHdr READ psHdr WRITE setPsHdr NOTIFY psChanged)           // PS5: HDR picture
     Q_PROPERTY(bool psActive READ psActive NOTIFY mediaChanged)
@@ -721,6 +729,23 @@ public slots:
     void setPsHdr(bool v);
     bool psActive() const;
     bool psStreaming() const;
+    int psBitrate() const;
+    void setPsBitrate(int k);
+    int psHaptics() const;
+    void setPsHaptics(int m);
+    int psVibration() const;
+    void setPsVibration(int v);
+    bool psTouchpad() const;
+    void setPsTouchpad(bool v);
+    int psOnEnd() const;
+    void setPsOnEnd(int v);
+    bool psInternet() const;
+    void setPsInternet(bool v);
+    bool psInternetReady() const;
+    bool psMic() const;
+    Q_INVOKABLE void psToggleMic();
+    Q_INVOKABLE void psTouch(int finger, bool down, double x, double y);   // x / y 0..1 of the picture
+    Q_INVOKABLE void psTouchClick();   // the touchpad pressed (a tap)
     Q_INVOKABLE void psRestMode();     // the streamed console into rest mode, then the stream closes
     Q_INVOKABLE void psStartSearch();       // while the Remote Play window is open
     Q_INVOKABLE void psStopSearch();
@@ -1070,7 +1095,11 @@ private:
     QVariantList psSeen_;           // last discovery result
     void psRun(const QString& busy, std::function<void(QString& message, bool& error)> work, std::function<void()> done = {});
     void psSay(const QString& message, bool error);
-    bool psStart(const QString& id, QString& error);
+    bool psStart(const QString& id, QString& error, void* internet = nullptr);
+    void psReconnect(const QString& id);
+    void psConnectAgain(const QString& id);   // psConnect without resetting the retry counts   // a retry: over the internet again when the stream went that way
+    bool psOverInternet_ = false;
+    QString clientDuid();
     LiveVulkan* liveVk_ = nullptr;
     QPointer<QWindow> window_;
     QString openFile_;

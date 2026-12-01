@@ -304,21 +304,35 @@ Window {
         property real lx: 0
         property real ly: 0
         cursorShape: player.demoActive && pressed ? Qt.ClosedHandCursor : (win.controlsShown || !win.fs) ? Qt.ArrowCursor : Qt.BlankCursor
-        onPressed: (m) => { lx = m.x; ly = m.y }
+        // a PlayStation stream: the picture is the controller's touchpad (Remote Play -> Controller); a short tap with
+        // little movement also presses it
+        readonly property bool padTouch: player.psStreaming && player.psTouchpad && !win.panelOpen
+        property double pressAt: 0
+        onPressed: (m) => {
+            lx = m.x; ly = m.y
+            if (padTouch) { pressAt = Date.now(); player.psTouch(0, true, m.x / width, m.y / height) }
+        }
+        onReleased: (m) => {
+            if (!padTouch) return
+            player.psTouch(0, false, m.x / width, m.y / height)
+            // (a tap also shows the controls a moment, so the menu button stays in reach on a touchscreen)
+            if (Date.now() - pressAt < 250 && Math.abs(m.x - lx) < 12 && Math.abs(m.y - ly) < 12) { player.psTouchClick(); wake() }
+        }
         onPositionChanged: (m) => {
             if (player.syntheticMove()) return   // gamescope keep-alive, not the user
             wake()
+            if (pressed && padTouch) player.psTouch(0, true, m.x / width, m.y / height)
             if (pressed && player.demoActive) { player.demoLook(m.x - lx, m.y - ly); lx = m.x; ly = m.y }
         }
         // a tap on a touchscreen (Steam Deck) only shows the controls with the menu button; a mouse click pauses
         // (System -> Click and touch: pause, only the controls, or nothing)
         onClicked: (m) => {
-            if (player.clickAction === 2) return
+            if (padTouch || player.clickAction === 2) return
             if (player.clickAction === 0 && !player.demoActive && !player.retroActive && m.source === Qt.MouseEventNotSynthesized) player.togglePlay()
             wake()
         }
         onDoubleClicked: (m) => {
-            if (player.clickAction === 2) return
+            if (padTouch || player.clickAction === 2) return
             if (player.clickAction === 0 && !player.demoActive && !player.retroActive && m.source === Qt.MouseEventNotSynthesized) player.togglePlay()
             win.visibility = fs ? Window.Windowed : Window.FullScreen
         }
@@ -977,6 +991,7 @@ Window {
             else if (testMoonlight === "xc" || testMoonlight === "xcplay" || testMoonlight === "xcsignin") { psDlg.openDialog(3); if (testMoonlight === "xcplay") player.xcPlay(); if (testMoonlight === "xcsignin") player.xcSignIn() }
             else if (testMoonlight === "pslogin") player.psOpenLogin()
             else if (testMoonlight === "osk") { psDlg.openDialog(0); oskTest.start() }
+            else if (testMoonlight.startsWith("ps:")) { psDlg.openDialog(0); psDlg.scrollTo(Number(testMoonlight.slice(3))) }
             else { psDlg.openDialog(1); player.mlAddHost(testMoonlight) }
         } }
     Component.onCompleted: {

@@ -174,7 +174,7 @@ PlayerBridge::PlayerBridge(const QString& shaderDir, QObject* parent)
                     psSay(L("The console still has the last Remote Play session; trying again (%1 of 4)...",
                             "Konsollen har stadig den sidste Remote Play-session; prøver igen (%1 af 4)...").arg(psInUseRetries_), false);
                     emit remoteStreamFailed(0);
-                    QTimer::singleShot(8000, this, [this, id] { QString e; if (!psStart(id, e)) psSay(e, true); });
+                    QTimer::singleShot(8000, this, [this, id] { psReconnect(id); });
                     return;
                 }
                 const int tab = ps ? 0 : veyamux::CaptureSource::isMoonlight(dev) ? 1 : veyamux::CaptureSource::isGfn(dev) ? 2 : 3;
@@ -1139,6 +1139,8 @@ bool PlayerBridge::openSteamKeyboard(int x, int y, int w, int h) {
 }
 
 void PlayerBridge::stopSource() {
+    // a PlayStation stream with "When the stream ends: rest mode": the console goes to sleep (which closes the stream)
+    if (psStreaming() && psOnEnd() == 1 && !psResting_) { psRestMode(); if (psResting_) return; }
     userClosing_ = true;
     closeMedia();
     userClosing_ = false;
@@ -2023,6 +2025,15 @@ QString PlayerBridge::translateMessage(const QString& msg) const {
         "GeForce NOW's pictures could not be recorded",
         "GeForce NOW's stream could not start: ",
         "No Remote Play stream", "The console did not take the rest mode request",
+        "Log in to PlayStation Network again to play over the internet",
+        "PlayStation Network did not renew the sign-in: log in again",
+        "PlayStation Network did not list the account's consoles",
+        "PlayStation Network knows no console of this account with Remote Play turned on",
+        "PlayStation Network has several consoles and none by this name",
+        "Remote Play over the internet could not start",
+        "The console could not be reached over the internet: ",
+        "The microphone works with a PS5",
+        "The console did not take the microphone",
         "Audio unavailable: ",
         "Capture audio unavailable: ",
         "Audio output unavailable: ",

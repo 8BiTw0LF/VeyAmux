@@ -202,7 +202,16 @@
   "GeForce NOW's pictures could not be recorded": "GeForce NOW's billeder kunne ikke optages",
   "GeForce NOW's stream could not start: ": "GeForce NOW's stream kunne ikke starte: ",
   "No Remote Play stream": "Ingen Remote Play-stream",
-  "The console did not take the rest mode request": "Konsollen tog ikke imod anmodningen om hviletilstand"
+  "The console did not take the rest mode request": "Konsollen tog ikke imod anmodningen om hviletilstand",
+  "Log in to PlayStation Network again to play over the internet": "Log ind på PlayStation Network igen for at spille over internettet",
+  "PlayStation Network did not renew the sign-in: log in again": "PlayStation Network fornyede ikke login'et: log ind igen",
+  "PlayStation Network did not list the account's consoles": "PlayStation Network viste ikke kontoens konsoller",
+  "PlayStation Network knows no console of this account with Remote Play turned on": "PlayStation Network kender ingen konsol på denne konto med Remote Play slået til",
+  "PlayStation Network has several consoles and none by this name": "PlayStation Network har flere konsoller og ingen med dette navn",
+  "Remote Play over the internet could not start": "Remote Play over internettet kunne ikke starte",
+  "The console could not be reached over the internet: ": "Konsollen kunne ikke nås over internettet: ",
+  "The microphone works with a PS5": "Mikrofonen virker med en PS5",
+  "The console did not take the microphone": "Konsollen tog ikke imod mikrofonen"
  },
  "de": {
   " (CPU)": " (CPU)",
@@ -501,7 +510,16 @@
   "GeForce NOW's pictures could not be recorded": "Die Bilder von GeForce NOW konnten nicht aufgezeichnet werden",
   "GeForce NOW's stream could not start: ": "Der Stream von GeForce NOW konnte nicht starten: ",
   "No Remote Play stream": "Kein Remote-Play-Stream",
-  "The console did not take the rest mode request": "Die Konsole hat die Ruhemodus-Anfrage nicht angenommen"
+  "The console did not take the rest mode request": "Die Konsole hat die Ruhemodus-Anfrage nicht angenommen",
+  "Log in to PlayStation Network again to play over the internet": "Melde dich erneut bei PlayStation Network an, um über das Internet zu spielen",
+  "PlayStation Network did not renew the sign-in: log in again": "PlayStation Network hat die Anmeldung nicht erneuert: melde dich erneut an",
+  "PlayStation Network did not list the account's consoles": "PlayStation Network hat die Konsolen des Kontos nicht aufgelistet",
+  "PlayStation Network knows no console of this account with Remote Play turned on": "PlayStation Network kennt keine Konsole dieses Kontos mit eingeschaltetem Remote Play",
+  "PlayStation Network has several consoles and none by this name": "PlayStation Network hat mehrere Konsolen und keine mit diesem Namen",
+  "Remote Play over the internet could not start": "Remote Play über das Internet konnte nicht starten",
+  "The console could not be reached over the internet: ": "Die Konsole war über das Internet nicht erreichbar: ",
+  "The microphone works with a PS5": "Das Mikrofon funktioniert mit einer PS5",
+  "The console did not take the microphone": "Die Konsole hat das Mikrofon nicht angenommen"
  },
  "es": {
   " (CPU)": " (CPU)",
@@ -800,7 +818,16 @@
   "GeForce NOW's pictures could not be recorded": "No se pudieron grabar las imágenes de GeForce NOW",
   "GeForce NOW's stream could not start: ": "No se pudo iniciar la transmisión de GeForce NOW: ",
   "No Remote Play stream": "No hay transmisión de Remote Play",
-  "The console did not take the rest mode request": "La consola no aceptó la solicitud de modo de reposo"
+  "The console did not take the rest mode request": "La consola no aceptó la solicitud de modo de reposo",
+  "Log in to PlayStation Network again to play over the internet": "Vuelve a iniciar sesión en PlayStation Network para jugar por internet",
+  "PlayStation Network did not renew the sign-in: log in again": "PlayStation Network no renovó el inicio de sesión: vuelve a iniciar sesión",
+  "PlayStation Network did not list the account's consoles": "PlayStation Network no mostró las consolas de la cuenta",
+  "PlayStation Network knows no console of this account with Remote Play turned on": "PlayStation Network no conoce ninguna consola de esta cuenta con Remote Play activado",
+  "PlayStation Network has several consoles and none by this name": "PlayStation Network tiene varias consolas y ninguna con este nombre",
+  "Remote Play over the internet could not start": "Remote Play por internet no pudo iniciarse",
+  "The console could not be reached over the internet: ": "No se pudo llegar a la consola por internet: ",
+  "The microphone works with a PS5": "El micrófono funciona con una PS5",
+  "The console did not take the microphone": "La consola no aceptó el micrófono"
  },
  "fr": {
   " (CPU)": " (CPU)",
@@ -1099,7 +1126,16 @@
   "GeForce NOW's pictures could not be recorded": "Les images de GeForce NOW n'ont pas pu être enregistrées",
   "GeForce NOW's stream could not start: ": "Le flux de GeForce NOW n'a pas pu démarrer : ",
   "No Remote Play stream": "Aucun flux Remote Play",
-  "The console did not take the rest mode request": "La console n'a pas accepté la demande de mode repos"
+  "The console did not take the rest mode request": "La console n'a pas accepté la demande de mode repos",
+  "Log in to PlayStation Network again to play over the internet": "Reconnectez-vous à PlayStation Network pour jouer par Internet",
+  "PlayStation Network did not renew the sign-in: log in again": "PlayStation Network n'a pas renouvelé la connexion : reconnectez-vous",
+  "PlayStation Network did not list the account's consoles": "PlayStation Network n'a pas listé les consoles du compte",
+  "PlayStation Network knows no console of this account with Remote Play turned on": "PlayStation Network ne connaît aucune console de ce compte avec Remote Play activé",
+  "PlayStation Network has several consoles and none by this name": "PlayStation Network a plusieurs consoles et aucune de ce nom",
+  "Remote Play over the internet could not start": "Remote Play par Internet n'a pas pu démarrer",
+  "The console could not be reached over the internet: ": "La console n'a pas pu être jointe par Internet : ",
+  "The microphone works with a PS5": "Le micro fonctionne avec une PS5",
+  "The console did not take the microphone": "La console n'a pas accepté le micro"
  },
  "nb": {
   " (CPU)": " (CPU)",
@@ -1398,7 +1434,16 @@
   "GeForce NOW's pictures could not be recorded": "GeForce NOWs bilder kunne ikke tas opp",
   "GeForce NOW's stream could not start: ": "GeForce NOWs strøm kunne ikke starte: ",
   "No Remote Play stream": "Ingen Remote Play-strøm",
-  "The console did not take the rest mode request": "Konsollen tok ikke imot forespørselen om hvilemodus"
+  "The console did not take the rest mode request": "Konsollen tok ikke imot forespørselen om hvilemodus",
+  "Log in to PlayStation Network again to play over the internet": "Logg inn på PlayStation Network igjen for å spille over internett",
+  "PlayStation Network did not renew the sign-in: log in again": "PlayStation Network fornyet ikke innloggingen: logg inn igjen",
+  "PlayStation Network did not list the account's consoles": "PlayStation Network viste ikke kontoens konsoller",
+  "PlayStation Network knows no console of this account with Remote Play turned on": "PlayStation Network kjenner ingen konsoll på denne kontoen med Remote Play slått på",
+  "PlayStation Network has several consoles and none by this name": "PlayStation Network har flere konsoller og ingen med dette navnet",
+  "Remote Play over the internet could not start": "Remote Play over internett kunne ikke starte",
+  "The console could not be reached over the internet: ": "Konsollen kunne ikke nås over internett: ",
+  "The microphone works with a PS5": "Mikrofonen virker med en PS5",
+  "The console did not take the microphone": "Konsollen tok ikke imot mikrofonen"
  },
  "ru": {
   " (CPU)": " (CPU)",
@@ -1697,7 +1742,16 @@
   "GeForce NOW's pictures could not be recorded": "Не удалось записать изображения GeForce NOW",
   "GeForce NOW's stream could not start: ": "Не удалось запустить поток GeForce NOW: ",
   "No Remote Play stream": "Нет потока Remote Play",
-  "The console did not take the rest mode request": "Консоль не приняла запрос на режим покоя"
+  "The console did not take the rest mode request": "Консоль не приняла запрос на режим покоя",
+  "Log in to PlayStation Network again to play over the internet": "Войдите в PlayStation Network снова, чтобы играть через интернет",
+  "PlayStation Network did not renew the sign-in: log in again": "PlayStation Network не продлил вход: войдите снова",
+  "PlayStation Network did not list the account's consoles": "PlayStation Network не показал консоли аккаунта",
+  "PlayStation Network knows no console of this account with Remote Play turned on": "PlayStation Network не знает консолей этого аккаунта с включённым Remote Play",
+  "PlayStation Network has several consoles and none by this name": "У PlayStation Network несколько консолей, и ни одной с таким именем",
+  "Remote Play over the internet could not start": "Remote Play через интернет не удалось запустить",
+  "The console could not be reached over the internet: ": "Не удалось связаться с консолью через интернет: ",
+  "The microphone works with a PS5": "Микрофон работает с PS5",
+  "The console did not take the microphone": "Консоль не приняла микрофон"
  },
  "sv": {
   " (CPU)": " (CPU)",
@@ -1996,6 +2050,15 @@
   "GeForce NOW's pictures could not be recorded": "GeForce NOW:s bilder kunde inte spelas in",
   "GeForce NOW's stream could not start: ": "GeForce NOW:s ström kunde inte starta: ",
   "No Remote Play stream": "Ingen Remote Play-ström",
-  "The console did not take the rest mode request": "Konsolen tog inte emot begäran om viloläge"
+  "The console did not take the rest mode request": "Konsolen tog inte emot begäran om viloläge",
+  "Log in to PlayStation Network again to play over the internet": "Logga in på PlayStation Network igen för att spela över internet",
+  "PlayStation Network did not renew the sign-in: log in again": "PlayStation Network förnyade inte inloggningen: logga in igen",
+  "PlayStation Network did not list the account's consoles": "PlayStation Network visade inte kontots konsoler",
+  "PlayStation Network knows no console of this account with Remote Play turned on": "PlayStation Network känner ingen konsol på det här kontot med Remote Play påslaget",
+  "PlayStation Network has several consoles and none by this name": "PlayStation Network har flera konsoler och ingen med det här namnet",
+  "Remote Play over the internet could not start": "Remote Play över internet kunde inte starta",
+  "The console could not be reached over the internet: ": "Konsolen kunde inte nås över internet: ",
+  "The microphone works with a PS5": "Mikrofonen fungerar med en PS5",
+  "The console did not take the microphone": "Konsolen tog inte emot mikrofonen"
  }
 }

@@ -234,7 +234,7 @@ QString tool(const QString& program, const QStringList& args, int timeoutMs, int
 bool secretKey(const QString& key) {
     const QString k = key.toLower();
     for (const char* s : {"key", "token", "password", "secret", "account", "regist", "psn", "morning", "credential",
-                          "pin", "pass", "cookie", "auth", "mac", "url", "npsso"})   // ("pass": passcode, passphrase)
+                          "pin", "pass", "cookie", "auth", "mac", "url", "npsso", "duid"})   // ("pass": passcode, passphrase)
         if (k.contains(QLatin1String(s))) return true;
     return false;
 }

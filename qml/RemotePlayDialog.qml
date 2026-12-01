@@ -12,6 +12,7 @@ Item {
     // 0: PlayStation, 1: a PC through Moonlight (the last one used comes back)
     property int tab: 0
     // (quiet: "Continue playing" starts the service itself; the tab only shows how it goes)
+    function scrollTo(frac) { flick.contentY = Math.max(0, (flick.contentHeight - flick.height) * frac) }   // (test hooks)
     function openDialog(which, quiet) {
         if (which !== undefined) tab = which
         player.psStartSearch(); loginOpen = !player.psHasAccount; visible = true
@@ -96,6 +97,7 @@ Item {
         MouseArea { anchors.fill: parent }   // swallow clicks
 
         Flickable {
+            id: flick
             anchors { left: parent.left; right: parent.right; top: parent.top; bottom: bottomRow.top; margins: 22; bottomMargin: 12 }
             contentHeight: col.height; clip: true
             Column {
@@ -321,6 +323,18 @@ Item {
                         Btn { visible: player.psHasAccount; text: tr("cancel"); onClicked: dlg.loginOpen = false }
                     }
                 }
+                // over the internet (PSN connects the two networks); a sign-in from before 2.4 has no token for it
+                Item {
+                    visible: player.psHasAccount && !dlg.loginOpen
+                    width: col.width; height: 36
+                    Text { font.family: Theme.font; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 70; wrapMode: Text.Wrap
+                        text: tr("psInternet"); color: player.psInternetReady ? Theme.text : Theme.muted; font.pixelSize: 14 }
+                    ToggleSwitch { anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        enabled: player.psInternetReady; checked: player.psInternet && player.psInternetReady; onToggled: (v) => player.psInternet = v }
+                }
+                Hint { visible: player.psHasAccount && !dlg.loginOpen; text: player.psInternetReady ? tr("psInternetHint") : tr("psInternetNeedLogin") }
+                Btn { visible: player.psHasAccount && !dlg.loginOpen && !player.psInternetReady; text: tr("psInternetLogin"); enabled: !dlg.busy
+                    onClicked: player.psOpenLogin() }
 
                 // ---- consoles
                 Section { text: tr("psConsoles") }
@@ -411,10 +425,16 @@ Item {
 
                 // ---- picture
                 Section { text: tr("psPicture") }
-                Segmented { width: col.width; model: ["720p", "1080p"]; current: player.psHeight === 720 ? 0 : 1
-                    onPicked: (i) => player.psHeight = i === 0 ? 720 : 1080 }
+                Segmented { width: col.width; model: ["360p", "540p", "720p", "1080p"]; current: [360, 540, 720, 1080].indexOf(player.psHeight)
+                    onPicked: (i) => player.psHeight = [360, 540, 720, 1080][i] }
                 Segmented { width: col.width; model: ["30 fps", "60 fps"]; current: player.psFps === 30 ? 0 : 1
                     onPicked: (i) => player.psFps = i === 0 ? 30 : 60 }
+                Text { font.family: Theme.font; text: tr("psBitrate"); color: Theme.text; font.pixelSize: 14 }
+                Segmented {
+                    readonly property var values: [0, 5000, 10000, 15000, 20000, 30000]
+                    width: col.width; model: [tr("psBitrateAuto"), "5", "10", "15", "20", "30 Mbit/s"]
+                    current: Math.max(0, values.indexOf(player.psBitrate)); onPicked: (i) => player.psBitrate = values[i] }
+                Hint { text: tr("psPictureHint") }
                 Item {
                     width: col.width; height: 36
                     Text { font.family: Theme.font; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 70; wrapMode: Text.Wrap
@@ -422,7 +442,31 @@ Item {
                     ToggleSwitch { anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                         checked: player.psHdr; onToggled: (v) => player.psHdr = v }
                 }
+
+                // ---- controller
+                Section { text: tr("controller") }
+                Text { font.family: Theme.font; text: tr("psHaptics"); color: Theme.text; font.pixelSize: 14 }
+                Segmented { width: col.width; model: [tr("psHapticsOff"), tr("psHapticsRumble"), tr("psHapticsOn")]
+                    current: player.psHaptics; onPicked: (i) => player.psHaptics = i }
+                Text { font.family: Theme.font; text: tr("psVibration"); color: Theme.text; font.pixelSize: 14 }
+                Segmented {
+                    readonly property var values: [25, 50, 75, 100]
+                    width: col.width; model: ["25 %", "50 %", "75 %", "100 %"]
+                    current: Math.max(0, values.indexOf(player.psVibration)); onPicked: (i) => player.psVibration = values[i] }
+                Item {
+                    width: col.width; height: 36
+                    Text { font.family: Theme.font; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 70; wrapMode: Text.Wrap
+                        text: tr("psTouchpad"); color: Theme.text; font.pixelSize: 14 }
+                    ToggleSwitch { anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        checked: player.psTouchpad; onToggled: (v) => player.psTouchpad = v }
+                }
                 Hint { text: tr("psControllerHint") }
+
+                // ---- when the stream ends
+                Section { text: tr("psOnEnd") }
+                Segmented { width: col.width; model: [tr("psOnEndAsk"), tr("psOnEndRest"), tr("psOnEndNothing")]
+                    current: player.psOnEnd; onPicked: (i) => player.psOnEnd = i }
+                Hint { text: [tr("psOnEndAskHint"), tr("psOnEndRestHint"), tr("psOnEndNothingHint")][player.psOnEnd] }
                 }
             }
         }
