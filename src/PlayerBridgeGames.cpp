@@ -83,12 +83,52 @@ void PlayerBridge::psPad(quint32 buttons, double lx, double ly, double rx, doubl
         padLoggedFor_ = curDevice_;
         qInfo("Controller: input goes to %s", qPrintable(QString::fromStdString(engine_.info().videoCodec)));
     }
-    // (Select is VeyAmux's menu with Start, and VeyAmux records and streams itself: not the console's Share / Create,
-    // which would open the PlayStation's own share screen)
-    rp::setController(buttons & ~(1u << 13), lx, ly, rx, ry, l2, r2);
+    // PlayStation: Select is not the console's Share / Create (VeyAmux records and streams itself) but its PS button,
+    // the way a handheld without one needs it: tapped alone = a PS tap; held alone (0.4 s) = PS held for as long; with
+    // Start (VeyAmux's menu, either pressed first) = nothing at all
+    {
+        constexpr quint32 kStart = 1u << 12, kSelect = 1u << 13;
+        SelectPs& s = selPs_;
+        if (!s.holdTimer) {
+            s.holdTimer = new QTimer(this);
+            s.holdTimer->setSingleShot(true);
+            s.holdTimer->setInterval(400);
+            connect(s.holdTimer, &QTimer::timeout, this, [this] {
+                if (!selPs_.down || selPs_.combo) return;
+                selPs_.held = true;
+                psSendPad();
+            });
+        }
+        const bool sel = buttons & kSelect, start = buttons & kStart;
+        if (sel && !s.down) {
+            s.down = true;
+            s.held = false;
+            s.combo = start;
+            if (!s.combo) s.holdTimer->start();
+        }
+        if (s.down && start && !s.combo) { s.combo = true; s.held = false; s.holdTimer->stop(); }
+        if (!sel && s.down) {
+            s.down = false;
+            s.holdTimer->stop();
+            if (!s.combo && !s.held) {   // a tap: PS pressed briefly now
+                s.tapUntil = QDateTime::currentMSecsSinceEpoch() + 120;
+                QTimer::singleShot(140, this, [this] { psSendPad(); });
+            }
+            s.held = false;
+        }
+        s.buttons = buttons; s.lx = lx; s.ly = ly; s.rx = rx; s.ry = ry; s.l2 = l2; s.r2 = r2;
+        psSendPad();
+    }
     veyamux::moonlight::setController(buttons, lx, ly, rx, ry, l2, r2);   // (each does nothing while its stream is not running)
     veyamux::gfn::setController(buttons, lx, ly, rx, ry, l2, r2);
     veyamux::xcloud::setController(buttons, lx, ly, rx, ry, l2, r2);
+}
+
+void PlayerBridge::psSendPad() {
+    const SelectPs& s = selPs_;
+    quint32 b = s.buttons & ~(1u << 13);
+    if (s.held || QDateTime::currentMSecsSinceEpoch() < s.tapUntil) b |= 1u << 15;   // (the PS button)
+    rp::setController(b, s.lx, s.ly, s.rx, s.ry, s.l2, s.r2);
 }
 
 // players 1-4 of a game. On a system without L2 (NES, SNES, Mega Drive, Game Boy, ...) player 1's L2 rewinds while

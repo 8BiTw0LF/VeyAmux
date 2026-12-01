@@ -1066,6 +1066,15 @@ private:
     QString gfnCaps_;                   // the streamer's capabilities (JSON) for session.create
     QJsonObject gfnSession_;            // the session being started / streamed
     QString padLoggedFor_;              // the stream whose first controller input was logged
+    // Select as the PS button in PlayStation streams (psPad): a tap = a PS tap, held = PS held; never with Start
+    struct SelectPs {
+        bool down = false, combo = false, held = false;
+        qint64 tapUntil = 0;                // a tap: PS pressed until then (ms since epoch)
+        QTimer* holdTimer = nullptr;
+        quint32 buttons = 0;                // the last state, sent again when the PS button changes on its own
+        double lx = 0, ly = 0, rx = 0, ry = 0, l2 = 0, r2 = 0;
+    } selPs_;
+    void psSendPad();
     QString gfnPrepared_;               // the session whose stream was prepared (once)
     QJsonObject gfnScope_;
     QString gfnTitle_;
