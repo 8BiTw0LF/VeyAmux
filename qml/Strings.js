@@ -8,6 +8,8 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "musicSetting": "Start music",
+        "musicHint": "\"Nexus 3\" by 8BiTw0LF on the start screen and the pages. It pauses while VeyAmux plays anything else. Also the note button on the start screen.",
         "psInternet": "Over the internet when the console is not at home",
         "psInternetHint": "When the console is not on this network, VeyAmux connects through PlayStation Network (no router settings) and wakes it. Experimental: some networks (e.g. a phone's hotspot) block it. Over the internet, 720p and 10 Mbit/s are a good start.",
         "psInternetNeedLogin": "To play away from home, log in to PlayStation Network once more: a sign-in from before VeyAmux 2.4 cannot do it.",
@@ -477,6 +479,8 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "musicSetting": "Startmusik",
+        "musicHint": "\"Nexus 3\" af 8BiTw0LF på startskærmen og siderne. Den holder pause, mens VeyAmux afspiller noget andet. Også node-knappen på startskærmen.",
         "psInternet": "Over internettet, når konsollen ikke er hjemme",
         "psInternetHint": "Når konsollen ikke er på dette netværk, forbinder VeyAmux gennem PlayStation Network (ingen router-indstillinger) og vækker den. Eksperimentel: nogle netværk (fx en telefons hotspot) blokerer det. Over internettet er 720p og 10 Mbit/s en god start.",
         "psInternetNeedLogin": "For at spille ude fra skal du logge ind på PlayStation Network én gang til: et login fra før VeyAmux 2.4 kan ikke det.",
@@ -946,6 +950,8 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "musicSetting": "Startmusik",
+        "musicHint": "\"Nexus 3\" von 8BiTw0LF auf dem Startbildschirm und den Seiten. Sie pausiert, während VeyAmux etwas anderes abspielt. Auch der Noten-Knopf auf dem Startbildschirm.",
         "psInternet": "Über das Internet, wenn die Konsole nicht zu Hause ist",
         "psInternetHint": "Ist die Konsole nicht in diesem Netzwerk, verbindet VeyAmux über PlayStation Network (keine Router-Einstellungen) und weckt sie. Experimentell: manche Netzwerke (z. B. ein Handy-Hotspot) blockieren es. Über das Internet sind 720p und 10 Mbit/s ein guter Anfang.",
         "psInternetNeedLogin": "Um unterwegs zu spielen, melde dich noch einmal bei PlayStation Network an: eine Anmeldung von vor VeyAmux 2.4 kann das nicht.",
@@ -1391,6 +1397,8 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "musicSetting": "Música de inicio",
+        "musicHint": "\"Nexus 3\" de 8BiTw0LF en la pantalla de inicio y las páginas. Se pausa mientras VeyAmux reproduce otra cosa. También el botón de la nota en la pantalla de inicio.",
         "psInternet": "Por internet cuando la consola no está en casa",
         "psInternetHint": "Cuando la consola no está en esta red, VeyAmux se conecta a través de PlayStation Network (sin ajustes del router) y la despierta. Experimental: algunas redes (p. ej. el punto de acceso de un móvil) lo bloquean. Por internet, 720p y 10 Mbit/s son un buen comienzo.",
         "psInternetNeedLogin": "Para jugar fuera de casa, inicia sesión en PlayStation Network una vez más: un inicio de sesión anterior a VeyAmux 2.4 no lo permite.",
@@ -1836,6 +1844,8 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "musicSetting": "Musique d'accueil",
+        "musicHint": "« Nexus 3 » de 8BiTw0LF sur l'écran d'accueil et les pages. Elle se met en pause quand VeyAmux lit autre chose. Aussi le bouton note sur l'écran d'accueil.",
         "psInternet": "Par Internet quand la console n'est pas à la maison",
         "psInternetHint": "Quand la console n'est pas sur ce réseau, VeyAmux se connecte via PlayStation Network (sans réglage du routeur) et la réveille. Expérimental : certains réseaux (p. ex. le partage de connexion d'un téléphone) le bloquent. Par Internet, 720p et 10 Mbit/s sont un bon début.",
         "psInternetNeedLogin": "Pour jouer hors de chez vous, connectez-vous encore une fois à PlayStation Network : une connexion d'avant VeyAmux 2.4 ne le permet pas.",
@@ -2281,6 +2291,8 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "musicSetting": "Startmusik",
+        "musicHint": "\"Nexus 3\" av 8BiTw0LF på startskärmen och sidorna. Den pausar medan VeyAmux spelar något annat. Även not-knappen på startskärmen.",
         "psInternet": "Över internet när konsolen inte är hemma",
         "psInternetHint": "När konsolen inte är på det här nätverket ansluter VeyAmux via PlayStation Network (inga routerinställningar) och väcker den. Experimentellt: vissa nätverk (t.ex. en telefons surfzon) blockerar det. Över internet är 720p och 10 Mbit/s en bra början.",
         "psInternetNeedLogin": "För att spela hemifrån loggar du in på PlayStation Network en gång till: en inloggning från före VeyAmux 2.4 klarar det inte.",
@@ -2726,6 +2738,8 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "musicSetting": "Startmusikk",
+        "musicHint": "\"Nexus 3\" av 8BiTw0LF på startskjermen og sidene. Den tar pause mens VeyAmux spiller noe annet. Også note-knappen på startskjermen.",
         "psInternet": "Over internett når konsollen ikke er hjemme",
         "psInternetHint": "Når konsollen ikke er på dette nettverket, kobler VeyAmux til gjennom PlayStation Network (ingen ruterinnstillinger) og vekker den. Eksperimentelt: noen nettverk (f.eks. en telefons delte tilkobling) blokkerer det. Over internett er 720p og 10 Mbit/s en god start.",
         "psInternetNeedLogin": "For å spille borte må du logge inn på PlayStation Network én gang til: en innlogging fra før VeyAmux 2.4 kan ikke det.",
@@ -3171,6 +3185,8 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "musicSetting": "Музыка при запуске",
+        "musicHint": "«Nexus 3» от 8BiTw0LF на стартовом экране и страницах. Пауза, пока VeyAmux воспроизводит что-то другое. Также кнопка с нотой на стартовом экране.",
         "psInternet": "Через интернет, когда консоль не дома",
         "psInternetHint": "Если консоль не в этой сети, VeyAmux подключается через PlayStation Network (без настройки роутера) и будит её. Экспериментально: некоторые сети (например, точка доступа телефона) это блокируют. Через интернет хорошее начало — 720p и 10 Мбит/с.",
         "psInternetNeedLogin": "Чтобы играть вне дома, войдите в PlayStation Network ещё раз: вход до VeyAmux 2.4 этого не позволяет.",

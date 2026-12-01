@@ -49,6 +49,18 @@ using veyamux::MediaEngine;
 PlayerBridge::PlayerBridge(const QString& shaderDir, QObject* parent)
     : QObject(parent), engine_(shaderDir.toStdString()), rec_(std::make_unique<veyamux::Recorder>()) {
     setTheme(QSettings().value("ui/theme", "vice").toString());
+    // the start music (8BiTw0LF, "Nexus 3"): while VeyAmux plays nothing else, when it is on (System, start screen).
+    // Not in tests without a screen. A moment after the start, so a start straight into a source plays none.
+    if ((QGuiApplication::platformName() != QLatin1String("offscreen") || qEnvironmentVariableIntValue("VEYAMUX_MUSIC") == 1) &&
+        qEnvironmentVariableIntValue("VEYAMUX_NO_MUSIC") == 0) {
+        QFile f(QStringLiteral(":/assets/music/nexus3.opus"));
+        if (f.open(QIODevice::ReadOnly)) {
+            music_ = std::make_unique<veyamux::StartMusic>(f.readAll().toStdString());
+            music_->setSink(QSettings().value("audio/sink").toString().toStdString());
+            connect(this, &PlayerBridge::mediaChanged, this, &PlayerBridge::updateMusic);
+            QTimer::singleShot(1500, this, [this] { musicReady_ = true; updateMusic(); });
+        }
+    }
     // "Continue playing": Xbox Cloud cards without a picture get their box art from the store catalog
     QSettings().remove("ps/psnGameToken");   // (the PSN game list token of earlier debug builds)
     QTimer::singleShot(3000, this, [this] {

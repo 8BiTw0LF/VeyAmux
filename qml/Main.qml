@@ -290,6 +290,16 @@ Window {
                         MouseArea { id: lgMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: player.languageChoice = modelData }
                     }
                 }
+                Item { width: 10 * startCol.k; height: 1 }
+                // the start music on / off (kept; also under System)
+                Rectangle {
+                    width: 36 * startCol.k; height: width; radius: height / 2 * Theme.round
+                    color: muMa.containsMouse ? Theme.surfaceHover : Theme.surface
+                    border.width: Theme.edge; border.color: "#000000"
+                    Image { anchors.centerIn: parent; source: player.musicOn ? "icons/music.svg" : "icons/music-off.svg"
+                        sourceSize: Qt.size(40, 40); width: 18 * startCol.k; height: width; opacity: player.musicOn ? 0.9 : 0.6 }
+                    MouseArea { id: muMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: player.musicOn = !player.musicOn }
+                }
             }
             Text { font.family: Theme.font; anchors.horizontalCenter: parent.horizontalCenter; text: t("hint"); color: Theme.dim; font.pixelSize: 12 * startCol.k }
         }

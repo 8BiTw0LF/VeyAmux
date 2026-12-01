@@ -18,6 +18,7 @@
 #include "LowLatency.h"
 #include "LosslessScaling.h"
 #include "MediaEngine.h"
+#include "StartMusic.h"
 #include "ObsStream.h"
 #include "Recorder.h"
 #include "AudioMeter.h"
@@ -42,6 +43,7 @@ class ScreenTiming;
 class PlayerBridge : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool hasMedia READ hasMedia NOTIFY mediaChanged)
+    Q_PROPERTY(bool musicOn READ musicOn WRITE setMusicOn NOTIFY musicChanged)   // the start music
     // VeyAmux Debug (PlayerBridgeDebug.cpp): the Debug tab, the full report and the benchmark
     Q_PROPERTY(bool debugBuild READ debugBuild CONSTANT)
     Q_PROPERTY(QString buildInfo READ buildInfo CONSTANT)
@@ -653,7 +655,15 @@ public slots:
     QVariantList audioSources();
     Q_INVOKABLE QVariantList audioSinks();   // [{name, desc}] from pactl
     QString audioOutput() const { return QSettings().value("audio/sink").toString(); }
-    void setAudioOutput(const QString& s) { QSettings().setValue("audio/sink", s); engine_.setAudioSink(s.toStdString()); emit audioChanged(); }
+    void setAudioOutput(const QString& s) {
+        QSettings().setValue("audio/sink", s); engine_.setAudioSink(s.toStdString());
+        if (music_) music_->setSink(s.toStdString());
+        emit audioChanged();
+    }
+    // the start music: on / off, kept (System and the start screen)
+    bool musicOn() const { return QSettings().value("ui/music", true).toBool(); }
+    void setMusicOn(bool v) { QSettings().setValue("ui/music", v); updateMusic(); emit musicChanged(); }
+    void updateMusic() { if (music_) music_->setPlaying(musicReady_ && musicOn() && !engine_.isOpen()); }
     bool normalize() const { return QSettings().value("audio/normalize", false).toBool(); }
     void setNormalize(bool v) { QSettings().setValue("audio/normalize", v); engine_.setNormalize(v); emit audioChanged(); }
     bool surround() const { return QSettings().value("audio/surround", false).toBool(); }
@@ -813,6 +823,7 @@ public slots:
     void psPlayer(int player, quint32 buttons, double lx, double ly, double rx, double ry, double l2, double r2);
 
 signals:
+    void musicChanged();
     void closing();                     // the video is about to be closed or replaced (its position is still there)
     void subtitlesChanged();
     void inputPrefsChanged();
@@ -1175,6 +1186,8 @@ private:
     int obsStreamH_ = -2;             // what the live path was last told (-1 = off)
     void updateObsSource();
     std::unique_ptr<veyamux::Recorder> rec_;
+    std::unique_ptr<veyamux::StartMusic> music_;
+    bool musicReady_ = false;
     bool replay_ = false;
     int replaySeconds_ = 30, recHeight_ = 1080;
     int recStreamH_ = -2;

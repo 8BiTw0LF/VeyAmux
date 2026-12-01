@@ -667,6 +667,9 @@ Rectangle {
                         Title { text: tr("startPageTitle") }
                         Segmented { width: parent.width; model: tr("startPages"); current: ["", "games", "media"].indexOf(player.startPage)
                             onPicked: (i) => player.startPage = ["", "games", "media"][i] }
+                        // the start music (on the start screen and the pages, while nothing plays)
+                        SwitchRow { text: tr("musicSetting"); checked: player.musicOn; onToggled: (v) => player.musicOn = v }
+                        Hint { text: tr("musicHint") }
                         // a click or tap on the picture, and the touchscreen
                         Title { text: tr("clickTitle") }
                         Segmented { width: parent.width; model: tr("clickModes"); current: player.clickAction; onPicked: (i) => player.clickAction = i }
