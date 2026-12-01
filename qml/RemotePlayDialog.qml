@@ -20,7 +20,6 @@ Item {
         if (tab === 1) player.mlRefresh()
         if (tab === 2) player.gfnOpen()
         if (tab === 3) player.xcOpen()
-        if (tab === 4) player.webOpen()
     }
     // GeForce NOW's free tier: the window steps aside while an ad plays, and comes back on the queue after it
     property string gfnLast: ""
@@ -32,7 +31,7 @@ Item {
             dlg.gfnLast = player.gfnState
         }
     }
-    onTabChanged: { if (visible && tab === 1) player.mlRefresh(); if (visible && tab === 2) player.gfnOpen(); if (visible && tab === 3) player.xcOpen(); if (visible && tab === 4) player.webOpen() }
+    onTabChanged: { if (visible && tab === 1) player.mlRefresh(); if (visible && tab === 2) player.gfnOpen(); if (visible && tab === 3) player.xcOpen() }
     property var mlHosts: player.mlHosts
     function close() { player.psStopSearch(); visible = false; closed() }
     property bool loginOpen: false
@@ -106,37 +105,8 @@ Item {
                 width: parent.width
                 spacing: 10
                 Text { font.family: Theme.headFont; width: parent.width; elide: Text.ElideRight; font.capitalization: Theme.headCaps ? Font.AllUppercase : Font.MixedCase
-                    text: dlg.tab === 0 ? "PlayStation Remote Play" : dlg.tab === 1 ? "Moonlight" : dlg.tab === 2 ? "GeForce NOW" : dlg.tab === 3 ? "Xbox Cloud" : tr("rpTabWeb"); color: Theme.heading; font.pixelSize: 20 * Theme.headScale; font.weight: Font.DemiBold }
-                Segmented { width: parent.width; model: [tr("rpTabPs"), tr("rpTabPc"), "GeForce NOW", "Xbox Cloud", tr("rpTabWeb")]; current: dlg.tab; onPicked: (i) => dlg.tab = i }
-
-                // ================= streaming services (VeyAmux's browser with the user's own Widevine; its tab is the source)
-                Column {
-                    visible: dlg.tab === 4
-                    width: parent.width; spacing: 10
-                    readonly property string st: player.webState
-                    Hint { text: tr("webIntro") }
-                    Hint { visible: player.webMessage !== ""; text: player.webMessage; color: Theme.warn }
-                    Hint { visible: parent.st === "needBrowser"; text: tr("webNeedBrowser"); color: Theme.warn }
-                    Btn { visible: parent.st === "needBrowser"; text: tr("xcInstall"); primary: true; onClicked: { dlg.tab = 3; player.xcInstall() } }
-                    Hint { visible: parent.st === "noWidevine"; text: tr("webNoWidevine"); color: Theme.warn }
-                    Btn { visible: parent.st === "noWidevine"; text: tr("webCheckAgain"); onClicked: player.webOpen() }
-                    Repeater {
-                        model: player.webServices
-                        delegate: Item {
-                            required property var modelData
-                            visible: player.webState === "ready" || player.webState === "signIn"
-                            width: col.width; height: 44
-                            Text { font.family: Theme.font; anchors.verticalCenter: parent.verticalCenter; text: modelData.name; color: Theme.text; font.pixelSize: 16; font.weight: Font.DemiBold }
-                            Row {
-                                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                                spacing: 8
-                                Btn { text: tr("webSignIn"); enabled: player.webState !== "signIn"; onClicked: player.webSignIn(modelData.id) }
-                                Btn { text: tr("webWatch"); primary: true; enabled: player.webState === "ready"; onClicked: { player.webPlay(modelData.id); dlg.close() } }
-                            }
-                        }
-                    }
-                    Hint { text: tr("webNote") }
-                }
+                    text: dlg.tab === 0 ? "PlayStation Remote Play" : dlg.tab === 1 ? "Moonlight" : dlg.tab === 2 ? "GeForce NOW" : "Xbox Cloud"; color: Theme.heading; font.pixelSize: 20 * Theme.headScale; font.weight: Font.DemiBold }
+                Segmented { width: parent.width; model: [tr("rpTabPs"), tr("rpTabPc"), "GeForce NOW", "Xbox Cloud"]; current: dlg.tab; onPicked: (i) => dlg.tab = i }
 
                 // ================= Xbox Cloud (ungoogled-chromium with Better xCloud, headless; its tab is the source)
                 Column {

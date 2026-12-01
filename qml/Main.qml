@@ -1028,7 +1028,7 @@ Window {
             else if (testMoonlight === "pslogin") player.psOpenLogin()
             else if (testMoonlight === "osk") { psDlg.openDialog(0); oskTest.start() }
             else if (testMoonlight.startsWith("web:")) player.webPlay(testMoonlight.slice(4))
-            else if (testMoonlight === "webtab") psDlg.openDialog(4)
+            else if (testMoonlight === "webtab") { lib.openPage("media"); lib.pickWeb("netflix") }
             else if (testMoonlight.startsWith("ps:")) { psDlg.openDialog(0); psDlg.scrollTo(Number(testMoonlight.slice(3))) }
             else { psDlg.openDialog(1); player.mlAddHost(testMoonlight) }
         } }
