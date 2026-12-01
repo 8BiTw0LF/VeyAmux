@@ -580,7 +580,7 @@ void PlayerBridge::psClosedConsole(const QString& id) {
 // (within the last six hours: the stream's game)
 void PlayerBridge::psGameCard(const QString& id, const QString& titleId) {
     std::string refresh = QSettings().value("ps/psnGameToken").toString().toStdString();
-    if (refresh.empty()) return;
+    if (refresh.empty()) { qInfo("PlayStation: no game list token for the card"); psTokenFromProfile(false); return; }
     const QString console = QString::fromStdString(loadConsole(id).name);
     std::thread([this, quit = psQuit_, refresh, id, titleId, console]() mutable {
         std::vector<rp::PsnTitle> titles;

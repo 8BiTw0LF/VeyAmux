@@ -324,7 +324,19 @@ QString PlayerBridge::saveReport(const QString& note) {
         int dropped = 0;
         bool droppedLast = false;
         static const QRegularExpression stamp(QStringLiteral(R"(^\d\d:\d\d:\d\d\.\d\d\d )"));
-        for (const QString& l : diag::recentLog(3000)) {
+        // the log file itself (the in-memory copy holds only the newest 3000 lines, which the timing lines fill)
+        QStringList source;
+        {
+            QFile lf(diag::logFile());
+            if (!diag::logFile().isEmpty() && lf.open(QIODevice::ReadOnly)) {
+                const qint64 n = std::min<qint64>(lf.size(), 16 * 1024 * 1024);
+                lf.seek(lf.size() - n);
+                source = QString::fromUtf8(lf.readAll()).split('\n');
+                if (n < lf.size() && !source.isEmpty()) source.removeFirst();
+            }
+            if (source.isEmpty()) source = diag::recentLog(3000);
+        }
+        for (const QString& l : std::as_const(source)) {
             const bool stamped = stamp.match(l).hasMatch();
             const bool noisy = stamped ? (l.contains(QLatin1String("] pace: ")) || l.contains(QLatin1String("] timing: ")) ||
                                           l.contains(QLatin1String("] LiveVulkan: ")))
@@ -333,7 +345,7 @@ QString PlayerBridge::saveReport(const QString& note) {
             if (noisy) { ++dropped; continue; }
             kept << l;
         }
-        if (kept.size() > 500) kept = kept.mid(kept.size() - 500);
+        if (kept.size() > 800) kept = kept.mid(kept.size() - 800);
         o << "\n## Log (newest " << kept.size() << " lines";
         if (dropped) o << ", " << dropped << " timing lines left out";
         o << ")\n\n<details><summary>log</summary>\n\n```\n" << kept.join('\n') << "\n```\n</details>\n";
