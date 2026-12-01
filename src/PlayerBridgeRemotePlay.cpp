@@ -234,12 +234,16 @@ void PlayerBridge::psStopSearch() {
 // pasted by hand.
 void PlayerBridge::psOpenLogin() {
     const QString url = QString::fromStdString(rp::psnLoginUrl());
+    if (!psPsnBrowser(url, false)) QDesktopServices::openUrl(QUrl(url));
+}
+
+bool PlayerBridge::psPsnBrowser(const QString& url, bool headless) {
     const QString chrome = browseraddon::chromePath();
     const bool xboxBusy = xcBrowser_ && xcBrowser_->state() != QProcess::NotRunning;   // (it has the local server)
-    if (chrome.isEmpty() || xboxBusy) { QDesktopServices::openUrl(QUrl(url)); return; }
+    if (chrome.isEmpty() || xboxBusy) return false;
     int port = 0;
     std::string token, err;
-    if (!veyamux::xcloud::listen(port, token, err)) { QDesktopServices::openUrl(QUrl(url)); return; }
+    if (!veyamux::xcloud::listen(port, token, err)) return false;
     const QString dir = QDir::homePath() + "/.local/share/VeyAmux/xcloud/psn-extension";
     QDir(dir).removeRecursively();
     QDir().mkpath(dir);
@@ -249,7 +253,7 @@ void PlayerBridge::psOpenLogin() {
     ok = ok && cfg.open(QIODevice::WriteOnly) &&
          cfg.write("window.__veyamux = {psn: true, port: " + QByteArray::number(port) + ", token: \"" + QByteArray::fromStdString(token) + "\"};\n") > 0;
     cfg.close();
-    if (!ok) { QDesktopServices::openUrl(QUrl(url)); return; }
+    if (!ok) return false;
     // the address comes back once: the window closes, and the account ID is asked for with it
     veyamux::xcloud::setStateCallback([this, quit = psQuit_](const std::string& json) {
         if (quit->load()) return;
@@ -257,14 +261,14 @@ void PlayerBridge::psOpenLogin() {
         // the sign-in's cookie: traded for the game list's token (names and pictures), then the window closes
         if (o.contains("psnNpsso")) {
             const std::string npsso = o.value("psnNpsso").toString().toStdString();
-            quit->post(this, [this] { psCloseLoginBrowser(); });
-            if (npsso.empty()) { qWarning("PlayStation: no sign-in cookie for the game list"); return; }
+            quit->post(this, [this] { psSsoPending_ = false; psCloseLoginBrowser(); });
+            if (npsso.empty()) { qWarning("PlayStation: PSN's cookie page has no sign-in"); return; }
             std::thread([this, npsso, quit] {
                 std::string refresh, e;
                 const bool ok = rp::psnGameToken(npsso, refresh, e);
                 if (quit->load()) return;
                 quit->post(this, [this, ok, refresh, e] {
-                    if (!ok) { qWarning("PlayStation: the game list's sign-in failed: %s", e.c_str()); return; }
+                    if (!ok) { qWarning("PlayStation: the game list's sign-in failed (from PSN's cookie page): %s", e.c_str()); return; }
                     QSettings().setValue("ps/psnGameToken", QString::fromStdString(refresh));
                     qInfo("PlayStation: game names and pictures from PlayStation Network are on");
                     emit psChanged();
@@ -283,7 +287,7 @@ void PlayerBridge::psOpenLogin() {
             // the same sign-in gives the game list: the window closes (the browser writes its cookies then), and the
             // sign-in's cookie is read from its profile
             psCloseLoginBrowser();
-            QTimer::singleShot(3000, this, [this] { psTokenFromProfile(true); });
+            QTimer::singleShot(1500, this, [this] { psTokenFromProfile(true); });
         });
     });
     if (!psLoginBrowser_) {
@@ -310,8 +314,9 @@ void PlayerBridge::psOpenLogin() {
         "--user-data-dir=" + QDir::homePath() + "/.local/share/VeyAmux/xcloud/psn-profile", "--no-first-run", "--no-default-browser-check", "--password-store=basic",
         "--enable-logging=stderr", "--log-level=0",
         "--disable-features=DisableLoadExtensionCommandLineSwitch,LocalNetworkAccessChecks,LocalNetworkAccessChecksWebSockets",
-        "--load-extension=" + dir, "--window-size=900,900", "--app=" + url});
-    qInfo("PlayStation: the sign-in opens in VeyAmux's browser");
+        "--load-extension=" + dir, "--window-size=900,900", "--app=" + url} + (headless ? QStringList{"--headless=new"} : QStringList{}));
+    qInfo(headless ? "PlayStation: VeyAmux's browser asks PSN for the kept sign-in (no window)" : "PlayStation: the sign-in opens in VeyAmux's browser");
+    return true;
 }
 
 void PlayerBridge::psSetLogin(const QString& input) {
@@ -542,11 +547,37 @@ void PlayerBridge::psCloseLoginBrowser() {
 // web view's sign-in the same way): after a sign-in there, and at start when the token is missing.
 void PlayerBridge::psTokenFromProfile(bool afterSignIn) {
     if (psCovers() && !afterSignIn) return;
+    if (psSsoPending_) return;
+    // PSN's own cookie page in VeyAmux's browser, without a window (what PSN says now); the browser's cookie store if
+    // that gives nothing in 20 s
+    psSsoPending_ = true;
+    if (!psPsnBrowser("https://ca.account.sony.com/api/v1/ssocookie", true)) { psSsoPending_ = false; psTokenFromCookieStore(afterSignIn); return; }
+    QTimer::singleShot(20000, this, [this, afterSignIn] {
+        if (!psSsoPending_) return;
+        psSsoPending_ = false;
+        psCloseLoginBrowser();
+        qInfo("PlayStation: PSN's cookie page gave nothing; trying the browser's cookie store");
+        psTokenFromCookieStore(afterSignIn);
+    });
+}
+
+void PlayerBridge::psTokenFromCookieStore(bool afterSignIn) {
     const std::string profile = (QDir::homePath() + "/.local/share/VeyAmux/xcloud/psn-profile").toStdString();
     std::thread([this, quit = psQuit_, profile, afterSignIn] {
-        std::string npsso, refresh, e;
-        bool ok = rp::psnNpssoFromProfile(profile, npsso, e);
-        if (ok) ok = rp::psnGameToken(npsso, refresh, e);
+        std::vector<rp::PsnCookie> cookies;
+        std::string refresh, e;
+        bool ok = rp::psnNpssoFromProfile(profile, cookies, e);
+        if (ok) {
+            // newest first; a sign-in Sony no longer knows is passed over (its host in the log, never its value)
+            ok = false;
+            std::string tried;
+            for (const auto& c : cookies) {
+                std::string ce;
+                if (rp::psnGameToken(c.value, refresh, ce)) { ok = true; break; }
+                tried += (tried.empty() ? "" : "; ") + c.host + ": " + ce;
+            }
+            if (!ok) e = std::to_string(cookies.size()) + " kept, " + tried;
+        }
         if (quit->load()) return;
         quit->post(this, [this, ok, refresh, e, afterSignIn] {
             if (!ok) {

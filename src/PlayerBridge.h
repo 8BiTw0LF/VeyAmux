@@ -1059,6 +1059,9 @@ private:
     void psGameCard(const QString& id, const QString& titleId);   // its name and picture from the PSN game list
     void psCloseLoginBrowser();
     void psTokenFromProfile(bool afterSignIn);
+    void psTokenFromCookieStore(bool afterSignIn);
+    bool psPsnBrowser(const QString& url, bool headless);   // the PSN extension's browser (sign-in, or the cookie page)
+    bool psSsoPending_ = false;
     bool psCovers() const;              // the PSN game list's token is kept (names and pictures)
     int xcBrowserLines_ = 0;            // the browser's error lines logged this start         // the sign-in window was opened by itself once since the button
     void xcSet(const QString& state, const QString& message = {});
