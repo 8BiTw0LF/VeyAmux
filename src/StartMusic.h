@@ -1,6 +1,6 @@
 // VeyAmux's start music: one track (Opus, in the resources), looped while nothing else plays.
 // Decoded with FFmpeg and played through PulseAudio on its own thread; fades in over the track's first 3 s and never
-// goes above half volume. Paused (with a short fade back in) while VeyAmux plays anything else.
+// goes above 15 % volume. Paused (with a short fade back in) while VeyAmux plays anything else.
 #pragma once
 
 #include <atomic>
