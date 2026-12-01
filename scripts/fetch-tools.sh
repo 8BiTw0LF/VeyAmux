@@ -14,7 +14,7 @@ if [ ! -x "$T/dxc/bin/dxc" ]; then
   else
     url=$(curl -sL "https://api.github.com/repos/microsoft/DirectXShaderCompiler/releases/tags/$DXC_TAG" \
           | python3 -c "import json,sys; print(next(a['browser_download_url'] for a in json.load(sys.stdin)['assets'] if a['name'].startswith('linux_dxc')))")
-    echo "DXC: $url"; curl -sL --fail -o "$T/dxc.tgz" "$url"
+    echo "DXC: $url"; curl -sSL --fail --retry 5 --retry-delay 3 --retry-all-errors -o "$T/dxc.tgz" "$url"
   fi
   if [ "$DXC_SHA" = PENDING ]; then echo "DXC $DXC_TAG SHA-256: $(sha256sum "$T/dxc.tgz" | cut -d' ' -f1)"; else check "$T/dxc.tgz" "$DXC_SHA"; fi
   tar xzf "$T/dxc.tgz" -C "$T/dxc"; chmod +x "$T/dxc/bin/dxc"
@@ -23,13 +23,13 @@ fi
 WGPU_VER=v29.0.0.0
 WGPU_SHA=cf614af80f23c6364a13f6569e7ae4ca7367ebf6062e3d3d6e80e205264636b4
 if [ ! -f "$T/wgpu/lib/libwgpu_native.a" ]; then
-  curl -sL --fail -o "$T/wgpu.zip" "https://github.com/gfx-rs/wgpu-native/releases/download/$WGPU_VER/wgpu-linux-x86_64-release.zip"
+  curl -sSL --fail --retry 5 --retry-delay 3 --retry-all-errors -o "$T/wgpu.zip" "https://github.com/gfx-rs/wgpu-native/releases/download/$WGPU_VER/wgpu-linux-x86_64-release.zip"
   check "$T/wgpu.zip" "$WGPU_SHA"
   rm -rf "$T/wgpu"; mkdir -p "$T/wgpu"; (cd "$T/wgpu" && python3 -m zipfile -e "$T/wgpu.zip" .)
 fi
 get() {   # url sha256 [name]
   local f="$T/appimage/${3:-$(basename "$1")}"
-  if [ ! -x "$f" ]; then curl -sL --fail -o "$f" "$1"; check "$f" "$2"; chmod +x "$f"; fi
+  if [ ! -x "$f" ]; then curl -sSL --fail --retry 5 --retry-delay 3 --retry-all-errors -o "$f" "$1"; check "$f" "$2"; chmod +x "$f"; fi
 }
 get https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage \
     c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d
