@@ -317,12 +317,22 @@ Window {
         // a PlayStation stream: the picture is the controller's touchpad (Remote Play -> Controller); a short tap with
         // little movement also presses it
         readonly property bool padTouch: player.psStreaming && player.psTouchpad && !win.panelOpen
+        // a Nintendo DS game: the touchscreen / mouse on its picture (fitted by its aspect) is the DS's touchscreen
+        readonly property bool dsTouch: player.retroTouch && !win.panelOpen
+        readonly property real pw: Math.min(width, height * player.pictureAspect)
+        readonly property real ph: pw / player.pictureAspect
+        function dsAt(m, down) {
+            const x = (m.x - (width - pw) / 2) / pw, y = (m.y - (height - ph) / 2) / ph
+            player.retroPointer(down && x >= 0 && x <= 1 && y >= 0 && y <= 1, Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y)))
+        }
         property double pressAt: 0
         onPressed: (m) => {
             lx = m.x; ly = m.y
             if (padTouch) { pressAt = Date.now(); player.psTouch(0, true, m.x / width, m.y / height) }
+            if (dsTouch) dsAt(m, true)
         }
         onReleased: (m) => {
+            if (dsTouch) dsAt(m, false)
             if (!padTouch) return
             player.psTouch(0, false, m.x / width, m.y / height)
             // (a tap also shows the controls a moment, so the menu button stays in reach on a touchscreen)
@@ -332,17 +342,18 @@ Window {
             if (player.syntheticMove()) return   // gamescope keep-alive, not the user
             wake()
             if (pressed && padTouch) player.psTouch(0, true, m.x / width, m.y / height)
+            if (pressed && dsTouch) dsAt(m, true)
             if (pressed && player.demoActive) { player.demoLook(m.x - lx, m.y - ly); lx = m.x; ly = m.y }
         }
         // a tap on a touchscreen (Steam Deck) only shows the controls with the menu button; a mouse click pauses
         // (System -> Click and touch: pause, only the controls, or nothing)
         onClicked: (m) => {
-            if (padTouch || player.clickAction === 2) return
+            if (padTouch || dsTouch || player.clickAction === 2) return
             if (player.clickAction === 0 && !player.demoActive && !player.retroActive && m.source === Qt.MouseEventNotSynthesized) player.togglePlay()
             wake()
         }
         onDoubleClicked: (m) => {
-            if (padTouch || player.clickAction === 2) return
+            if (padTouch || dsTouch || player.clickAction === 2) return
             if (player.clickAction === 0 && !player.demoActive && !player.retroActive && m.source === Qt.MouseEventNotSynthesized) player.togglePlay()
             win.visibility = fs ? Window.Windowed : Window.FullScreen
         }

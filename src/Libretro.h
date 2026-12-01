@@ -40,6 +40,8 @@ Game game();
 void setPad(uint32_t buttons, double lx, double ly, double rx, double ry);
 void setPad(int port, uint32_t buttons, double lx, double ly, double rx, double ry);   // players 1-4 (port 0-3)
 void setKeys(uint32_t buttons);
+// a touchscreen (Nintendo DS): libretro's pointer, x / y -1..1 across the whole picture (both screens), and down
+void setPointer(bool down, double x, double y);
 // PlayStation layout bits (remoteplay::Button, from Gamepad.h's padState) to libretro buttons
 uint32_t fromPlayStation(uint32_t ps, double l2, double r2);
 void setRumbleCallback(std::function<void(int low, int high)> cb);   // 0..255 each

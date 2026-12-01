@@ -39,6 +39,8 @@ struct Shared {
     std::atomic<uint32_t> pad[4];
     std::atomic<int16_t> axes[4][4];
     std::atomic<uint32_t> keys;
+    std::atomic<uint32_t> pointer;                   // the touchscreen: x | y << 16, and (bit 0 of pointerDown) down
+    std::atomic<uint32_t> pointerDown;
     std::atomic<int> runAhead, rewind, rewinding, paused;
     std::atomic<uint64_t> audioRead;                 // sound frames VeyAmux took
     // the child -> VeyAmux
@@ -227,6 +229,11 @@ void setPad(int port, uint32_t buttons, const int16_t axes[4]) {
     for (int k = 0; k < 4; ++k) cl.sh->axes[port][k] = axes[k];
 }
 void setKeys(uint32_t buttons) { if (ensureShared()) cl.sh->keys = buttons; }
+void setPointer(bool down, int16_t x, int16_t y) {
+    if (!ensureShared()) return;
+    cl.sh->pointer = uint32_t(uint16_t(x)) | uint32_t(uint16_t(y)) << 16;
+    cl.sh->pointerDown = down ? 1u : 0u;
+}
 void setRunAhead(int frames) { if (ensureShared()) cl.sh->runAhead = frames; }
 void setRewind(bool on) { if (ensureShared()) cl.sh->rewind = on; }
 void setRewinding(bool held) { if (ensureShared()) cl.sh->rewinding = held; }
@@ -483,7 +490,7 @@ int hostMain() {
             // the controllers and switches in, the state and messages out
             sync = std::thread([&] {
                 int16_t ax[4][4]{};
-                uint32_t pads[4]{}, keys = 0;
+                uint32_t pads[4]{}, keys = 0, ptr = 0, ptrDown = 0;
                 unsigned tick = 0;
                 int lastRunAhead = -1, lastRewind = -1, lastRewinding = -1, lastPaused = -1;
                 while (!stop.load()) {
@@ -494,6 +501,10 @@ int hostMain() {
                         if (changed) setPad(p, pads[p], ax[p][0] / 32767.0, ax[p][1] / 32767.0, ax[p][2] / 32767.0, ax[p][3] / 32767.0);
                     }
                     if (keys != sh->keys.load()) { keys = sh->keys.load(); setKeys(keys); }
+                    if (ptr != sh->pointer.load() || ptrDown != sh->pointerDown.load()) {
+                        ptr = sh->pointer.load(); ptrDown = sh->pointerDown.load();
+                        setPointer(ptrDown != 0, int16_t(ptr & 0xffff) / 32767.0, int16_t(ptr >> 16) / 32767.0);
+                    }
                     if (lastRunAhead != sh->runAhead.load()) setRunAhead(lastRunAhead = sh->runAhead.load());
                     if (lastRewind != sh->rewind.load()) setRewind((lastRewind = sh->rewind.load()) != 0);
                     if (lastRewinding != sh->rewinding.load()) setRewinding((lastRewinding = sh->rewinding.load()) != 0);

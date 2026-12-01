@@ -75,6 +75,11 @@ bool PlayerBridge::xcWriteExtension(int port, const QString& token, QString& dir
               "  const fake = {brands, mobile: false, platform: d.platform, getHighEntropyValues: (h) => d.getHighEntropyValues(h).then(v => Object.assign(v, {brands})),\n"
               "                toJSON: () => ({brands, mobile: false, platform: d.platform})};\n"
               "  Object.defineProperty(Navigator.prototype, 'userAgentData', {get: () => fake, configurable: true}); } catch (e) {} })();\n";
+        // the microphone (party and game chat): Better xCloud turns it on when a game starts; the browser grants it
+        // without asking (xcCommonArgs)
+        if (!signin)
+            js += QByteArray("(() => { try { const p = JSON.parse(localStorage.getItem('BetterXcloud') || '{}'); p['audio.mic.onPlaying'] = ") +
+                  (xcMic() ? "true" : "false") + "; localStorage.setItem('BetterXcloud', JSON.stringify(p)); } catch (e) {} })();\n";
     }
     cfg.write(js);
     return true;
@@ -100,7 +105,8 @@ QStringList PlayerBridge::xcCommonArgs() const {
             "LocalNetworkAccessChecksWebRTC,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights,PrivateNetworkAccessRespectPreflightResults", "--autoplay-policy=no-user-gesture-required",
             // WebRTC may use every network interface (ungoogled-chromium's own flag; xCloud's stream is WebRTC)
             "--webrtc-ip-handling-policy=default_public_and_private_interfaces",
-            "--password-store=basic"};
+            "--password-store=basic"} +
+           (xcMic() ? QStringList{"--use-fake-ui-for-media-stream"} : QStringList{});   // (the microphone without a prompt nobody sees)
 }
 
 void PlayerBridge::xcStopBrowser() {

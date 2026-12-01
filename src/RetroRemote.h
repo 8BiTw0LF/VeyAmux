@@ -30,6 +30,7 @@ bool on();   // games go to a child process
 void setGame(const Game& g);
 void setPad(int port, uint32_t buttons, const int16_t axes[4]);
 void setKeys(uint32_t buttons);
+void setPointer(bool down, int16_t x, int16_t y);
 void setRunAhead(int frames);
 void setRewind(bool on);
 void setRewinding(bool held);

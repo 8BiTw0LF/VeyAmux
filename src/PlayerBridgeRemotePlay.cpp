@@ -178,6 +178,10 @@ int PlayerBridge::psHaptics() const { return std::clamp(QSettings().value("ps/ha
 void PlayerBridge::setPsHaptics(int m) { QSettings().setValue("ps/haptics", std::clamp(m, 0, 2)); emit psChanged(); }
 int PlayerBridge::psVibration() const { return std::clamp(QSettings().value("ps/vibration", 100).toInt(), 25, 100); }
 void PlayerBridge::setPsVibration(int v) { QSettings().setValue("ps/vibration", std::clamp(v, 25, 100)); emit psChanged(); }
+bool PlayerBridge::psMotion() const { return QSettings().value("ps/motion", true).toBool(); }
+void PlayerBridge::setPsMotion(bool v) { QSettings().setValue("ps/motion", v); emit psChanged(); }
+bool PlayerBridge::psHandheldPads() const { return QSettings().value("ps/handheldPads", true).toBool(); }
+void PlayerBridge::setPsHandheldPads(bool v) { QSettings().setValue("ps/handheldPads", v); emit psChanged(); }
 bool PlayerBridge::psTouchpad() const { return QSettings().value("ps/touchpad", true).toBool(); }
 void PlayerBridge::setPsTouchpad(bool v) { QSettings().setValue("ps/touchpad", v); emit psChanged(); }
 int PlayerBridge::psOnEnd() const { return std::clamp(QSettings().value("ps/onEnd", 0).toInt(), 0, 2); }
@@ -421,6 +425,8 @@ bool PlayerBridge::psStart(const QString& id, QString& error, void* internet) {
     cfg.bitrate = psBitrate();
     cfg.haptics = psHaptics();
     cfg.vibration = psVibration() / 100.0;
+    cfg.motion = psMotion();
+    cfg.handheldPads = psHandheldPads();
     cfg.internet = internet;
     cfg.accountIdBase64 = QSettings().value("ps/accountId").toString().toStdString();
     psOverInternet_ = internet != nullptr;

@@ -90,6 +90,8 @@ Game current;
 
 std::atomic<uint32_t> padButtons[4]{}, keyButtons{0};    // players 1-4; the keyboard is player 1
 std::atomic<int16_t> axes[4][4]{};                         // per player: left x, left y, right x, right y
+std::atomic<uint32_t> pointer{0};                         // the touchscreen: x | y << 16 (int16 each), and down
+std::atomic<bool> pointerDown{false};
 // what the core reads: the above taken once per frame on the core thread (latchInput), so a press that comes while a
 // frame runs, or between the real frame and the frames ahead of it, is seen from the next frame on and never half
 uint32_t latchedButtons[4]{};
@@ -447,6 +449,14 @@ int16_t RETRO_CALLCONV inputState(unsigned port, unsigned device, unsigned index
         if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return int16_t(b & 0xffff);
         return id < 16 ? int16_t((b >> id) & 1) : 0;
     }
+    if (device == RETRO_DEVICE_POINTER && port == 0 && index == 0) {
+        const uint32_t p = pointer.load();
+        if (id == RETRO_DEVICE_ID_POINTER_X) return int16_t(p & 0xffff);
+        if (id == RETRO_DEVICE_ID_POINTER_Y) return int16_t(p >> 16);
+        if (id == RETRO_DEVICE_ID_POINTER_PRESSED) return pointerDown.load() ? 1 : 0;
+        if (id == RETRO_DEVICE_ID_POINTER_COUNT) return pointerDown.load() ? 1 : 0;
+        return 0;
+    }
     if (device == RETRO_DEVICE_ANALOG) {
         if (index == RETRO_DEVICE_INDEX_ANALOG_BUTTON)
             return id < 16 && ((b >> id) & 1) ? 0x7fff : 0;
@@ -802,6 +812,12 @@ std::string autoStatePath(const std::string& stateDir, const std::string& rom) {
     return (fs::path(stateDir) / (baseName(rom) + ".auto.state")).string();
 }
 void setKeys(uint32_t buttons) { if (remote::on()) remote::setKeys(buttons); else keyButtons = buttons; }
+void setPointer(bool down, double x, double y) {
+    const int16_t px = int16_t(std::lround(std::clamp(x, -1.0, 1.0) * 0x7fff)), py = int16_t(std::lround(std::clamp(y, -1.0, 1.0) * 0x7fff));
+    if (remote::on()) { remote::setPointer(down, px, py); return; }
+    pointer = uint32_t(uint16_t(px)) | uint32_t(uint16_t(py)) << 16;
+    pointerDown = down;
+}
 
 uint32_t fromPlayStation(uint32_t ps, double l2, double r2) {
     // remoteplay::Button: Cross 0, Circle 1, Square 2, Triangle 3, Left 4, Right 5, Up 6, Down 7, L1 8, R1 9, L3 10,

@@ -79,6 +79,8 @@ struct StreamConfig {
     int bitrate = 0;         // kbit/s; 0: chiaki's own for the size (PS5 1080p: 30000)
     int haptics = 2;         // DualSense on a PS5: 0 off, 1 as rumble, 2 haptics
     double vibration = 1.0;  // strength of the haptics and the rumble, 0..1
+    bool motion = true;      // the controller's (or a Steam Deck's) gyro and accelerometer to the console
+    bool handheldPads = true;   // a Steam Deck's trackpads / a handheld's touchpad as the PlayStation touchpad
     void* internet = nullptr;        // prepareInternet()'s connection: the stream goes over the internet
     std::string accountIdBase64;     // needed over the internet
 };

@@ -124,6 +124,14 @@ Item {
                     }
                     Hint { visible: parent.st === "ready"; text: tr("xcSignInHint") }
                     Hint { visible: parent.st === "signIn"; text: tr("xcSigningIn"); color: Theme.accent }
+                    Item {
+                        visible: parent.st === "ready"
+                        width: parent.width; height: 36
+                        Text { font.family: Theme.font; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 70; wrapMode: Text.Wrap
+                            text: tr("xcMic"); color: Theme.text; font.pixelSize: 14 }
+                        ToggleSwitch { anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                            checked: player.xcMic; onToggled: (v) => player.xcMic = v }
+                    }
                     Hint { text: tr("xcNote") }
                 }
 
@@ -173,6 +181,15 @@ Item {
                             Btn { text: tr("mlRefresh"); onClicked: player.gfnRefresh() }
                             Btn { text: tr("gfnSignOut"); danger: true; onClicked: player.gfnSignOut() }
                         }
+                    }
+                    // HDR: asked for from GeForce NOW (H.265, 10-bit) when the game has it
+                    Item {
+                        visible: parent.st === "ready"
+                        width: parent.width; height: 36
+                        Text { font.family: Theme.font; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 70; wrapMode: Text.Wrap
+                            text: tr("gfnHdr"); color: Theme.text; font.pixelSize: 14 }
+                        ToggleSwitch { anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                            checked: player.gfnHdr; onToggled: (v) => player.gfnHdr = v }
                     }
                     Flow {
                         visible: parent.st === "ready"
@@ -237,6 +254,8 @@ Item {
                                     Row {
                                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                                         spacing: 8
+                                        Btn { visible: !pc.modelData.online && !!pc.modelData.canWake; text: tr("mlWake"); primary: true; enabled: !dlg.busy
+                                            onClicked: player.mlWake(pc.modelData.id) }
                                         Btn { visible: pc.modelData.currentGame > 0 && pc.modelData.paired; text: tr("mlQuit"); enabled: !dlg.busy
                                             onClicked: player.mlQuitApp(pc.modelData.id) }
                                         Btn { visible: !pc.modelData.paired; text: tr("mlPair"); primary: true; enabled: !dlg.busy && pc.modelData.online
@@ -459,6 +478,20 @@ Item {
                         text: tr("psTouchpad"); color: Theme.text; font.pixelSize: 14 }
                     ToggleSwitch { anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                         checked: player.psTouchpad; onToggled: (v) => player.psTouchpad = v }
+                }
+                Item {
+                    width: col.width; height: 36
+                    Text { font.family: Theme.font; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 70; wrapMode: Text.Wrap
+                        text: tr("psHandheldPads"); color: Theme.text; font.pixelSize: 14 }
+                    ToggleSwitch { anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        checked: player.psHandheldPads; onToggled: (v) => player.psHandheldPads = v }
+                }
+                Item {
+                    width: col.width; height: 36
+                    Text { font.family: Theme.font; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 70; wrapMode: Text.Wrap
+                        text: tr("psMotion"); color: Theme.text; font.pixelSize: 14 }
+                    ToggleSwitch { anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        checked: player.psMotion; onToggled: (v) => player.psMotion = v }
                 }
                 Hint { text: tr("psControllerHint") }
 

@@ -55,6 +55,10 @@ void PlayerBridge::openGame(const QString& core, const QString& rom, const QStri
         qInfo("Games: %s (%s)", qPrintable(QFileInfo(rom).fileName()), qPrintable(QFileInfo(core).fileName()));
 }
 
+void PlayerBridge::retroPointer(bool down, double x, double y) {
+    if (retroTouch()) veyamux::retro::setPointer(down, x * 2.0 - 1.0, y * 2.0 - 1.0);
+}
+
 void PlayerBridge::retroSaveState() { if (retroActive()) veyamux::retro::saveState(0); }
 void PlayerBridge::retroLoadState() { if (retroActive()) veyamux::retro::loadState(0); }
 void PlayerBridge::retroReset() { if (retroActive()) veyamux::retro::reset(); }
@@ -79,7 +83,9 @@ void PlayerBridge::psPad(quint32 buttons, double lx, double ly, double rx, doubl
         padLoggedFor_ = curDevice_;
         qInfo("Controller: input goes to %s", qPrintable(QString::fromStdString(engine_.info().videoCodec)));
     }
-    rp::setController(buttons, lx, ly, rx, ry, l2, r2);
+    // (Select is VeyAmux's menu with Start, and VeyAmux records and streams itself: not the console's Share / Create,
+    // which would open the PlayStation's own share screen)
+    rp::setController(buttons & ~(1u << 13), lx, ly, rx, ry, l2, r2);
     veyamux::moonlight::setController(buttons, lx, ly, rx, ry, l2, r2);   // (each does nothing while its stream is not running)
     veyamux::gfn::setController(buttons, lx, ly, rx, ry, l2, r2);
     veyamux::xcloud::setController(buttons, lx, ly, rx, ry, l2, r2);

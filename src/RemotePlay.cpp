@@ -1,5 +1,6 @@
 // VeyAmux for Linux: PlayStation Remote Play through chiaki-ng's library (see RemotePlay.h).
 #include "RemotePlay.h"
+#include "HidInput.h"
 #include "DualSense.h"
 #include "CaptureSource.h"
 
@@ -13,6 +14,7 @@ extern "C" {
 #include <chiaki/opusdecoder.h>
 #include <chiaki/audio.h>
 #include <chiaki/opusencoder.h>
+#include <chiaki/orientation.h>
 #include <chiaki/remote/holepunch.h>
 #include <pulse/simple.h>
 #include <pulse/error.h>
@@ -495,6 +497,8 @@ struct Stream::Impl {
     std::mutex ctrlM;
     ChiakiControllerState ctrl{};
     int8_t touchId[2] = {-1, -1};        // chiaki's touch of each finger (-1: up)
+    bool padButton = false;              // a handheld's touchpad pressed down
+    ChiakiOrientationTracker orient{};   // motion: gyro + accelerometer -> the controller's orientation
     std::chrono::steady_clock::time_point touchClickUntil{};   // a tap holds the touchpad button until then
 
     // the PS5's microphone: this PC's default input, Opus to the console
@@ -522,6 +526,7 @@ struct Stream::Impl {
     ~Impl() { stop(); }
 
     void stop() {
+        hidinput::stop();
         if (pinThread.joinable()) pinThread.join();
         micStop();
         if (started) { chiaki_session_stop(&session); chiaki_session_join(&session); started = false; }
@@ -821,15 +826,42 @@ bool Stream::open(const std::string& path, std::string& error) {
         chiaki_session_set_haptics_sink(&p->session, &hs);
     }
     chiaki_controller_state_set_idle(&p->ctrl);
+    chiaki_orientation_tracker_init(&p->orient);
     if (chiaki_session_start(&p->session) != CHIAKI_ERR_SUCCESS) { error = "Could not connect to the console"; return false; }
     p->started = true;
     p_ = std::move(p);
-    std::lock_guard l(g_activeM);
-    g_active = p_.get();
+    {
+        std::lock_guard l(g_activeM);
+        g_active = p_.get();
+    }
+    // motion and a handheld's touchpads, read from the devices themselves (HidInput.h)
+    hidinput::Callbacks cb;
+    cb.motion = [](float gx, float gy, float gz, float ax, float ay, float az, uint32_t ts) {
+        std::lock_guard l(g_activeM);
+        Stream::Impl* s = g_active;
+        if (!s || !s->started) return;
+        std::lock_guard c(s->ctrlM);
+        chiaki_orientation_tracker_update(&s->orient, gx, gy, gz, ax, ay, az, nullptr, true, ts);
+        chiaki_orientation_tracker_apply_to_controller_state(&s->orient, &s->ctrl);
+        chiaki_session_set_controller_state(&s->session, &s->ctrl);
+    };
+    cb.touch = [](int finger, bool down, double x, double y) { touch(finger, down, x, y); };
+    cb.padButton = [](bool down) {
+        std::lock_guard l(g_activeM);
+        Stream::Impl* s = g_active;
+        if (!s || !s->started) return;
+        std::lock_guard c(s->ctrlM);
+        s->padButton = down;
+        if (down) s->ctrl.buttons |= CHIAKI_CONTROLLER_BUTTON_TOUCHPAD;
+        else s->ctrl.buttons &= ~uint32_t(CHIAKI_CONTROLLER_BUTTON_TOUCHPAD);
+        chiaki_session_set_controller_state(&s->session, &s->ctrl);
+    };
+    hidinput::start(p_->cfg.motion, p_->cfg.handheldPads, std::move(cb));
     return true;
 }
 
 void Stream::close() {
+    hidinput::stop();   // (its callbacks take g_activeM: stopped first)
     { std::lock_guard l(g_activeM); if (g_active == p_.get()) g_active = nullptr; }
     p_.reset();
 }
@@ -1028,7 +1060,7 @@ void setController(uint32_t buttons, double lx, double ly, double rx, double ry,
     std::lock_guard c(s->ctrlM);
     ChiakiControllerState st = s->ctrl;
     st.buttons = buttons;
-    if (std::chrono::steady_clock::now() < s->touchClickUntil) st.buttons |= CHIAKI_CONTROLLER_BUTTON_TOUCHPAD;
+    if (std::chrono::steady_clock::now() < s->touchClickUntil || s->padButton) st.buttons |= CHIAKI_CONTROLLER_BUTTON_TOUCHPAD;
     st.left_x = axis(lx); st.left_y = axis(ly);
     st.right_x = axis(rx); st.right_y = axis(ry);
     st.l2_state = uint8_t(std::lround(std::clamp(l2, 0.0, 1.0) * 255.0));

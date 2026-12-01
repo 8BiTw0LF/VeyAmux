@@ -373,7 +373,19 @@ void PlayerBridge::gfnPlay(int index) {
                       {"maxEntitledFps", 60},
                       {"screenDpi", scr ? scr->physicalDotsPerInch() : 96.0},
                       {"devicePixelRatio", scr ? scr->devicePixelRatio() : 1.0}};
+        if (gfnHdr()) {
+            // (the core asks for HDR only with HDR declared, H.265 and 10-bit; the game decides in the end)
+            QJsonObject caps = p.value("runtimeCapabilities").toObject();
+            caps.insert("nativeHdrSupported", true);
+            p.insert("runtimeCapabilities", caps);
+        }
         gfnPendingCreate_ = p;
+        const bool hdr = gfnHdr();
+        gfnRequest("settings.set", {{"key", "enableHdr"}, {"value", hdr}}, [](bool, const QJsonObject&, const QString&) {});
+        if (hdr) {
+            gfnRequest("settings.set", {{"key", "codec"}, {"value", "h265"}}, [](bool, const QJsonObject&, const QString&) {});
+            gfnRequest("settings.set", {{"key", "colorQuality"}, {"value", "10bit_420"}}, [](bool, const QJsonObject&, const QString&) {});
+        }
         gfnFindRunning({});   // a session already running on the account comes first (NVIDIA allows one)
     });
 }
@@ -579,7 +591,9 @@ void PlayerBridge::gfnPrepare() {
     if (gfnPollTimer_) gfnPollTimer_->stop();
     qInfo("geforcenow: the cloud PC is ready; preparing the stream");
     gfnSet("launching", L("Connecting to the cloud PC...", "Forbinder til cloud-pc'en..."));
-    gfnRequest("streamer.prepare", {{"session", gfnSession_}, {"runtimeCapabilities", QJsonDocument::fromJson(gfnCaps_.toUtf8()).object()}},
+    QJsonObject prepCaps = QJsonDocument::fromJson(gfnCaps_.toUtf8()).object();
+    if (gfnHdr()) prepCaps.insert("nativeHdrSupported", true);
+    gfnRequest("streamer.prepare", {{"session", gfnSession_}, {"runtimeCapabilities", prepCaps}},
                [this](bool ok, const QJsonObject& r, const QString& msg) {
         if (gfnSession_.isEmpty()) return;
         if (!ok || !r.value("context").isObject()) { gfnPrepared_.clear(); gfnEndSession(); gfnSet("ready", msg.isEmpty() ? L("The stream could not be prepared", "Streamen kunne ikke gøres klar") : msg); return; }

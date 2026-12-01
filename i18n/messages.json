@@ -211,7 +211,11 @@
   "Remote Play over the internet could not start": "Remote Play over internettet kunne ikke starte",
   "The console could not be reached over the internet: ": "Konsollen kunne ikke nås over internettet: ",
   "The microphone works with a PS5": "Mikrofonen virker med en PS5",
-  "The console did not take the microphone": "Konsollen tog ikke imod mikrofonen"
+  "The console did not take the microphone": "Konsollen tog ikke imod mikrofonen",
+  "The PC's network address is not known: connect to it once while it is on": "Pc'ens netværksadresse kendes ikke: forbind til den én gang, mens den er tændt",
+  "Wake-on-LAN: no network": "Wake-on-LAN: intet netværk",
+  "Wake-on-LAN: the packet could not be sent": "Wake-on-LAN: pakken kunne ikke sendes",
+  "The PC did not wake up: is Wake-on-LAN on in its BIOS and network card?": "Pc'en vågnede ikke: er Wake-on-LAN slået til i dens BIOS og netværkskort?"
  },
  "de": {
   " (CPU)": " (CPU)",
@@ -519,7 +523,11 @@
   "Remote Play over the internet could not start": "Remote Play über das Internet konnte nicht starten",
   "The console could not be reached over the internet: ": "Die Konsole war über das Internet nicht erreichbar: ",
   "The microphone works with a PS5": "Das Mikrofon funktioniert mit einer PS5",
-  "The console did not take the microphone": "Die Konsole hat das Mikrofon nicht angenommen"
+  "The console did not take the microphone": "Die Konsole hat das Mikrofon nicht angenommen",
+  "The PC's network address is not known: connect to it once while it is on": "Die Netzwerkadresse des PCs ist unbekannt: verbinde dich einmal, während er an ist",
+  "Wake-on-LAN: no network": "Wake-on-LAN: kein Netzwerk",
+  "Wake-on-LAN: the packet could not be sent": "Wake-on-LAN: das Paket konnte nicht gesendet werden",
+  "The PC did not wake up: is Wake-on-LAN on in its BIOS and network card?": "Der PC ist nicht aufgewacht: ist Wake-on-LAN im BIOS und in der Netzwerkkarte an?"
  },
  "es": {
   " (CPU)": " (CPU)",
@@ -827,7 +835,11 @@
   "Remote Play over the internet could not start": "Remote Play por internet no pudo iniciarse",
   "The console could not be reached over the internet: ": "No se pudo llegar a la consola por internet: ",
   "The microphone works with a PS5": "El micrófono funciona con una PS5",
-  "The console did not take the microphone": "La consola no aceptó el micrófono"
+  "The console did not take the microphone": "La consola no aceptó el micrófono",
+  "The PC's network address is not known: connect to it once while it is on": "No se conoce la dirección de red del PC: conéctate una vez mientras esté encendido",
+  "Wake-on-LAN: no network": "Wake-on-LAN: sin red",
+  "Wake-on-LAN: the packet could not be sent": "Wake-on-LAN: no se pudo enviar el paquete",
+  "The PC did not wake up: is Wake-on-LAN on in its BIOS and network card?": "El PC no se despertó: ¿está Wake-on-LAN activado en su BIOS y tarjeta de red?"
  },
  "fr": {
   " (CPU)": " (CPU)",
@@ -1135,7 +1147,11 @@
   "Remote Play over the internet could not start": "Remote Play par Internet n'a pas pu démarrer",
   "The console could not be reached over the internet: ": "La console n'a pas pu être jointe par Internet : ",
   "The microphone works with a PS5": "Le micro fonctionne avec une PS5",
-  "The console did not take the microphone": "La console n'a pas accepté le micro"
+  "The console did not take the microphone": "La console n'a pas accepté le micro",
+  "The PC's network address is not known: connect to it once while it is on": "L'adresse réseau du PC est inconnue : connectez-vous une fois pendant qu'il est allumé",
+  "Wake-on-LAN: no network": "Wake-on-LAN : pas de réseau",
+  "Wake-on-LAN: the packet could not be sent": "Wake-on-LAN : le paquet n'a pas pu être envoyé",
+  "The PC did not wake up: is Wake-on-LAN on in its BIOS and network card?": "Le PC ne s'est pas réveillé : Wake-on-LAN est-il activé dans son BIOS et sa carte réseau ?"
  },
  "nb": {
   " (CPU)": " (CPU)",
@@ -1443,7 +1459,11 @@
   "Remote Play over the internet could not start": "Remote Play over internett kunne ikke starte",
   "The console could not be reached over the internet: ": "Konsollen kunne ikke nås over internett: ",
   "The microphone works with a PS5": "Mikrofonen virker med en PS5",
-  "The console did not take the microphone": "Konsollen tok ikke imot mikrofonen"
+  "The console did not take the microphone": "Konsollen tok ikke imot mikrofonen",
+  "The PC's network address is not known: connect to it once while it is on": "PC-ens nettverksadresse er ukjent: koble til den én gang mens den er på",
+  "Wake-on-LAN: no network": "Wake-on-LAN: ikke noe nettverk",
+  "Wake-on-LAN: the packet could not be sent": "Wake-on-LAN: pakken kunne ikke sendes",
+  "The PC did not wake up: is Wake-on-LAN on in its BIOS and network card?": "PC-en våknet ikke: er Wake-on-LAN slått på i BIOS og nettverkskortet?"
  },
  "ru": {
   " (CPU)": " (CPU)",
@@ -1751,7 +1771,11 @@
   "Remote Play over the internet could not start": "Remote Play через интернет не удалось запустить",
   "The console could not be reached over the internet: ": "Не удалось связаться с консолью через интернет: ",
   "The microphone works with a PS5": "Микрофон работает с PS5",
-  "The console did not take the microphone": "Консоль не приняла микрофон"
+  "The console did not take the microphone": "Консоль не приняла микрофон",
+  "The PC's network address is not known: connect to it once while it is on": "Сетевой адрес ПК неизвестен: подключитесь к нему один раз, пока он включён",
+  "Wake-on-LAN: no network": "Wake-on-LAN: нет сети",
+  "Wake-on-LAN: the packet could not be sent": "Wake-on-LAN: не удалось отправить пакет",
+  "The PC did not wake up: is Wake-on-LAN on in its BIOS and network card?": "ПК не проснулся: включён ли Wake-on-LAN в BIOS и сетевой карте?"
  },
  "sv": {
   " (CPU)": " (CPU)",
@@ -2059,6 +2083,10 @@
   "Remote Play over the internet could not start": "Remote Play över internet kunde inte starta",
   "The console could not be reached over the internet: ": "Konsolen kunde inte nås över internet: ",
   "The microphone works with a PS5": "Mikrofonen fungerar med en PS5",
-  "The console did not take the microphone": "Konsolen tog inte emot mikrofonen"
+  "The console did not take the microphone": "Konsolen tog inte emot mikrofonen",
+  "The PC's network address is not known: connect to it once while it is on": "Datorns nätverksadress är okänd: anslut till den en gång medan den är på",
+  "Wake-on-LAN: no network": "Wake-on-LAN: inget nätverk",
+  "Wake-on-LAN: the packet could not be sent": "Wake-on-LAN: paketet kunde inte skickas",
+  "The PC did not wake up: is Wake-on-LAN on in its BIOS and network card?": "Datorn vaknade inte: är Wake-on-LAN på i dess BIOS och nätverkskort?"
  }
 }

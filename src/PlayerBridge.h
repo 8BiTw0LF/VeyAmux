@@ -64,6 +64,8 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(bool demoAvailable READ demoAvailable CONSTANT)
     Q_PROPERTY(bool demoActive READ demoActive NOTIFY mediaChanged)
     Q_PROPERTY(bool retroActive READ retroActive NOTIFY mediaChanged)   // a game from the Games page runs
+    Q_PROPERTY(bool retroTouch READ retroTouch NOTIFY mediaChanged)     // its console has a touchscreen (Nintendo DS)
+    Q_PROPERTY(double pictureAspect READ pictureAspect NOTIFY mediaChanged)   // the source's picture, width / height
     Q_PROPERTY(int retroDiscs READ retroDiscs NOTIFY retroDiscChanged)  // discs of the game (0/1: one)
     // run-ahead (0-2 frames) and rewind for the running game's system
     Q_PROPERTY(int retroRunAhead READ retroRunAhead WRITE setRetroRunAhead NOTIFY retroOptionsChanged)
@@ -253,6 +255,10 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(int psHaptics READ psHaptics WRITE setPsHaptics NOTIFY psChanged)   // DualSense: 0 off, 1 rumble, 2 haptics
     Q_PROPERTY(int psVibration READ psVibration WRITE setPsVibration NOTIFY psChanged)   // 25..100 %
     Q_PROPERTY(bool psTouchpad READ psTouchpad WRITE setPsTouchpad NOTIFY psChanged)   // the picture as touchpad
+    Q_PROPERTY(bool xcMic READ xcMic WRITE setXcMic NOTIFY psChanged)   // Xbox Cloud: the microphone in games
+    Q_PROPERTY(bool gfnHdr READ gfnHdr WRITE setGfnHdr NOTIFY psChanged)   // GeForce NOW in HDR (when the game has it)
+    Q_PROPERTY(bool psMotion READ psMotion WRITE setPsMotion NOTIFY psChanged)   // gyro / accelerometer to the console
+    Q_PROPERTY(bool psHandheldPads READ psHandheldPads WRITE setPsHandheldPads NOTIFY psChanged)   // Deck / Legion Go pads
     Q_PROPERTY(int psOnEnd READ psOnEnd WRITE setPsOnEnd NOTIFY psChanged)   // closing: 0 ask, 1 rest mode, 2 leave on
     Q_PROPERTY(bool psInternet READ psInternet WRITE setPsInternet NOTIFY psChanged)   // over the internet when away
     Q_PROPERTY(bool psInternetReady READ psInternetReady NOTIFY psChanged)   // the sign-in can do it
@@ -292,6 +298,13 @@ public:
     bool demoAvailable() const;
     bool demoActive() const { return demoActive_ && engine_.isOpen(); }
     bool retroActive() const { return retroActive_ && engine_.isOpen(); }
+    bool retroTouch() const { return retroActive() && retroSystem_ == QLatin1String("nds"); }
+    double pictureAspect() const {
+        const auto& i = engine_.info();
+        return i.width > 0 && i.height > 0 ? double(i.width) / i.height : 16.0 / 9.0;
+    }
+    // the touchscreen of the game (x / y 0..1 of its picture)
+    Q_INVOKABLE void retroPointer(bool down, double x, double y);
     int retroDiscs() const { return retroDiscs_; }
     int retroRunAhead() const;
     void setRetroRunAhead(int frames);
@@ -746,6 +759,14 @@ public slots:
     int psVibration() const;
     void setPsVibration(int v);
     bool psTouchpad() const;
+    bool psMotion() const;
+    bool xcMic() const { return QSettings().value("xcloud/mic", false).toBool(); }
+    void setXcMic(bool v) { QSettings().setValue("xcloud/mic", v); emit psChanged(); }
+    bool gfnHdr() const { return QSettings().value("gfn/hdr", false).toBool(); }
+    void setGfnHdr(bool v) { QSettings().setValue("gfn/hdr", v); emit psChanged(); }
+    void setPsMotion(bool v);
+    bool psHandheldPads() const;
+    void setPsHandheldPads(bool v);
     void setPsTouchpad(bool v);
     int psOnEnd() const;
     void setPsOnEnd(int v);
@@ -785,6 +806,7 @@ public slots:
     Q_INVOKABLE void mlPair(const QString& id);                    // shows mlPin until it is typed into Sunshine
     Q_INVOKABLE void mlPlay(const QString& id, int appId, const QString& appName);
     Q_INVOKABLE void mlQuitApp(const QString& id);
+    Q_INVOKABLE void mlWake(const QString& id);   // Wake-on-LAN
     void mlResume(const QString& id);                              // the last app again (a restart from the menu)
     // GeForce NOW
     QString gfnState() const { return gfnState_; }
