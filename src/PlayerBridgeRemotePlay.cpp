@@ -293,7 +293,8 @@ void PlayerBridge::psOpenLogin() {
             disconnect(psLoginWait_);
             psLoginWait_ = {};
             if (xcState_ == "ready" && !browseraddon::chromePath().isEmpty()) { psSay({}, false); psOpenLogin(); return; }
-            psSay(L("VeyAmux's browser could not be fetched; the sign-in opens in your own browser", "VeyAmux' browser kunne ikke hentes; login'et åbner i din egen browser"), true);
+            psSay(L("VeyAmux's browser could not be fetched (%1); the sign-in opens in your own browser",
+                    "VeyAmux' browser kunne ikke hentes (%1); login'et åbner i din egen browser").arg(xcMessage_), true);
             QDesktopServices::openUrl(QUrl(url));
         });
         psSay(L("Fetching VeyAmux's browser for the PlayStation sign-in (about 150 MB)...", "Henter VeyAmux' browser til PlayStation-login (ca. 150 MB)..."), false);
