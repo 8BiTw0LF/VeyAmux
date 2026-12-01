@@ -275,7 +275,7 @@ namespace {
 // the PlayStation App's public client (as psn-api and Asobi use it): its token reads the account's own game list
 const char* kAppClient = "09515159-7237-4370-9b40-3806e67c0891";
 const char* kAppSecret = "ucPjka5tntB2KqsP";
-const char* kAppRedirect = "com.scee.psxandroid.scecompcall://redirect";
+const char* kAppRedirect = "com.scee.psxandroid.scecompcall%3A%2F%2Fredirect";   // (URL-encoded, as psn-api sends it)
 const char* kAuthBase = "https://ca.account.sony.com/api/authz/v3/oauth/";
 
 struct Call {
@@ -350,7 +350,16 @@ bool psnGameToken(const std::string& npsso, std::string& refreshToken, std::stri
     a.cookie = npsso;
     if (!call(a, error)) return false;
     const std::string code = urlPart(a.location, "code");
-    if (code.empty()) { error = "PlayStation Network did not accept the sign-in for the game list"; return false; }
+    if (code.empty()) {
+        // why, without anything secret: the HTTP status, and Sony's error words from the redirect
+        std::string why = "HTTP " + std::to_string(a.code);
+        if (const std::string e = urlPart(a.location, "error"); !e.empty()) why += ", " + e;
+        if (const std::string d = urlPart(a.location, "error_description"); !d.empty()) why += ": " + d.substr(0, 120);
+        if (a.location.empty()) why += ", no redirect";
+        error = "PlayStation Network did not accept the sign-in for the game list (" + why + ", cookie " + std::to_string(npsso.size()) +
+                " characters)";
+        return false;
+    }
     std::string access;
     return tokens("code=" + code + "&redirect_uri=" + kAppRedirect + "&grant_type=authorization_code&token_format=jwt", access, refreshToken, error);
 }
