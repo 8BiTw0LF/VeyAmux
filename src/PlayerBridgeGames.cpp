@@ -78,6 +78,7 @@ void PlayerBridge::retroKey(const QString& key, bool down) {
 // the controller: to the console (Remote Play) or to the game (libretro)
 void PlayerBridge::psPad(quint32 buttons, double lx, double ly, double rx, double ry, double l2, double r2) {
     if (retroActive_) return;   // a game takes each controller as its own player (psPlayer)
+    if (webActive()) { webPad(buttons); return; }   // a streaming service: the controller as keys
     // (the log: the first button of each stream, to tell a controller that never reaches it from one the page ignores)
     if (buttons && psActive() && padLoggedFor_ != curDevice_) {
         padLoggedFor_ = curDevice_;

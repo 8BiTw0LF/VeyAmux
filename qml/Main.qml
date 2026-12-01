@@ -325,13 +325,21 @@ Window {
             const x = (m.x - (width - pw) / 2) / pw, y = (m.y - (height - ph) / 2) / ph
             player.retroPointer(down && x >= 0 && x <= 1 && y >= 0 && y <= 1, Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y)))
         }
+        // a streaming service: the mouse / touch on its page (fitted like the picture)
+        readonly property bool webInput: player.webActive && !win.panelOpen
+        function webAt(m, type) {
+            player.webMouse(type, Math.max(0, Math.min(1, (m.x - (width - pw) / 2) / pw)), Math.max(0, Math.min(1, (m.y - (height - ph) / 2) / ph)))
+        }
+        onWheel: (w) => { if (webInput) { player.webWheel(-w.angleDelta.y); w.accepted = true } else w.accepted = false }
         property double pressAt: 0
         onPressed: (m) => {
+            if (webInput) webAt(m, "down")
             lx = m.x; ly = m.y
             if (padTouch) { pressAt = Date.now(); player.psTouch(0, true, m.x / width, m.y / height) }
             if (dsTouch) dsAt(m, true)
         }
         onReleased: (m) => {
+            if (webInput) webAt(m, "up")
             if (dsTouch) dsAt(m, false)
             if (!padTouch) return
             player.psTouch(0, false, m.x / width, m.y / height)
@@ -343,17 +351,18 @@ Window {
             wake()
             if (pressed && padTouch) player.psTouch(0, true, m.x / width, m.y / height)
             if (pressed && dsTouch) dsAt(m, true)
+            if (webInput) webAt(m, "move")
             if (pressed && player.demoActive) { player.demoLook(m.x - lx, m.y - ly); lx = m.x; ly = m.y }
         }
         // a tap on a touchscreen (Steam Deck) only shows the controls with the menu button; a mouse click pauses
         // (System -> Click and touch: pause, only the controls, or nothing)
         onClicked: (m) => {
-            if (padTouch || dsTouch || player.clickAction === 2) return
+            if (padTouch || dsTouch || webInput || player.clickAction === 2) return
             if (player.clickAction === 0 && !player.demoActive && !player.retroActive && m.source === Qt.MouseEventNotSynthesized) player.togglePlay()
             wake()
         }
         onDoubleClicked: (m) => {
-            if (padTouch || dsTouch || player.clickAction === 2) return
+            if (padTouch || dsTouch || webInput || player.clickAction === 2) return
             if (player.clickAction === 0 && !player.demoActive && !player.retroActive && m.source === Qt.MouseEventNotSynthesized) player.togglePlay()
             win.visibility = fs ? Window.Windowed : Window.FullScreen
         }
@@ -929,7 +938,11 @@ Window {
             }
             return ""
         }
+        // a streaming service: the keyboard goes to its page (VeyAmux keeps F1-F12, Home and the menu key P only with Ctrl)
+        function webKeyFor(e) { return player.webActive && !win.panelOpen && !capDlg.visible && !psDlg.visible &&
+                                       !(e.key >= Qt.Key_F1 && e.key <= Qt.Key_F12) && e.key !== Qt.Key_Home && !(e.modifiers & (Qt.ControlModifier | Qt.AltModifier)) }
         Keys.onReleased: (e) => {
+            if (webKeyFor(e)) { player.webKey(e.key, e.text, false); e.accepted = true; return }
             if (player.retroActive && !e.isAutoRepeat && e.key === Qt.Key_Backspace) { player.retroRewindHold(false); e.accepted = true; return }
             if (player.retroActive && !e.isAutoRepeat) { const rk = retroKeyName(e.key); if (rk !== "") { player.retroKey(rk, false); e.accepted = true; return } }
             const k = demoKeyName(e.key); if (k !== "" && !e.isAutoRepeat && player.demoActive) { player.demoKey(k, false); e.accepted = true }
@@ -954,6 +967,8 @@ Window {
                 else if (nav[e.key] !== undefined) { padNav.active = true; padNav.press(nav[e.key]); e.accepted = true }
                 return
             }
+            if (webKeyFor(e)) { player.webKey(e.key, e.text, true); e.accepted = true; return }
+            if (player.webActive && e.key === Qt.Key_P && (e.modifiers & Qt.ControlModifier)) { win.panelOpen = !win.panelOpen; e.accepted = true; return }
             if (player.retroActive && !win.panelOpen && e.key === Qt.Key_Backspace) { if (!e.isAutoRepeat) player.retroRewindHold(true); e.accepted = true; return }
             if (player.retroActive && !win.panelOpen && !capDlg.visible && !(e.modifiers & (Qt.ControlModifier | Qt.AltModifier))) {
                 const rk = retroKeyName(e.key)
@@ -1012,6 +1027,8 @@ Window {
             else if (testMoonlight === "xc" || testMoonlight === "xcplay" || testMoonlight === "xcsignin") { psDlg.openDialog(3); if (testMoonlight === "xcplay") player.xcPlay(); if (testMoonlight === "xcsignin") player.xcSignIn() }
             else if (testMoonlight === "pslogin") player.psOpenLogin()
             else if (testMoonlight === "osk") { psDlg.openDialog(0); oskTest.start() }
+            else if (testMoonlight.startsWith("web:")) player.webPlay(testMoonlight.slice(4))
+            else if (testMoonlight === "webtab") psDlg.openDialog(4)
             else if (testMoonlight.startsWith("ps:")) { psDlg.openDialog(0); psDlg.scrollTo(Number(testMoonlight.slice(3))) }
             else { psDlg.openDialog(1); player.mlAddHost(testMoonlight) }
         } }

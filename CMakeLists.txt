@@ -198,7 +198,7 @@ endif()
 # ---- Application (Qt 6 / QML) ----
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick Widgets Svg Network DBus)
 qt_standard_project_setup()
-qt_add_executable(veyamux src/main.cpp src/PlayerBridge.cpp src/PlayerBridgeRemotePlay.cpp src/PlayerBridgeMoonlight.cpp src/PlayerBridgeGfn.cpp src/GfnAddon.cpp src/GfnAddon.h src/PlayerBridgeXcloud.cpp src/BrowserAddon.cpp src/BrowserAddon.h src/PlayerBridgeSetup.cpp src/PlayerBridgeUpdate.cpp src/AppUpdate.cpp src/AppUpdate.h src/PlayerBridge.h src/VideoItem.cpp src/VideoItem.h src/LiveVulkan.cpp src/LiveVulkan.h src/LosslessScaling.cpp src/ObsStream.cpp src/LosslessScaling.h src/LsfgInstall.cpp src/LsfgInstall.h src/Download.cpp src/Download.h src/Fsr4Addon.cpp src/Fsr4Addon.h src/DisplayVrr.cpp src/DisplayVrr.h src/FramePacingRepair.h src/SteamShortcut.cpp src/SteamShortcut.h src/Watcher.cpp src/Watcher.h src/ScreenCastPortal.cpp src/ScreenCastPortal.h src/Gamepad.cpp src/Gamepad.h src/Diagnostics.cpp src/Diagnostics.h src/PlayerBridgeDebug.cpp src/PlayerBridgeSignalTest.cpp src/LowLatency.cpp src/LowLatency.h src/ScreenTiming.cpp src/ScreenTiming.h src/PlayerBridgeGames.cpp src/PlayerBridgeSubtitles.cpp src/GameLibrary.cpp src/GameLibrary.h src/MediaLibrary.cpp src/MediaLibrary.h)
+qt_add_executable(veyamux src/main.cpp src/PlayerBridge.cpp src/PlayerBridgeRemotePlay.cpp src/PlayerBridgeMoonlight.cpp src/PlayerBridgeGfn.cpp src/GfnAddon.cpp src/GfnAddon.h src/PlayerBridgeXcloud.cpp src/PlayerBridgeWeb.cpp src/BrowserAddon.cpp src/BrowserAddon.h src/PlayerBridgeSetup.cpp src/PlayerBridgeUpdate.cpp src/AppUpdate.cpp src/AppUpdate.h src/PlayerBridge.h src/VideoItem.cpp src/VideoItem.h src/LiveVulkan.cpp src/LiveVulkan.h src/LosslessScaling.cpp src/ObsStream.cpp src/LosslessScaling.h src/LsfgInstall.cpp src/LsfgInstall.h src/Download.cpp src/Download.h src/Fsr4Addon.cpp src/Fsr4Addon.h src/DisplayVrr.cpp src/DisplayVrr.h src/FramePacingRepair.h src/SteamShortcut.cpp src/SteamShortcut.h src/Watcher.cpp src/Watcher.h src/ScreenCastPortal.cpp src/ScreenCastPortal.h src/Gamepad.cpp src/Gamepad.h src/Diagnostics.cpp src/Diagnostics.h src/PlayerBridgeDebug.cpp src/PlayerBridgeSignalTest.cpp src/LowLatency.cpp src/LowLatency.h src/ScreenTiming.cpp src/ScreenTiming.h src/PlayerBridgeGames.cpp src/PlayerBridgeSubtitles.cpp src/GameLibrary.cpp src/GameLibrary.h src/MediaLibrary.cpp src/MediaLibrary.h)
 # Qt Quick shaders for the HDR display output (Qt Shader Baker: qsb, package qt6-shader-baker)
 find_program(VEYAMUX_QSB qsb PATHS /usr/lib/qt6/bin /usr/lib/qt6/libexec ${QT6_INSTALL_PREFIX}/bin REQUIRED)
 set(QSB_OUT "${CMAKE_BINARY_DIR}/qsb")
@@ -213,7 +213,7 @@ foreach(f pq_video hdr_window)
 endforeach()
 qt_add_resources(veyamux "hdrshaders" PREFIX "/" FILES ${QSB_FILES})
 # Xbox Cloud: the browser extension written out for ungoogled-chromium (PlayerBridgeXcloud.cpp)
-qt_add_resources(veyamux "xcloud" PREFIX "/" FILES xcloud/extension/manifest.json xcloud/extension/rules.json xcloud/extension/veyamux.js xcloud/psn/manifest.json xcloud/psn/rules.json xcloud/psn/psn.js
+qt_add_resources(veyamux "xcloud" PREFIX "/" FILES xcloud/extension/manifest.json xcloud/extension/rules.json xcloud/extension/veyamux.js xcloud/psn/manifest.json xcloud/psn/rules.json xcloud/psn/psn.js xcloud/web/manifest.json xcloud/web/tabcast.js
   third_party/better-xcloud/better-xcloud.user.js)
 # the start music (8BiTw0LF, "Nexus 3"; Opus 64 kbit/s)
 qt_add_resources(veyamux "music" PREFIX "/" FILES assets/music/nexus3.opus)

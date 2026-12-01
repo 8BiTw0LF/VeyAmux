@@ -91,7 +91,10 @@ PlayerBridge::PlayerBridge(const QString& shaderDir, QObject* parent)
         // NOW session (above), the app on the Moonlight PC (its game quits, as Moonlight's "Quit"); PlayStation's
         // session ends with the stream, and its card in "Continue playing" gets the game that ran, when the console says
         const std::string dev = curDevice_.toStdString();
-        if (veyamux::CaptureSource::isXcloud(dev)) {
+        if (veyamux::CaptureSource::isWeb(dev)) {
+            webClosed();
+            veyamux::xcloud::stopListening();
+        } else if (veyamux::CaptureSource::isXcloud(dev)) {
             xcStopBrowser();
             veyamux::xcloud::stopListening();
             QTimer::singleShot(0, this, [this] { xcSet("ready"); });
@@ -145,7 +148,7 @@ PlayerBridge::PlayerBridge(const QString& shaderDir, QObject* parent)
             while (fileShown_.size() > 600) fileShown_.pop_front();
         }
         QImage img = QImage(rgba, w, h, w * 4, QImage::Format_RGBA8888).copy();   // detach from engine buffer
-        if (!liveVulkanActive() && (obs_.wantsFrames() || rec_->active())) {
+        if (!liveVulkanActive() && !protected_.load() && (obs_.wantsFrames() || rec_->active())) {
             const QImage sdr = s_.hdrOut ? sdrCopy(img) : img;
             if (obs_.wantsFrames()) obs_.pushFrame(sdr);        // shared, not copied
             if (rec_->active()) rec_->pushRgba(sdr.constBits(), w, h, int(sdr.bytesPerLine()), recHeight_, std::chrono::steady_clock::now());
@@ -211,7 +214,7 @@ PlayerBridge::PlayerBridge(const QString& shaderDir, QObject* parent)
     cb.onReleaseLive = [this] { if (liveVk_) liveVk_->dropPending(); };
     cb.onAudio = [this](const int16_t* pcm, int frames, std::chrono::steady_clock::time_point t) {
         meter_.push(pcm, frames);   // the source's sound, before volume and mute (also what recordings/streams get)
-        rec_->pushAudio(pcm, frames, t);
+        if (!protected_.load()) rec_->pushAudio(pcm, frames, t);   // (a streaming service's sound is never recorded)
     };
     {   // spectrum meter for the menu, ~30 updates per second while something moves
         auto* mt = new QTimer(this);
@@ -346,6 +349,9 @@ PlayerBridge::~PlayerBridge() {
     psQuit_->close();
     if (psWorker_.joinable()) psWorker_.detach();
     veyamux::remoteplay::stopDiscovery();
+    webStopBrowser();   // (a streaming service's browser and its DevTools pipe)
+    xcStopBrowser();
+    veyamux::xcloud::stopListening();   // (its thread must end before the program does)
     if (liveVk_) { liveVk_->setStream(-1, nullptr); liveVk_->setRecord(-1, nullptr); }
     obs_.stop();
     engine_.close();
@@ -383,7 +389,7 @@ void PlayerBridge::setObsHeight(int h) {
 // The live (GPU-direct) path copies frames back from the GPU only while OBS is actually watching.
 void PlayerBridge::updateObsSource() {
     if (!liveVk_) return;
-    const int want = obs_.wantsFrames() ? obs_.maxHeight() : -1;
+    const int want = obs_.wantsFrames() && !protected_.load() ? obs_.maxHeight() : -1;
     if (want == obsStreamH_) return;
     obsStreamH_ = want;
     liveVk_->setStream(want, want < 0 ? std::function<void(QImage, int)>() : [this](QImage img, int delayMs) { obs_.pushFrame(std::move(img), delayMs); });
@@ -403,7 +409,7 @@ static QString stamp() { return QDateTime::currentDateTime().toString("yyyy-MM-d
 
 void PlayerBridge::updateRecordSource() {
     if (!liveVk_) return;
-    const int want = rec_->active() ? recHeight_ : -1;
+    const int want = rec_->active() && !protected_.load() ? recHeight_ : -1;
     if (want == recStreamH_) return;
     recStreamH_ = want;
     liveVk_->setRecord(want, want < 0 ? std::function<void(veyamux::EnhanceChain::RecFrame&&)>()
@@ -450,7 +456,30 @@ QString PlayerBridge::recInfo() const {
     return parts.join("  ·  ");
 }
 
+// A streaming service's picture and sound (Netflix, Prime Video, Disney+, HBO Max) are only shown: never recorded,
+// kept for a replay, streamed, sent to OBS or saved as a screenshot (their terms forbid it)
+bool PlayerBridge::refuseProtected() {
+    if (!protected_.load()) return false;
+    showNotice(L("A streaming service's picture cannot be recorded or shared", "En streamingtjenestes billede kan ikke optages eller deles"));
+    return true;
+}
+
+void PlayerBridge::setProtectedSource(bool on) {
+    protected_ = on;
+    if (on) {
+        if (rec_->recording()) rec_->stopRecording();
+        if (rec_->streaming()) rec_->stopStream();
+        if (comparing_) stopCompare();
+    }
+    recStreamH_ = -2;
+    obsStreamH_ = -2;
+    updateRecordSource();
+    updateObsSource();
+    emit recChanged();
+}
+
 void PlayerBridge::saveReplay() {
+    if (refuseProtected()) return;
     if (!replay_) { showNotice(L("Instant replay is off", "Instant replay er slået fra")); return; }
     const QString path = recFolder(false) + "/VeyAmux-replay_" + stamp() + ".mp4";
     if (!rec_->saveReplay(path.toStdString())) showNotice(L("Nothing to save yet", "Intet at gemme endnu"));
@@ -459,6 +488,7 @@ void PlayerBridge::saveReplay() {
 
 void PlayerBridge::toggleRecording() {
     if (comparing_) { stopCompare(); return; }
+    if (!rec_->recording() && refuseProtected()) return;
     if (rec_->recording()) {
         rec_->stopRecording();
     } else {
@@ -507,6 +537,7 @@ QImage PlayerBridge::compareLabel(const QString& text, bool accent) const {
 // Scaling's frames are made after VeyAmux, so they are in no recording; FSR frame generation's are not recorded either.
 void PlayerBridge::toggleCompare() {
     if (comparing_) { stopCompare(); return; }
+    if (refuseProtected()) return;
     if (!liveVulkanActive()) { showNotice(L("Comparison clips need a live picture (capture card, PlayStation or the demo)",
                                             "Sammenligningsklip kræver et live-billede (capture-kort, PlayStation eller demoen)")); return; }
     if (rec_->recording()) { showNotice(L("Stop the recording first", "Stop optagelsen først")); return; }
@@ -688,6 +719,7 @@ void PlayerBridge::setDisplayPeak(int v) {
 }
 
 void PlayerBridge::toggleStream() {
+    if (!rec_->streaming() && refuseProtected()) return;
     if (rec_->streaming()) {
         rec_->stopStream();
     } else {
@@ -706,6 +738,7 @@ void PlayerBridge::toggleStream() {
 }
 
 void PlayerBridge::screenshot() {
+    if (refuseProtected()) return;
     const QString path = recFolder(true) + "/VeyAmux_" + stamp() + ".png";
     auto save = [this, path](QImage img) {
         if (s_.hdrOut) img = sdrCopy(img);

@@ -255,6 +255,11 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(int psHaptics READ psHaptics WRITE setPsHaptics NOTIFY psChanged)   // DualSense: 0 off, 1 rumble, 2 haptics
     Q_PROPERTY(int psVibration READ psVibration WRITE setPsVibration NOTIFY psChanged)   // 25..100 %
     Q_PROPERTY(bool psTouchpad READ psTouchpad WRITE setPsTouchpad NOTIFY psChanged)   // the picture as touchpad
+    // streaming services (PlayerBridgeWeb.cpp): [{id, name}], "needBrowser" / "noWidevine" / "ready" / "signIn"
+    Q_PROPERTY(QVariantList webServices READ webServices CONSTANT)
+    Q_PROPERTY(QString webState READ webState NOTIFY webChanged)
+    Q_PROPERTY(QString webMessage READ webMessage NOTIFY webChanged)
+    Q_PROPERTY(bool webActive READ webActive NOTIFY mediaChanged)
     Q_PROPERTY(bool xcMic READ xcMic WRITE setXcMic NOTIFY psChanged)   // Xbox Cloud: the microphone in games
     Q_PROPERTY(bool gfnHdr READ gfnHdr WRITE setGfnHdr NOTIFY psChanged)   // GeForce NOW in HDR (when the game has it)
     Q_PROPERTY(bool psMotion READ psMotion WRITE setPsMotion NOTIFY psChanged)   // gyro / accelerometer to the console
@@ -760,6 +765,16 @@ public slots:
     void setPsVibration(int v);
     bool psTouchpad() const;
     bool psMotion() const;
+    QVariantList webServices() const;
+    QString webState() const { return webState_; }
+    QString webMessage() const { return webMessage_; }
+    bool webActive() const;
+    Q_INVOKABLE void webOpen();
+    Q_INVOKABLE void webSignIn(const QString& id);
+    Q_INVOKABLE void webPlay(const QString& id);
+    Q_INVOKABLE void webMouse(const QString& type, double x, double y);   // "down" / "up" / "move", 0..1 of the page
+    Q_INVOKABLE void webWheel(double dy);
+    Q_INVOKABLE void webKey(int key, const QString& text, bool down);
     bool xcMic() const { return QSettings().value("xcloud/mic", false).toBool(); }
     void setXcMic(bool v) { QSettings().setValue("xcloud/mic", v); emit psChanged(); }
     bool gfnHdr() const { return QSettings().value("gfn/hdr", false).toBool(); }
@@ -845,6 +860,7 @@ public slots:
     void psPlayer(int player, quint32 buttons, double lx, double ly, double rx, double ry, double l2, double r2);
 
 signals:
+    void webChanged();
     void musicChanged();
     void closing();                     // the video is about to be closed or replaced (its position is still there)
     void subtitlesChanged();
@@ -1218,6 +1234,31 @@ private:
     void updateObsSource();
     std::unique_ptr<veyamux::Recorder> rec_;
     std::unique_ptr<veyamux::StartMusic> music_;
+    // streaming services (PlayerBridgeWeb.cpp)
+    QString webState_ = "ready", webMessage_, webService_;
+    QProcess* webBrowser_ = nullptr;
+    bool webStopping_ = false;
+    int webBrowserLines_ = 0;
+    int cdpWrite_ = -1, cdpRead_ = -1, cdpSeq_ = 0;
+    class QSocketNotifier* cdpNote_ = nullptr;
+    QByteArray cdpBuf_;
+    QString cdpSession_;
+    bool cdpAttaching_ = false;
+    QHash<int, std::function<void(const QJsonObject&)>> cdpCalls_;
+    double webMouseX_ = 960, webMouseY_ = 540;
+    bool webMouseDown_ = false;
+    quint32 webPadLast_ = 0;
+    void webSet(const QString& state, const QString& message = {});
+    bool webStartBrowser(const QString& url, bool visible, int port, const QString& token);
+    void webStopBrowser();
+    void webClosed();
+    void webPad(quint32 buttons);
+    void cdpSend(const QString& method, const QJsonObject& params, std::function<void(const QJsonObject&)> done = {}, bool session = true);
+    void cdpReadAll();
+    void cdpAttach();
+    std::atomic<bool> protected_{false};   // a streaming service plays: nothing recorded or shared (refuseProtected)
+    bool refuseProtected();
+    void setProtectedSource(bool on);
     bool musicReady_ = false;
     bool replay_ = false;
     int replaySeconds_ = 30, recHeight_ = 1080;

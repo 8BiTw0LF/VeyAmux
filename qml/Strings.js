@@ -8,6 +8,14 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "rpTabWeb": "Streaming",
+        "webIntro": "Netflix, Prime Video, Disney+ and HBO Max with VeyAmux's picture processing (upscaling, noise reduction, HDR tone mapping). Test: on Linux the services send at most about 720p.",
+        "webNeedBrowser": "This uses VeyAmux's browser (from Xbox Cloud): install it first.",
+        "webNoWidevine": "No Widevine found. The services need it, and VeyAmux uses your own copy: install Google Chrome or Firefox (and play something protected once in Firefox), then check again.",
+        "webCheckAgain": "Check again",
+        "webSignIn": "Sign in",
+        "webWatch": "Watch",
+        "webNote": "Sign in once per service in the window, then close it. While watching: mouse, touch and keyboard steer the page; the controller's D-pad, A (Enter), B (back), X (play / pause), LB / RB (back / forward). Nothing of the services can be recorded, streamed or saved as a screenshot.",
         "xcMic": "Microphone in games (game and party chat; this PC's default input, from the next start)",
         "gfnHdr": "HDR (H.265 10-bit, when the game has it; set the game's own HDR on in it)",
         "mlWake": "Wake",
@@ -484,6 +492,14 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "rpTabWeb": "Streaming",
+        "webIntro": "Netflix, Prime Video, Disney+ og HBO Max med VeyAmux' billedbehandling (opskalering, støjfjernelse, HDR-tonemapping). Test: på Linux sender tjenesterne højst omkring 720p.",
+        "webNeedBrowser": "Dette bruger VeyAmux' browser (fra Xbox Cloud): installér den først.",
+        "webNoWidevine": "Ingen Widevine fundet. Tjenesterne kræver det, og VeyAmux bruger din egen kopi: installér Google Chrome eller Firefox (og afspil noget beskyttet én gang i Firefox), og tjek igen.",
+        "webCheckAgain": "Tjek igen",
+        "webSignIn": "Log ind",
+        "webWatch": "Se",
+        "webNote": "Log ind én gang pr. tjeneste i vinduet, og luk det bagefter. Mens du ser: mus, touch og tastatur styrer siden; controllerens D-pad, A (Enter), B (tilbage), X (afspil / pause), LB / RB (tilbage / frem). Intet fra tjenesterne kan optages, streames eller gemmes som skærmbillede.",
         "xcMic": "Mikrofon i spil (spil- og party-chat; pc'ens standard-input, fra næste start)",
         "gfnHdr": "HDR (H.265 10-bit, når spillet har det; slå spillets eget HDR til i det)",
         "mlWake": "Væk",
@@ -960,6 +976,14 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "rpTabWeb": "Streaming",
+        "webIntro": "Netflix, Prime Video, Disney+ und HBO Max mit der Bildverarbeitung von VeyAmux (Hochskalierung, Rauschunterdrückung, HDR-Tonemapping). Test: unter Linux senden die Dienste höchstens etwa 720p.",
+        "webNeedBrowser": "Das nutzt den Browser von VeyAmux (von Xbox Cloud): installiere ihn zuerst.",
+        "webNoWidevine": "Kein Widevine gefunden. Die Dienste brauchen es, und VeyAmux nutzt deine eigene Kopie: installiere Google Chrome oder Firefox (und spiele einmal etwas Geschütztes in Firefox ab) und prüfe erneut.",
+        "webCheckAgain": "Erneut prüfen",
+        "webSignIn": "Anmelden",
+        "webWatch": "Ansehen",
+        "webNote": "Melde dich einmal pro Dienst im Fenster an und schließe es dann. Beim Ansehen: Maus, Touch und Tastatur steuern die Seite; das Steuerkreuz, A (Enter), B (zurück), X (Wiedergabe / Pause), LB / RB (zurück / vor). Nichts von den Diensten kann aufgenommen, gestreamt oder als Screenshot gespeichert werden.",
         "xcMic": "Mikrofon in Spielen (Spiel- und Party-Chat; Standardeingang dieses PCs, ab dem nächsten Start)",
         "gfnHdr": "HDR (H.265 10-Bit, wenn das Spiel es hat; das HDR des Spiels darin einschalten)",
         "mlWake": "Wecken",
@@ -1412,6 +1436,14 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "rpTabWeb": "Streaming",
+        "webIntro": "Netflix, Prime Video, Disney+ y HBO Max con el procesado de imagen de VeyAmux (escalado, reducción de ruido, mapeo de tonos HDR). Prueba: en Linux los servicios envían como mucho unos 720p.",
+        "webNeedBrowser": "Usa el navegador de VeyAmux (de Xbox Cloud): instálalo primero.",
+        "webNoWidevine": "No se encontró Widevine. Los servicios lo necesitan y VeyAmux usa tu propia copia: instala Google Chrome o Firefox (y reproduce algo protegido una vez en Firefox) y vuelve a comprobar.",
+        "webCheckAgain": "Comprobar de nuevo",
+        "webSignIn": "Iniciar sesión",
+        "webWatch": "Ver",
+        "webNote": "Inicia sesión una vez por servicio en la ventana y ciérrala. Al ver: ratón, táctil y teclado controlan la página; la cruceta, A (Intro), B (atrás), X (reproducir / pausa), LB / RB (atrás / adelante). Nada de los servicios se puede grabar, transmitir ni guardar como captura.",
         "xcMic": "Micrófono en juegos (chat del juego y de grupo; la entrada predeterminada del PC, desde el próximo inicio)",
         "gfnHdr": "HDR (H.265 10 bits, cuando el juego lo tiene; activa el HDR del propio juego)",
         "mlWake": "Despertar",
@@ -1864,6 +1896,14 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "rpTabWeb": "Streaming",
+        "webIntro": "Netflix, Prime Video, Disney+ et HBO Max avec le traitement d'image de VeyAmux (mise à l'échelle, réduction du bruit, mappage HDR). Test : sous Linux, les services envoient au plus environ 720p.",
+        "webNeedBrowser": "Ceci utilise le navigateur de VeyAmux (de Xbox Cloud) : installez-le d'abord.",
+        "webNoWidevine": "Widevine introuvable. Les services en ont besoin et VeyAmux utilise votre propre copie : installez Google Chrome ou Firefox (et lisez une fois un contenu protégé dans Firefox), puis vérifiez à nouveau.",
+        "webCheckAgain": "Vérifier à nouveau",
+        "webSignIn": "Se connecter",
+        "webWatch": "Regarder",
+        "webNote": "Connectez-vous une fois par service dans la fenêtre, puis fermez-la. Pendant la lecture : souris, tactile et clavier pilotent la page ; la croix, A (Entrée), B (retour), X (lecture / pause), LB / RB (arrière / avant). Rien des services ne peut être enregistré, diffusé ou capturé.",
         "xcMic": "Micro dans les jeux (chat du jeu et de groupe ; l'entrée par défaut du PC, dès le prochain lancement)",
         "gfnHdr": "HDR (H.265 10 bits, quand le jeu l'a ; activez le HDR du jeu lui-même)",
         "mlWake": "Réveiller",
@@ -2316,6 +2356,14 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "rpTabWeb": "Streaming",
+        "webIntro": "Netflix, Prime Video, Disney+ och HBO Max med VeyAmux bildbehandling (uppskalning, brusreducering, HDR-tonmappning). Test: på Linux skickar tjänsterna högst cirka 720p.",
+        "webNeedBrowser": "Detta använder VeyAmux webbläsare (från Xbox Cloud): installera den först.",
+        "webNoWidevine": "Ingen Widevine hittades. Tjänsterna kräver det och VeyAmux använder din egen kopia: installera Google Chrome eller Firefox (och spela något skyddat en gång i Firefox) och kontrollera igen.",
+        "webCheckAgain": "Kontrollera igen",
+        "webSignIn": "Logga in",
+        "webWatch": "Titta",
+        "webNote": "Logga in en gång per tjänst i fönstret och stäng det sedan. Medan du tittar: mus, pek och tangentbord styr sidan; styrkorset, A (Enter), B (tillbaka), X (spela / paus), LB / RB (bakåt / framåt). Inget från tjänsterna kan spelas in, streamas eller sparas som skärmbild.",
         "xcMic": "Mikrofon i spel (spel- och partychatt; datorns standardingång, från nästa start)",
         "gfnHdr": "HDR (H.265 10-bit, när spelet har det; slå på spelets eget HDR i det)",
         "mlWake": "Väck",
@@ -2768,6 +2816,14 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "rpTabWeb": "Strømming",
+        "webIntro": "Netflix, Prime Video, Disney+ og HBO Max med VeyAmux' bildebehandling (oppskalering, støyfjerning, HDR-tonemapping). Test: på Linux sender tjenestene høyst omtrent 720p.",
+        "webNeedBrowser": "Dette bruker VeyAmux' nettleser (fra Xbox Cloud): installer den først.",
+        "webNoWidevine": "Ingen Widevine funnet. Tjenestene krever det, og VeyAmux bruker din egen kopi: installer Google Chrome eller Firefox (og spill av noe beskyttet én gang i Firefox), og sjekk igjen.",
+        "webCheckAgain": "Sjekk igjen",
+        "webSignIn": "Logg inn",
+        "webWatch": "Se",
+        "webNote": "Logg inn én gang per tjeneste i vinduet, og lukk det etterpå. Mens du ser: mus, berøring og tastatur styrer siden; styrekorset, A (Enter), B (tilbake), X (spill av / pause), LB / RB (bakover / fremover). Ingenting fra tjenestene kan tas opp, strømmes eller lagres som skjermbilde.",
         "xcMic": "Mikrofon i spill (spill- og partychat; PC-ens standardinngang, fra neste start)",
         "gfnHdr": "HDR (H.265 10-bit, når spillet har det; slå på spillets eget HDR i det)",
         "mlWake": "Vekk",
@@ -3220,6 +3276,14 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "rpTabWeb": "Стриминг",
+        "webIntro": "Netflix, Prime Video, Disney+ и HBO Max с обработкой изображения VeyAmux (масштабирование, шумоподавление, HDR-тонмаппинг). Тест: в Linux сервисы отдают не больше примерно 720p.",
+        "webNeedBrowser": "Используется браузер VeyAmux (из Xbox Cloud): сначала установите его.",
+        "webNoWidevine": "Widevine не найден. Он нужен сервисам, а VeyAmux использует вашу копию: установите Google Chrome или Firefox (и один раз воспроизведите защищённое видео в Firefox), затем проверьте снова.",
+        "webCheckAgain": "Проверить снова",
+        "webSignIn": "Войти",
+        "webWatch": "Смотреть",
+        "webNote": "Войдите один раз для каждого сервиса в окне, затем закройте его. При просмотре: мышь, касание и клавиатура управляют страницей; крестовина, A (Enter), B (назад), X (воспроизведение / пауза), LB / RB (назад / вперёд). Ничего из сервисов нельзя записать, транслировать или сохранить скриншотом.",
         "xcMic": "Микрофон в играх (игровой и групповой чат; вход по умолчанию этого ПК, со следующего запуска)",
         "gfnHdr": "HDR (H.265 10 бит, если игра его поддерживает; включите HDR в самой игре)",
         "mlWake": "Разбудить",

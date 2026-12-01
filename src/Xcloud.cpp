@@ -99,6 +99,7 @@ void sendText(int fd, const std::string& s) {
 } // namespace
 
 struct Stream::Impl {
+    bool web = false;   // "web:" (a streaming service), not Xbox Cloud
     std::mutex m;
     std::condition_variable cv;
     RawFrame latest, spare;
@@ -368,12 +369,13 @@ Stream::~Stream() { close(); }
 
 bool Stream::open(const std::string& path, std::string& error) {
     close();
-    const std::string tok = path.rfind("xc:", 0) == 0 ? path.substr(3) : path;
+    const std::string tok = path.rfind("xc:", 0) == 0 ? path.substr(3) : path.rfind("web:", 0) == 0 ? path.substr(4) : path;
     {
         std::lock_guard l(g_srv.m);
         if (g_srv.token.empty() || g_srv.token != tok) { error = "Start Xbox Cloud in the Remote Play window first"; return false; }
     }
     p_ = std::make_unique<Impl>();
+    p_->web = path.rfind("web:", 0) == 0;   // a streaming service's page (PlayerBridgeWeb.cpp)
     std::lock_guard l(g_activeM);
     g_active = p_.get();
     return true;
@@ -402,7 +404,7 @@ NetStream::Result Stream::readLatest(RawFrame& out, int timeoutMs, std::string& 
 int Stream::width() const { return 1920; }
 int Stream::height() const { return 1080; }
 double Stream::fps() const { return 60.0; }
-std::string Stream::name() const { return "Xbox Cloud"; }
+std::string Stream::name() const { return p_ && p_->web ? "Streaming" : "Xbox Cloud"; }
 
 void setController(uint32_t buttons, double lx, double ly, double rx, double ry, double l2, double r2) {
     {
