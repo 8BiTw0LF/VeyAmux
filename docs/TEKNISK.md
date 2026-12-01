@@ -40,7 +40,7 @@ VeyAmux udgives kun som AppImage (Flatpak-udgaven er fjernet efter 1.1).
 | DLSS/NGX, NVOF, NVIDIA VFG-DLL, Reflex, NVAPI, AMD HIP-NR (RDNA3) | ❌ Windows/NVIDIA-specifikke |
 | **HDR-capture (P010)** → SDR: BT.2020/PQ → BT.2390-tonemapping med Veyras egne `HdrColor.hlsli`/`HdrToSdr.hlsli` (`shaders/LxP010.hlsl`) | ✅ (testet med syntetisk P010-signal, ikke med kortet) |
 | **VRR-tilstand**: spillets egne billeder i jævn takt + vsync | ✅ (algoritmen simuleret, ikke testet på VRR-skærm) |
-| HDR-videofiler (tonemapping ved filafspilning), HDR-output til skærmen, PS5/Xbox/Moonlight-streaming, undertekster | ❌ ikke portet endnu |
+| HDR-videofiler, HDR-output til skærmen (eksperimentel), Remote Play (PS5/PS4, PC via Moonlight, GeForce NOW, Xbox Cloud), undertekster | ✅ (se afsnittene nedenfor) |
 
 ## Hvad spillet faktisk kører (capture)
 Et capture-kort sender altid sit faste signal (fx 3840×2160 @ 60), uanset hvad konsollen/pc'en renderer. Infolinjen
@@ -379,8 +379,13 @@ Kilde `ps:<konsol-id>` + lydkilde `@ps` (`src/RemotePlay.{h,cpp}`, Qt-delen i `s
 vinduet `qml/RemotePlayDialog.qml`). Protokollen er chiaki-ng v1.10.1's `lib/` (AGPL-3.0, `third_party/chiaki-ng`,
 bygget af `cmake/chiaki.cmake` med system-OpenSSL, libcurl, json-c, miniupnpc, libevent og Opus).
 - **Find:** chiakis discovery-service (UDP-broadcast hvert halve sekund på alle netkort) mens vinduet er åbent.
-- **PSN-konto-ID:** Sonys login-side åbnes i browseren; brugeren indsætter adressen med `code=`. VeyAmux henter token og
-  `user_id` (libcurl) og gemmer de 8 byte little endian som base64 i `ps/accountId`. Et konto-ID kan også indsættes direkte.
+- **PSN-konto-ID:** Sonys login-side åbnes i VeyAmux' egen browser (ungoogled-chromium fra Xbox Cloud, profil
+  `xcloud/psn-profile`) med udvidelsen `xcloud/psn` (manifest, `rules.json` fjerner CSP'en, `psn.js` sender
+  `remoteplay.dl.playstation.net/...?code=`-adressen over den lokale WebSocket, `src/Xcloud.cpp`); vinduet lukker af sig
+  selv. Uden den browser åbnes systemets browser, og brugeren indsætter adressen. VeyAmux henter token og `user_id`
+  (libcurl) og gemmer de 8 byte little endian som base64 i `ps/accountId`. Et konto-ID kan også indsættes direkte.
+  (Spilnavne og covers fra PSN's spilliste er prøvet og fjernet igen i 2.3: Remote Play-login'et på
+  `auth.api.sonyentertainmentnetwork.com` giver ingen session, som `ca.account.sony.com`'s spilliste godtager.)
 - **Registrering:** `chiaki_regist` med PIN-koden fra konsollen; `rp_regist_key` og `rp_key` (morning) gemmes hex i
   `ps/consoles/<id>/` sammen med navn, adresse og target. Login-adgangskoden (4 cifre) gemmes der også.
 - **Vækning:** `chiaki_discovery_wakeup` med regist-nøglen som hex-tal, gentaget hvert 5. sekund, op til 40 s, indtil
@@ -395,6 +400,17 @@ bygget af `cmake/chiaki.cmake` med system-OpenSSL, libcurl, json-c, miniupnpc, l
 - **Controller:** `GamepadInput::padState` (PlayStation-layout: evdev-knapper, D-pad, sticks, analoge triggere,
   DualSense/DS4-touchpadens klik fra dens egen evdev-enhed) → `chiaki_session_set_controller_state`, kun når menuen er
   lukket (ellers en tom tilstand). Rumble fra spillet → `EVIOCSFF`/`FF_RUMBLE` på controllerne.
+- **DualSense (PS5):** sessionen forbinder som DualSense (`enable_dualsense`). Trigger-effekter skrives som DualSense-
+  output-rapport på dens hidraw-enhed (USB 0x02, Bluetooth 0x31 med CRC) og nulstilles ved sessionens slutning.
+  Haptik (3 kHz stereo) resamples til 48 kHz og spilles på kanal 3–4 af controllerens USB-lydkort (profil 4.0); over
+  Bluetooth bliver den til rumble som i chiaki-ng. `VEYAMUX_DUALSENSE=0` forbinder som DualShock 4.
+- **Login-kode:** chiaki sender `LOGIN_PIN_REQUEST` med `state_mutex` låst, så `chiaki_session_set_login_pin` kaldes fra
+  en anden tråd (ellers ventede sessionens tråd på sig selv).
+- **Genforsøg:** "already in use" lige efter start prøves igen 4 × 8 s; kommer der ingen videopakker
+  (`rp::videoPackets()`) de første 12 s, startes streamen igen (højst 2 gange). En stream, der fejler, lukkes, og
+  Remote Play-vinduet åbner på fanen med årsagen (`remoteStreamFailed`).
+- **Hviletilstand:** menuens knap kalder `chiaki_session_goto_bed` (`rp::gotoBed`) og lukker streamen; slutningen
+  regnes ikke som fejl (`psResting_`). Remote Play har ingen kommando til at slukke helt.
 - **Ikke med endnu:** forbindelse over internettet (PSN holepunch), mikrofon, gyro og touchpad-bevægelser.
 - **Forsinkelse (F3-overlayet):**
   - **Netværk:** halvdelen af den rundtur, chiakis senkusha-test måler ved start (`session.rtt_us`).
@@ -404,6 +420,60 @@ bygget af `cmake/chiaki.cmake` med system-OpenSSL, libcurl, json-c, miniupnpc, l
     video-callbacken.
   - **Konsollens indkodning** kan ikke måles og vises som "+ konsol ~8 ms".
 - Fejlsøgning: `VEYAMUX_PS_LOG=1` viser hele chiakis log.
+
+## Moonlight (Sunshine)
+Kilde `ml:<host-id>` (`src/Moonlight.{h,cpp}`, `src/PlayerBridgeMoonlight.cpp`, fanen *PC (Moonlight)*).
+moonlight-common-c (GPL-3.0, med enet og nanors) er vendoret og bygges statisk. Parring, serverinfo, app-listen,
+launch/resume og cancel er VeyAmux' egen GameStream-klient (libcurl + OpenSSL, efter moonlight-qt): en selvsigneret
+klientidentitet, PIN-koden tastes i Sunshine, og HTTPS fastlåses til værtens certifikat fra parringen. Billedet
+afkodes med VA-API eller software til NV12 / P010 (HDR) og går samme NetStream-vej som Remote Play; Opus-lyd,
+controller, rumble og DualSense-triggere tilbage fra værten. 720p–4K, 30–120 fps. App-ens box art (`appasset`)
+gemmes til *Fortsæt med at spille*. `tests/moonlight_mock.py` spiller Sunshines side; CI kører
+`veyamux-moonlight-test` mod den.
+
+## GeForce NOW (OpenNOW)
+Kilde `gfn:<session>` (`src/Gfn.{h,cpp}`, `src/GfnAddon.cpp`, `src/PlayerBridgeGfn.cpp`). Tilføjelsen (OpenNOW v1.0.6's
+`opennow-core` og native streamer med FFmpeg, LGPL) bygges af `scripts/build-opennow-addon.sh` og udgives som
+pre-release `opennow-addon-<n>`; VeyAmux henter den på opfordring og tjekker SHA-256 og manifest.
+- **Kernen** kører som børneproces (protokol 6, newline-JSON): device-code-login, biblioteket (følger cursoren gennem
+  alle sider, højst 3000 spil), `catalog.launch.inspect`, `session.create` (kvitteres, ellers sletter NVIDIA pladsen
+  efter 10 s), `session.poll` gennem køen, `streamer.prepare` og `session.stop`, når streamen lukkes. En session, der
+  allerede kører på kontoen, kan fortsættes eller afsluttes.
+- **Reklamer (gratis-niveau):** en reklame i køen afspilles i VeyAmux' egen afspiller (`adMediaFiles`, kun HTTPS) og
+  meldes med `session.ad.report` (start, pause/genoptag, slut, annullér) som OpenNOW's `QueueAdPlayback`.
+- **Streameren** indlæses med `dlopen` og får sin egen Vulkan-enhed (`VK_LOADER_LAYERS_DISABLE=~implicit~` omkring
+  `vkCreateDevice`, så lsfg-vk m.fl. ikke hægter sig på). Hvert billede optages i en tekstur, kopieres til hukommelsen
+  og går NetStream-vejen. Streameren spiller selv lyden; padden sendes som Xbox-controller. HDR vises som SDR.
+- Fejlsøgning: kernens og streamerens stderr går i debug-loggen (`geforcenow-streamer.log` i rapporten).
+
+## Xbox Cloud (Better xCloud i ungoogled-chromium)
+`src/Xcloud.{h,cpp}`, `src/PlayerBridgeXcloud.cpp`, udvidelsen `xcloud/extension` (`veyamux.js`, `rules.json`). VeyAmux
+henter den officielle portable ungoogled-chromium 154.0.8037.57-1 (SHA-256 tjekket) på opfordring. Udvidelsen indlæser
+Better xCloud v6.7.13 (MIT) og en bro i `xbox.com/play`:
+- **Bro:** lokal WebSocket med port og token pr. start (`config.js`); xbox.com's CSP fjernes med declarativeNetRequest,
+  og siden genindlæses én gang pr. token, hvis den nåede at blive indlæst før reglerne. Beskeder: `state`, `event`,
+  `needSignIn`, `signedIn`. Broens `console.info("veyamux: ...")`-linjer læses fra chromiums `--enable-logging=stderr`.
+- **Billede:** browseren kører headless og optager sin egen fane (`--auto-accept-this-tab-capture`) som I420.
+- **Login:** én knap. Beder Xbox om login, åbnes et synligt vindue med samme profil; når kontoen er inde, lukkes det,
+  og streamen startes igen (én gang pr. start).
+- **Controller:** en virtuel gamepad meldes til siden ved indlæsning; i et spil går input direkte i
+  `BX_EXPOSED.inputChannel`. Tal formateres i hånden (en dansk decimalkomma fik siden til at kaste alle beskeder væk).
+  Strømmenuens greb skjules med CSS; Xbox/PS-knappen åbner menuen.
+- **Box art:** sidens `og:image`, ellers Microsofts katalog
+  (`displaycatalog.mp.microsoft.com/v7.0/products?bigIds=...`: Poster > BoxArt > BrandedKeyArt > TitledHeroArt).
+- Browseren arver ikke VeyAmux' lsfg-vk-profil, MangoHud eller vkBasalt. `tests/run_xcloud_test.sh` tester broen mod
+  en lokal stand-in-side.
+
+## Fortsæt med at spille (Remote Play)
+`remote/recent` i QSettings (JSON): `rememberRemote` ved start, `updateRemote` (et tomt billede overskriver ikke et
+gammelt), `resumeRemote` starter tjenesten igen. Startskærmen fletter dem med spillene efter `at` og viser et
+tjeneste-ikon (`qml/icons/svc-*.svg`). Lukkes en stream fra menuen (`stopSource`, `userClosing_`), afsluttes den også
+hos tjenesten (Moonlight quitApp, GFN `session.stop`, Xbox-browseren lukkes).
+
+## Steams skærmtastatur
+Under Steam (Steam-miljøvariabler eller gamescope) åbner **X** `steam://open/keyboard?XPosition&YPosition&Width&Height&Mode=0`
+med tekstfeltets plads, så Steam holder det fri. Det skrevne vises også i en linje øverst i vinduet. Steam har
+controlleren, mens tastaturet er åbent: VeyAmux ignorerer knapperne, til feltet mister fokus.
 
 ## Medier (Jellyfin, Plex, egne mapper)
 `src/MediaLibrary.{h,cpp}` (kontekst-egenskaben `media`), siden er `qml/Library.qml` (fælles med Spil).

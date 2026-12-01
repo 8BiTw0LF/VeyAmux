@@ -11,7 +11,7 @@
 
 <p align="center">
   Upscaling (NIS · SGSR · FSR&nbsp;3.1.6 · <b>FSR&nbsp;4</b> AI upscaling) · AMD Anti-Lag / NVIDIA Reflex · noise reduction · anti-flicker · FSR&nbsp;3.1.6 TAA · frame generation (Lossless Scaling or free FSR&nbsp;3.1.6) ·
-  HDR · <b>PlayStation Remote Play</b> (PS5 / PS4) · <b>Media</b>: your folders, Jellyfin and Plex, with subtitles ·
+  HDR · <b>Remote Play</b>: PlayStation (PS5 / PS4), your PC (Sunshine), GeForce NOW and Xbox Cloud · <b>Media</b>: your folders, Jellyfin and Plex, with subtitles ·
   <b>Games</b>: 30 retro consoles up to N64, Dreamcast and PSP, from your own folder, with box art and RetroAchievements · Retro TV (CRT) and pixel-perfect scaling · replay, recording and
   live streaming · window or screen as a source · built-in 3D demo · controller support · Steam Deck · one-click Steam
   shortcut with artwork · 8 languages
@@ -21,10 +21,43 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/start.png" width="720" alt="VeyAmux's start screen: What do you want to play? with four cards (Capture card, PlayStation, Games, Media), the demo buttons (720p and 1080p, 30 and 60 fps), the four themes and the language choice">
+  <img src="docs/images/start.png" width="720" alt="VeyAmux's start screen: What do you want to play? with four cards (Capture card, Remote Play, Games, Media), the demo buttons (720p and 1080p, 30 and 60 fps), the four themes and the language choice">
 </p>
 
 ---
+
+## New in 2.3
+
+**Remote Play is now four services in one window:** PlayStation, your own PC, GeForce NOW and Xbox Cloud Gaming.
+Every one of them gets all of VeyAmux's picture processing, frame generation, recording and streaming.
+
+- **Your PC (Moonlight):** play the games and the desktop of a PC running [Sunshine](https://github.com/LizardByte/Sunshine)
+  (free). Add the PC by its address, pair it once with a PIN, and its apps are listed. 720p to 4K, 30 to 120 fps, HDR,
+  sound, controller and rumble; a DualSense stays a DualSense on the PC (adaptive triggers).
+- **GeForce NOW:** your whole GeForce NOW library with your own NVIDIA account, through
+  [OpenNOW](https://github.com/OpenCloudGaming/OpenNOW) (free and open source, not made by NVIDIA). A small add-on
+  (about 20 MB) is downloaded when you ask for it. Sign in with a code on NVIDIA's page; VeyAmux follows the queue, can
+  take up or end a session that is already running, and on the free tier plays the queue's ad itself.
+- **Xbox Cloud Gaming:** with [Better xCloud](https://github.com/redphx/better-xcloud), in a browser that runs out of
+  sight ([ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium), about 150 MB, downloaded when
+  you ask for it). One button, *Start Xbox Cloud*: if you are not signed in, a sign-in window opens and closes by itself
+  when you are in. The controller plays and steers Xbox's own menus; the Xbox / PS button opens the stream menu.
+  Game Pass gives the whole cloud library; without it, games you own and free-to-play games (Microsoft decides which).
+- **PlayStation:**
+  - **DualSense haptics and adaptive triggers** on a PS5 (USB; over Bluetooth the haptics become rumble).
+  - **The PSN sign-in in VeyAmux's own browser**, handed back by itself (no address to copy).
+  - **Rest mode from the menu:** *Put the console in rest mode* (Select + Start) sends the console to sleep and closes
+    the stream.
+  - A woken console that sends no picture is connected again by itself; "already in use" is tried again; the login
+    passcode no longer freezes VeyAmux.
+- **Continue playing** on the start screen now also holds Remote Play streams from every service, with the game's box
+  art (Xbox Cloud, your PC, GeForce NOW) and a small service icon. Closing a stream from the menu also ends it on the
+  service, so nothing is left running.
+- **Typing with a controller:** under Steam (Game Mode, Big Picture, Steam Deck and other handhelds) **X** opens
+  Steam's own on-screen keyboard on the nearest text field, and what you type shows at the top of the screen, above
+  the keyboard.
+- **Fixes:** the Steam shortcut starts on the start screen again (not in Remote Play or on an unplugged capture card),
+  and the demo buttons fit in the Retro theme.
 
 ## New in 2.2
 
@@ -191,8 +224,9 @@ scaling, HUD lock and the VRR warning. New in 1.4: SGSR upscaling and Abyssal Ga
 
 ## What is VeyAmux?
 
-VeyAmux shows the picture from a **capture card** (a PlayStation, Xbox, Switch or another PC), straight from a
-**PS5 or PS4 over your home network** (PlayStation Remote Play, no capture card needed), from a **window or a whole
+VeyAmux shows the picture from a **capture card** (a PlayStation, Xbox, Switch or another PC), over
+**Remote Play** with no capture card (a **PS5 or PS4** on your home network, your own **PC** through Sunshine,
+**GeForce NOW** and **Xbox Cloud Gaming**), from a **window or a whole
 screen** on your desktop, from your **films and series** (folders, Jellyfin, Plex) or from **retro games** in your own
 folder, and makes it look better on your graphics card. It can:
 
@@ -233,7 +267,8 @@ needed for its own frame generation**, and everything else works without it:
 | Capture cards, video files, windows and screens | ✅ | ✅ |
 | Media: your folders, Jellyfin, Plex (Plex outside the home network: Plex Pass / Remote Watch Pass), subtitles, sound tracks | ✅ | ✅ |
 | Games: 30 consoles up to N64, Dreamcast and PSP, and arcade (emulators fetched from libretro, BIOS files your own); RetroAchievements with your own account | ✅ | ✅ |
-| PlayStation Remote Play (PS5 / PS4 on the home network) | ✅ | ✅ |
+| Remote Play: PlayStation (PS5 / PS4 on the home network), your PC (Sunshine) | ✅ | ✅ |
+| Remote Play: GeForce NOW (your NVIDIA account) and Xbox Cloud Gaming (your Microsoft account; Game Pass for the whole library) | ✅ | ✅ |
 | Upscaling: NIS, SGSR, FSR 3.1.6, FSR 4 | ✅ | ✅ |
 | Noise reduction, anti-flicker, sharpness, anti-aliasing (FXAA, FSR 3.1.6 TAA), colour | ✅ | ✅ |
 | HDR capture, HDR video files, HDR output, VRR mode | ✅ | ✅ |
@@ -266,10 +301,14 @@ needed for its own frame generation**, and everything else works without it:
   <p align="center">
     <img src="docs/images/demo.jpg" width="720" alt="Abyssal Garden in VeyAmux: a stone whale fluke between kelp, with the swimming controls shown at the bottom">
   </p>
-- **PlayStation Remote Play** (PS5 and PS4, over your home network, no capture card): press **PlayStation** on the
-  start screen (or *PlayStation Remote Play* in the capture window).
-  - **Once:** log in to PlayStation Network. VeyAmux opens Sony's login page in your browser; afterwards you paste the
-    address the browser ends on, and VeyAmux reads your account ID from it.
+- **Remote Play** (no capture card): press **Remote Play** on the start screen. The window has four tabs:
+  PlayStation, PC (Moonlight), GeForce NOW and Xbox Cloud. Streams you played come back under *Continue playing* on
+  the start screen, and closing one from the menu also ends it on the service.
+- **PlayStation Remote Play** (PS5 and PS4, over your home network): the *PlayStation* tab (or *PlayStation Remote
+  Play* in the capture window).
+  - **Once:** log in to PlayStation Network. When VeyAmux's browser is installed (it comes with Xbox Cloud), Sony's
+    login page opens there and hands the answer back by itself. Otherwise it opens in your own browser, and you paste
+    the address the browser ends on; VeyAmux reads your account ID from it.
   - **Once per console:** on the console open *Settings → System → Remote Play → Link Device* (PS5) or *Settings →
     Remote Play Connection Settings → Add Device* (PS4), and type the 8-digit number into VeyAmux.
   - **Console not found?** Type its IP address under *Add a console by IP address* (shown on the console under
@@ -280,7 +319,10 @@ needed for its own frame generation**, and everything else works without it:
     PS5) and the sound come straight into VeyAmux, with all its processing.
   - **Controller:** your controller plays the game while the menu is closed (any controller; a DualSense or DualShock 4
     touchpad click counts as the touchpad button). **Select + Start** still opens the VeyAmux menu. Rumble from the
-    game reaches the controller.
+    game reaches the controller. On a PS5 with a **DualSense** on USB, its haptics and adaptive triggers work too (over
+    Bluetooth the haptics become rumble).
+  - **Rest mode:** *Put the console in rest mode* in the menu sends the console to sleep and closes the stream. (Remote
+    Play cannot turn a console fully off.)
   - **Delay:** the frame-time overlay (**F3**) shows the network, decoding and VeyAmux delay, their total, the bitrate
     and the packet loss. The console's own encoding (about 5–10 ms) cannot be measured.
   <p align="center">
@@ -289,6 +331,24 @@ needed for its own frame generation**, and everything else works without it:
   </p>
   - Built on the protocol library of [chiaki-ng](https://github.com/streetpea/chiaki-ng). Only on the local network for
     now (not over the internet).
+- **Your PC (Moonlight)**: the games and the desktop of a PC running [Sunshine](https://github.com/LizardByte/Sunshine)
+  (free). Add the PC by its IP address or name, press *Pair* and type the PIN into Sunshine's web page
+  (`https://localhost:47990` on the PC), then pick an app. 720p to 4K, 30 to 120 fps, HDR (10-bit), sound, controller
+  and rumble; with a DualSense, the PC gets a DualSense too (adaptive triggers). Built on
+  [moonlight-common-c](https://github.com/moonlight-stream/moonlight-common-c).
+- **GeForce NOW**: your GeForce NOW library with your own NVIDIA account, through
+  [OpenNOW](https://github.com/OpenCloudGaming/OpenNOW) (free and open source; not made by NVIDIA). The add-on (about
+  20 MB, built from OpenNOW's sources) is downloaded when you ask for it. Sign in with the code shown, on NVIDIA's page
+  (the button opens it, or `static-login.nvidia.com` on your phone). VeyAmux follows the queue, offers to continue or
+  end a session already running on the account, and on the free tier plays the queue's ad in VeyAmux. The sound comes
+  from the stream; HDR is shown in SDR for now.
+- **Xbox Cloud Gaming**: with [Better xCloud](https://github.com/redphx/better-xcloud) in
+  [ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium), which runs out of sight (about
+  150 MB, downloaded and checked when you ask for it). *Start Xbox Cloud* starts it; when you are not signed in, a
+  window opens for the Microsoft sign-in and closes by itself afterwards. The controller plays and steers Xbox's own
+  menus; in a game, the **Xbox / PS** button opens the stream menu (Better xCloud's settings are there too), and held
+  it opens VeyAmux's menu. Game Pass gives the whole cloud library; without it, games you own and free-to-play games
+  can be streamed (Microsoft decides which, and where).
 - **Capture cards** (V4L2 / UVC): every mode the card offers (NV12, YUYV, UYVY, P010 HDR, I420, RGB, MJPEG). The best
   come first: the largest uncompressed mode (recommended), 1080p uncompressed, and the same size at 60 fps. Mark up to
   three **favourite signals** with ☆; they come first, the one used last on top. If you pick a compressed MJPEG mode where the card also has an uncompressed one, VeyAmux says so. If the card drops out, or stalls when the console changes resolution, refresh rate or HDR,
@@ -430,6 +490,9 @@ it is drawn 1:1 instead of being stretched bilinearly: sharper when enlarged, no
   close the menu. While it is open, the controller only steers the menu (the game gets nothing): the D-pad or left
   stick moves, **A** chooses, left/right change a slider, **LB / RB** switch between the tabs and **B** closes. Xbox,
   PlayStation, Switch and most other controllers work.
+- **Typing with a controller**: under Steam (Game Mode, Big Picture, a Steam Deck or another handheld) **X** puts the
+  nearest text field in focus and opens Steam's own on-screen keyboard. What you type also shows in a line at the top
+  of the screen, so it stays visible above the keyboard.
 - **Steam Deck and touchscreens**: on the Deck, Select + Start are the **View (⧉)** and **Menu (☰)** buttons. The menu
   can also be opened without them: a tap on the touchscreen shows the controls with the menu button (a tap does not
   pause), and the right touchpad works as a mouse. On handhelds (Steam Deck, ROG Ally, Legion Go and other screens
@@ -597,7 +660,7 @@ hardware. It runs next to VeyAmux and does not touch it:
 · **F4** load state · **Backspace** (held) rewind · **L2** (held, consoles without L2) rewind
 
 **Controller:** **Select + Start** (or hold **Guide**) menu · **D-pad / stick** move · **A** choose · **B** close ·
-**LB / RB** menu tabs
+**LB / RB** menu tabs · **X** Steam's keyboard on a text field (under Steam)
 
 **Demo:** **W A S D** swim · **Q / E** down / up · **Shift** faster · drag with the mouse to look · **1–6** viewpoints ·
 controller sticks, triggers and **Y**
@@ -635,7 +698,8 @@ runs NVIDIA's DLSS network through Windows HIP).
 ```sh
 sudo apt install cmake ninja-build g++ pkg-config patchelf file python3 glslang-tools qt6-base-dev qt6-declarative-dev \
   qt6-svg-dev qt6-wayland libvulkan-dev libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev \
-  libpulse-dev libva-dev libpipewire-0.3-dev libarchive-dev qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-layouts \
+  libpulse-dev libva-dev libpipewire-0.3-dev libarchive-dev libssl-dev libcurl4-openssl-dev libjson-c-dev \
+  libminiupnpc-dev libevent-dev libopus-dev zlib1g-dev python3-cryptography qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-layouts \
   qml6-module-qtqml-workerscript qt6-shader-baker zsync
 ./scripts/build-appimage.sh          # -> dist/VeyAmux-x86_64.AppImage
 ```
@@ -650,6 +714,13 @@ sudo apt install cmake ninja-build g++ pkg-config patchelf file python3 glslang-
   (AGPL-3.0), the VeyAmux program as distributed is covered by the **AGPL-3.0**.
 - **PlayStation Remote Play:** [chiaki-ng](https://github.com/streetpea/chiaki-ng) v1.10.1 protocol library (AGPL-3.0
   with OpenSSL exception), with nanopb (zlib) and jerasure / gf-complete (BSD).
+- **Remote Play from a PC, GeForce NOW and Xbox Cloud:**
+  [moonlight-common-c](https://github.com/moonlight-stream/moonlight-common-c) (GPL-3.0, with enet and nanors, MIT);
+  the header of [OpenNOW](https://github.com/OpenCloudGaming/OpenNOW)'s streamer (MIT; the GeForce NOW add-on is built
+  from OpenNOW's sources and downloaded separately); [Better xCloud](https://github.com/redphx/better-xcloud) by redphx
+  (MIT). [ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium) is not part of VeyAmux: your
+  VeyAmux downloads its official portable build when you ask for it. GeForce NOW is NVIDIA's and Xbox Cloud Gaming is
+  Microsoft's; VeyAmux is not made or endorsed by Sony, Microsoft or NVIDIA.
 - **Third-party code:**
   - AMD FidelityFX SDK 1.1.4 + FSR 3.1.6 effect code from SDK 2.4.0 (MIT)
   - NVIDIA Image Scaling SDK (MIT)

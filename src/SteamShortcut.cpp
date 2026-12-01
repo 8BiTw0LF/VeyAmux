@@ -284,9 +284,9 @@ void features(QPainter& p, const QRectF& r) {
     struct Line { QString big, small; };
     const Line lines[] = {
         {"Lossless Scaling", "or free FSR 3.1 frame generation"},
-        {"PlayStation Remote Play", "PS5 · PS4"},
+        {"Remote Play", "PlayStation · Xbox Cloud · GeForce NOW · PC"},
         {"Jellyfin · Plex", "films and series, subtitles"},
-        {"Retro games", "26 consoles, run-ahead"},
+        {"Retro games", "30 consoles, RetroAchievements"},
     };
     // headline: 30 -> 60 FPS
     QFont head = artFontAt(92, QFont::Black, 96);
@@ -351,7 +351,7 @@ QMap<QString, QImage> artwork() {
         p.setFont(artFontAt(21, QFont::DemiBold, 104));
         p.setPen(QColor(255, 226, 212, 150));
         p.drawText(QRectF(40, 760, 520, 90), Qt::AlignHCenter | Qt::AlignTop | Qt::TextWordWrap,
-                   QStringLiteral("Upscaling · frame generation · 30 → 60 fps\nJellyfin · Plex · 26 retro consoles"));
+                   QStringLiteral("Upscaling · frame generation · 30 → 60 fps\nPlayStation · Xbox Cloud · GeForce NOW · PC\nJellyfin · Plex · 30 retro consoles"));
         out.insert("p", img);
     }
     {   // wide cover 920x430
