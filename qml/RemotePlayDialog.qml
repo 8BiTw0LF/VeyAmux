@@ -6,6 +6,9 @@ Item {
     id: dlg
     property var tr: function (k) { return k }
     property string selId: ""          // the console row that is open
+    // handhelds and small windows: the window is enlarged to fill the screen (everything in it grows alike)
+    property bool big: false
+    readonly property real k: big ? Math.max(1, Math.min((width - 24) / 680, (height - 24) / 720)) : 1
     signal closed()
     visible: false
 
@@ -92,7 +95,9 @@ Item {
     Rectangle {
         id: card
         anchors.centerIn: parent
-        width: Math.min(680, parent.width - 40); height: Math.min(720, parent.height - 40)
+        scale: dlg.k
+        width: dlg.big ? Math.min(900, (parent.width - 24) / dlg.k) : Math.min(680, parent.width - 40)
+        height: dlg.big ? (parent.height - 24) / dlg.k : Math.min(720, parent.height - 40)
         radius: 16 * Theme.round; color: Theme.surfaceDeep; border.color: Theme.border
         MouseArea { anchors.fill: parent }   // swallow clicks
 
