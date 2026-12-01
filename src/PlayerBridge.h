@@ -1132,7 +1132,9 @@ private:
     QProcess* psLoginBrowser_ = nullptr;
     bool userClosing_ = false;
     int psInUseRetries_ = 0;
-    bool psResting_ = false;           // rest mode asked for: the stream's end is expected
+    bool psResting_ = false;
+    bool psNotSeen_ = false;                  // the last start: the console was not seen on this network
+    QMetaObject::Connection psLoginWait_;     // the sign-in waits for VeyAmux's browser to be fetched           // rest mode asked for: the stream's end is expected
     int psNoPictureRetries_ = 0;        // a stream without a picture started again            // "already in use" tries again (reset when a stream gives a picture or a new start)          // stopSource: the user closed the source   // the PSN sign-in in VeyAmux's browser
     bool xcStopping_ = false;
     bool xcAutoSignIn_ = false;

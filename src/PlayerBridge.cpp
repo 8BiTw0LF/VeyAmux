@@ -194,9 +194,14 @@ PlayerBridge::PlayerBridge(const QString& shaderDir, QObject* parent)
                 }
                 const int tab = ps ? 0 : veyamux::CaptureSource::isMoonlight(dev) ? 1 : veyamux::CaptureSource::isGfn(dev) ? 2 : 3;
                 closeMedia();
+                // (not on this network and no sign-in for the internet: say that, the console's own reason means little then)
+                const bool away = ps && psNotSeen_ && !(psInternet() && psInternetReady());
                 psSay(translateMessage(q) + (ps && q.contains(QLatin1String("already in use"))
                                ? L(" (another device, e.g. PlayStation Portal or the PS App, may be connected; else restart the console)",
-                                   " (en anden enhed, fx PlayStation Portal eller PS-appen, kan være forbundet; ellers genstart konsollen)") : QString()), true);
+                                   " (en anden enhed, fx PlayStation Portal eller PS-appen, kan være forbundet; ellers genstart konsollen)")
+                               : away ? L(". The console is not on this network: to play away from home, press \"Log in for play over the internet\" first.",
+                                          ". Konsollen er ikke på dette netværk: for at spille ude fra skal du først trykke \"Log ind for spil over internettet\".")
+                               : QString()), true);
                 emit remoteStreamFailed(tab);
                 return;
             }

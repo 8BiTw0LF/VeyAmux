@@ -281,6 +281,25 @@ void PlayerBridge::psStopSearch() {
 // pasted by hand.
 void PlayerBridge::psOpenLogin() {
     const QString url = QString::fromStdString(rp::psnLoginUrl(clientDuid().toStdString()));
+    // without VeyAmux's browser it is fetched first: the system's browser cannot hand the answer back (and in Steam's
+    // Game Mode it is Steam's own browser, where the address cannot even be copied)
+    if (browseraddon::chromePath().isEmpty()) {
+        if (psLoginWait_) return;
+        psLoginWait_ = connect(this, &PlayerBridge::xcChanged, this, [this, url] {
+            if (xcState_ == "installing") {
+                psSay(L("Fetching VeyAmux's browser for the PlayStation sign-in (about 150 MB): %1 %", "Henter VeyAmux' browser til PlayStation-login (ca. 150 MB): %1 %").arg(xcProgress_), false);
+                return;
+            }
+            disconnect(psLoginWait_);
+            psLoginWait_ = {};
+            if (xcState_ == "ready" && !browseraddon::chromePath().isEmpty()) { psSay({}, false); psOpenLogin(); return; }
+            psSay(L("VeyAmux's browser could not be fetched; the sign-in opens in your own browser", "VeyAmux' browser kunne ikke hentes; login'et åbner i din egen browser"), true);
+            QDesktopServices::openUrl(QUrl(url));
+        });
+        psSay(L("Fetching VeyAmux's browser for the PlayStation sign-in (about 150 MB)...", "Henter VeyAmux' browser til PlayStation-login (ca. 150 MB)..."), false);
+        xcInstall();
+        return;
+    }
     if (!psPsnBrowser(url)) QDesktopServices::openUrl(QUrl(url));
 }
 
@@ -510,6 +529,7 @@ void PlayerBridge::psConnect(const QString& id) {
 
 void PlayerBridge::psConnectAgain(const QString& id) {
     psResting_ = false;
+    psNotSeen_ = false;
     const rp::Registered r = loadConsole(id);
     if (r.registKey.empty()) { psSay(L("Register the console first", "Registrér konsollen først"), true); return; }
     rp::startDiscovery();   // to see when it is awake
@@ -566,6 +586,7 @@ void PlayerBridge::psConnectAgain(const QString& id) {
             if (!ok) { msg = QString::fromStdString(ie); err = true; }
             return;
         }
+        if (!seenAny && !quit->load()) quit->post(this, [this] { psNotSeen_ = true; });
         // not seen as ready (another network segment, or discovery blocked by a firewall): connect anyway; if the
         // console really is asleep, the connection fails with the console's own reason
         std::fprintf(stderr, "Remote Play: the console was %s; connecting anyway\n", seenAny ? "seen but not ready" : "not seen by the search");
