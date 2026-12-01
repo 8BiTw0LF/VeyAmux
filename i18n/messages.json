@@ -200,7 +200,9 @@
   "The GeForce NOW add-on is not published yet": "GeForce NOW-tilføjelsen er ikke udgivet endnu",
   "The graphics card cannot use GeForce NOW's decoded video": "Grafikkortet kan ikke bruge GeForce NOW's afkodede video",
   "GeForce NOW's pictures could not be recorded": "GeForce NOW's billeder kunne ikke optages",
-  "GeForce NOW's stream could not start: ": "GeForce NOW's stream kunne ikke starte: "
+  "GeForce NOW's stream could not start: ": "GeForce NOW's stream kunne ikke starte: ",
+  "No Remote Play stream": "Ingen Remote Play-stream",
+  "The console did not take the rest mode request": "Konsollen tog ikke imod anmodningen om hviletilstand"
  },
  "de": {
   " (CPU)": " (CPU)",
@@ -497,7 +499,9 @@
   "The GeForce NOW add-on is not published yet": "Das GeForce-NOW-Add-on ist noch nicht veröffentlicht",
   "The graphics card cannot use GeForce NOW's decoded video": "Die Grafikkarte kann das dekodierte Video von GeForce NOW nicht verwenden",
   "GeForce NOW's pictures could not be recorded": "Die Bilder von GeForce NOW konnten nicht aufgezeichnet werden",
-  "GeForce NOW's stream could not start: ": "Der Stream von GeForce NOW konnte nicht starten: "
+  "GeForce NOW's stream could not start: ": "Der Stream von GeForce NOW konnte nicht starten: ",
+  "No Remote Play stream": "Kein Remote-Play-Stream",
+  "The console did not take the rest mode request": "Die Konsole hat die Ruhemodus-Anfrage nicht angenommen"
  },
  "es": {
   " (CPU)": " (CPU)",
@@ -794,7 +798,9 @@
   "The GeForce NOW add-on is not published yet": "El complemento de GeForce NOW aún no está publicado",
   "The graphics card cannot use GeForce NOW's decoded video": "La tarjeta gráfica no puede usar el vídeo decodificado de GeForce NOW",
   "GeForce NOW's pictures could not be recorded": "No se pudieron grabar las imágenes de GeForce NOW",
-  "GeForce NOW's stream could not start: ": "No se pudo iniciar la transmisión de GeForce NOW: "
+  "GeForce NOW's stream could not start: ": "No se pudo iniciar la transmisión de GeForce NOW: ",
+  "No Remote Play stream": "No hay transmisión de Remote Play",
+  "The console did not take the rest mode request": "La consola no aceptó la solicitud de modo de reposo"
  },
  "fr": {
   " (CPU)": " (CPU)",
@@ -1091,7 +1097,9 @@
   "The GeForce NOW add-on is not published yet": "Le module GeForce NOW n'est pas encore publié",
   "The graphics card cannot use GeForce NOW's decoded video": "La carte graphique ne peut pas utiliser la vidéo décodée de GeForce NOW",
   "GeForce NOW's pictures could not be recorded": "Les images de GeForce NOW n'ont pas pu être enregistrées",
-  "GeForce NOW's stream could not start: ": "Le flux de GeForce NOW n'a pas pu démarrer : "
+  "GeForce NOW's stream could not start: ": "Le flux de GeForce NOW n'a pas pu démarrer : ",
+  "No Remote Play stream": "Aucun flux Remote Play",
+  "The console did not take the rest mode request": "La console n'a pas accepté la demande de mode repos"
  },
  "nb": {
   " (CPU)": " (CPU)",
@@ -1388,7 +1396,9 @@
   "The GeForce NOW add-on is not published yet": "GeForce NOW-tillegget er ikke publisert ennå",
   "The graphics card cannot use GeForce NOW's decoded video": "Grafikkortet kan ikke bruke GeForce NOWs dekodede video",
   "GeForce NOW's pictures could not be recorded": "GeForce NOWs bilder kunne ikke tas opp",
-  "GeForce NOW's stream could not start: ": "GeForce NOWs strøm kunne ikke starte: "
+  "GeForce NOW's stream could not start: ": "GeForce NOWs strøm kunne ikke starte: ",
+  "No Remote Play stream": "Ingen Remote Play-strøm",
+  "The console did not take the rest mode request": "Konsollen tok ikke imot forespørselen om hvilemodus"
  },
  "ru": {
   " (CPU)": " (CPU)",
@@ -1685,7 +1695,9 @@
   "The GeForce NOW add-on is not published yet": "Дополнение GeForce NOW ещё не опубликовано",
   "The graphics card cannot use GeForce NOW's decoded video": "Видеокарта не может использовать декодированное видео GeForce NOW",
   "GeForce NOW's pictures could not be recorded": "Не удалось записать изображения GeForce NOW",
-  "GeForce NOW's stream could not start: ": "Не удалось запустить поток GeForce NOW: "
+  "GeForce NOW's stream could not start: ": "Не удалось запустить поток GeForce NOW: ",
+  "No Remote Play stream": "Нет потока Remote Play",
+  "The console did not take the rest mode request": "Консоль не приняла запрос на режим покоя"
  },
  "sv": {
   " (CPU)": " (CPU)",
@@ -1982,6 +1994,8 @@
   "The GeForce NOW add-on is not published yet": "GeForce NOW-tillägget är inte publicerat än",
   "The graphics card cannot use GeForce NOW's decoded video": "Grafikkortet kan inte använda GeForce NOW:s avkodade video",
   "GeForce NOW's pictures could not be recorded": "GeForce NOW:s bilder kunde inte spelas in",
-  "GeForce NOW's stream could not start: ": "GeForce NOW:s ström kunde inte starta: "
+  "GeForce NOW's stream could not start: ": "GeForce NOW:s ström kunde inte starta: ",
+  "No Remote Play stream": "Ingen Remote Play-ström",
+  "The console did not take the rest mode request": "Konsolen tog inte emot begäran om viloläge"
  }
 }

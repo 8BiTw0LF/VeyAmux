@@ -732,6 +732,14 @@ double Stream::fps() const { return p_ ? (p_->cfg.fps <= 30 ? 30.0 : 60.0) : 60.
 std::string Stream::name() const { return p_ ? p_->cfg.console.name + " (Remote Play)" : "Remote Play"; }
 
 bool active() { std::lock_guard l(g_activeM); return g_active != nullptr; }
+
+bool gotoBed(std::string& error) {
+    std::lock_guard l(g_activeM);
+    Stream::Impl* s = g_active;
+    if (!s || !s->started) { error = "No Remote Play stream"; return false; }
+    if (chiaki_session_goto_bed(&s->session) != CHIAKI_ERR_SUCCESS) { error = "The console did not take the rest mode request"; return false; }
+    return true;
+}
 uint64_t videoPackets() { return g_videoPackets.load(std::memory_order_relaxed); }
 
 DecodeTest decodeTest(const std::string& file, bool hevc) {

@@ -160,8 +160,13 @@ PlayerBridge::PlayerBridge(const QString& shaderDir, QObject* parent)
             // session, or just woken) is tried again a few times first.
             const std::string dev = curDevice_.toStdString();
             if (veyamux::CaptureSource::isRemotePlay(dev) && engine_.isOpen()) {
-                qWarning("Remote Play: the stream failed: %s", qPrintable(q));
+                if (!psResting_) qWarning("Remote Play: the stream failed: %s", qPrintable(q));
                 const bool ps = dev.rfind("ps:", 0) == 0;
+                if (ps && psResting_) {   // (rest mode asked for in the menu: the end is expected)
+                    stopSource();
+                    psSay(L("The console is going into rest mode", "Konsollen går i hviletilstand"), false);
+                    return;
+                }
                 if (ps && q.contains(QLatin1String("already in use")) && psInUseRetries_ < 4) {
                     const QString id = curDevice_.mid(3);
                     ++psInUseRetries_;
@@ -2017,6 +2022,7 @@ QString PlayerBridge::translateMessage(const QString& msg) const {
         "The graphics card cannot use GeForce NOW's decoded video",
         "GeForce NOW's pictures could not be recorded",
         "GeForce NOW's stream could not start: ",
+        "No Remote Play stream", "The console did not take the rest mode request",
         "Audio unavailable: ",
         "Capture audio unavailable: ",
         "Audio output unavailable: ",

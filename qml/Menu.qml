@@ -221,6 +221,8 @@ Rectangle {
         // closing what plays (with the controller too): a game, a film from the library, or a capture card, the
         // demo (Abyssal Garden) or a file - back to the start screen
         Item { visible: player.hasMedia || player.retroActive || media.playingFromLibrary; width: parent.width; height: 1 }
+        // a PlayStation stream: the console into rest mode (and the stream closed)
+        Btn { visible: player.psStreaming; text: tr("psRestMode"); onClicked: { menu.closeRequested(); player.psRestMode() } }
         Btn { visible: player.hasMedia || player.retroActive || media.playingFromLibrary; primary: true
             text: tr(player.retroActive ? "gameQuit" : media.playingFromLibrary ? "mediaStop" : "closeSource")
             onClicked: { menu.closeRequested(); if (media.playingFromLibrary) media.stopPlayback(); else player.stopSource() } }

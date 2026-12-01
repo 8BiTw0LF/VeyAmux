@@ -8,6 +8,7 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "psRestMode": "Put the console in rest mode",
         "gfnResumeOther": "Continue that game",
         "gfnEndOther": "End it and start the new one",
         "gfnOpenPage": "Open the NVIDIA sign-in page",
@@ -454,6 +455,7 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "psRestMode": "Sæt konsollen i hviletilstand",
         "gfnResumeOther": "Fortsæt det spil",
         "gfnEndOther": "Afslut det og start det nye",
         "gfnOpenPage": "Åbn NVIDIA's login-side",
@@ -900,6 +902,7 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "psRestMode": "Konsole in den Ruhemodus versetzen",
         "gfnResumeOther": "Dieses Spiel fortsetzen",
         "gfnEndOther": "Beenden und das neue starten",
         "gfnOpenPage": "NVIDIA-Anmeldeseite öffnen",
@@ -1322,6 +1325,7 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "psRestMode": "Poner la consola en modo de reposo",
         "gfnResumeOther": "Continuar ese juego",
         "gfnEndOther": "Terminarlo y empezar el nuevo",
         "gfnOpenPage": "Abrir la página de inicio de sesión de NVIDIA",
@@ -1744,6 +1748,7 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "psRestMode": "Mettre la console en mode repos",
         "gfnResumeOther": "Reprendre ce jeu",
         "gfnEndOther": "Le terminer et lancer le nouveau",
         "gfnOpenPage": "Ouvrir la page de connexion NVIDIA",
@@ -2166,6 +2171,7 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "psRestMode": "Försätt konsolen i viloläge",
         "gfnResumeOther": "Fortsätt det spelet",
         "gfnEndOther": "Avsluta det och starta det nya",
         "gfnOpenPage": "Öppna NVIDIAs inloggningssida",
@@ -2588,6 +2594,7 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "psRestMode": "Sett konsollen i hvilemodus",
         "gfnResumeOther": "Fortsett det spillet",
         "gfnEndOther": "Avslutt det og start det nye",
         "gfnOpenPage": "Åpne NVIDIAs påloggingsside",
@@ -3010,6 +3017,7 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "psRestMode": "Перевести консоль в режим покоя",
         "gfnResumeOther": "Продолжить ту игру",
         "gfnEndOther": "Завершить и запустить новую",
         "gfnOpenPage": "Открыть страницу входа NVIDIA",

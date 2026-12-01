@@ -250,6 +250,7 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(int psFps READ psFps WRITE setPsFps NOTIFY psChanged)            // 30 / 60
     Q_PROPERTY(bool psHdr READ psHdr WRITE setPsHdr NOTIFY psChanged)           // PS5: HDR picture
     Q_PROPERTY(bool psActive READ psActive NOTIFY mediaChanged)
+    Q_PROPERTY(bool psStreaming READ psStreaming NOTIFY mediaChanged)   // a PlayStation stream (not Moonlight etc.)
     // Moonlight (Moonlight.h): the PCs added, [{id, name, address, paired, online, currentGame, apps: [{id, name}]}];
     // the PIN shown while pairing; the picture asked for
     Q_PROPERTY(QVariantList mlHosts READ mlHosts NOTIFY psChanged)
@@ -719,6 +720,8 @@ public slots:
     bool psHdr() const;
     void setPsHdr(bool v);
     bool psActive() const;
+    bool psStreaming() const;
+    Q_INVOKABLE void psRestMode();     // the streamed console into rest mode, then the stream closes
     Q_INVOKABLE void psStartSearch();       // while the Remote Play window is open
     Q_INVOKABLE void psStopSearch();
     Q_INVOKABLE void psOpenLogin();         // the PlayStation Network login page in the browser
@@ -1046,6 +1049,7 @@ private:
     QProcess* psLoginBrowser_ = nullptr;
     bool userClosing_ = false;
     int psInUseRetries_ = 0;
+    bool psResting_ = false;           // rest mode asked for: the stream's end is expected
     int psNoPictureRetries_ = 0;        // a stream without a picture started again            // "already in use" tries again (reset when a stream gives a picture or a new start)          // stopSource: the user closed the source   // the PSN sign-in in VeyAmux's browser
     bool xcStopping_ = false;
     bool xcAutoSignIn_ = false;

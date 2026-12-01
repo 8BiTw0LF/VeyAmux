@@ -392,7 +392,7 @@ bool PlayerBridge::psStart(const QString& id, QString& error) {
     const uint64_t packetsAtStart = rp::videoPackets();
     const QString dev = "ps:" + id;
     QTimer::singleShot(12000, this, [this, id, dev, packetsAtStart] {
-        if (curDevice_ != dev || !engine_.isOpen()) return;
+        if (curDevice_ != dev || !engine_.isOpen() || psResting_) return;
         const uint64_t got = rp::videoPackets() - packetsAtStart;
         qInfo("Remote Play: %llu video packets in the first 12 s", (unsigned long long)got);
         if (got > 0) { psNoPictureRetries_ = 0; return; }
@@ -415,7 +415,28 @@ bool PlayerBridge::psStart(const QString& id, QString& error) {
     return true;
 }
 
+bool PlayerBridge::psStreaming() const { return engine_.isOpen() && curDevice_.startsWith(QLatin1String("ps:")); }
+
+void PlayerBridge::psRestMode() {
+    if (!psStreaming()) return;
+    std::string e;
+    if (!rp::gotoBed(e)) {
+        qWarning("Remote Play: rest mode failed: %s", e.c_str());
+        setStatus(translateMessage(QString::fromStdString(e)));
+        return;
+    }
+    qInfo("Remote Play: the console goes into rest mode");
+    psResting_ = true;
+    const QString dev = curDevice_;
+    // the console ends the stream itself; closed here too if it has not after 3 s
+    QTimer::singleShot(3000, this, [this, dev] {
+        if (curDevice_ == dev && engine_.isOpen()) stopSource();
+        psResting_ = false;
+    });
+}
+
 void PlayerBridge::psConnect(const QString& id) {
+    psResting_ = false;
     psInUseRetries_ = 0;
     psNoPictureRetries_ = 0;
     const rp::Registered r = loadConsole(id);
