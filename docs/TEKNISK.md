@@ -893,3 +893,15 @@ imens (`DISABLE_LSFGVK=1`), og VeyAmux' egen frame generation kører ikke. Skift
 nedbrudsvagt som lsfg-vk (`afmf/launching`, `afmf/disabledAfterCrash`, ryddes efter 8 s), og ikke i VeyAmux' egen
 gamescope (`VEYAMUX_AFMF=0`). `AFMF_LOG=2` får laget til at skrive, hvad det gør. Testet her med lavapipe, både
 installeret og medfølgende: laget hægter sig på VeyAmux' swapchain og genererer billeder.
+
+## Frame generation: måling og egne mellembilleder (Debug)
+`FsrFrameGen` kan lave mellembilleder på tre måder (`EnhanceSettings::fgInterp`, i Debug under *Frame gen.* →
+*Mellembilleder*): 0 AMD FSR 3.1.6's frame interpolation, 1 afmf-linux' interpolering porteret til HLSL
+(`shaders/LxAfmf.hlsl`: FidelityFX optical flow pr. 8×8-blok, begge billeder flyttet halvvejs og midlet, nuværende pixel
+hvor de er uenige, HUD-pixels bevaret, ingen bevægelse over 128 px eller efter sceneskift), 2 VeyAmux' egen
+(`shaders/LxInterp.hlsl`: det tætte sub-pixel-felt fra `MotionEstimator`, fixpunkt-søgning efter bevægelsen af det, der
+står ved pixlen halvvejs, ensidet ved billedkanten, og ved uenighed den side hvis felt passer). Benchmarket måler alle tre.
+`veyamux-fg-test <shaderDir> [abyssal | raw:fil:BxH]` er en hold-out-test: af en 60 fps-sekvens får hver metode kun hvert
+andet billede og laver det imellem, som sammenlignes med det rigtige (PSNR over hele billedet og over den del, der
+bevæger sig), med GPU-tid pr. billede; plus "blend" og "repeat" som reference. `--save` gemmer sekvensen, `--methods`
+vælger metoder, `--dump` gemmer et billede pr. metode.

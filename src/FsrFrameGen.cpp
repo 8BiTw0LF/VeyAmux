@@ -56,16 +56,19 @@ struct FsrFrameGen::Impl {
     bool sharedOk = false;
     FfxResourceInternal ofVector{}, ofScd{}, dilDepth{}, dilMv{}, prevDepth{};
     bool resOk = false;
-    ImageRes depth, motion, ofView;   // motion: zero field for the test hook (motion sign 0)
+    ImageRes depth, motion, ofView, scdView;   // motion: zero field for the test hook (motion sign 0)
     ImageRes prevImg, stable;         // previous real frame + per-pixel "unchanged for n frames" (static UI)
     bool havePrevImg = false;
-    VkPipeline staticPipe = VK_NULL_HANDLE, detailPipe = VK_NULL_HANDLE;
+    VkPipeline staticPipe = VK_NULL_HANDLE, detailPipe = VK_NULL_HANDLE, afmfPipe = VK_NULL_HANDLE, interpPipe = VK_NULL_HANDLE;
     std::unique_ptr<MotionEstimator> estimator;
     uint32_t w = 0, h = 0, ofW = 0, ofH = 0;
     uint64_t frameId = 0;
 
     explicit Impl(VkContext& c) : ctx(c) {}
-    ~Impl() { destroyAll(); if (staticPipe) ctx.destroy(staticPipe); if (detailPipe) ctx.destroy(detailPipe); }
+    ~Impl() {
+        destroyAll();
+        for (VkPipeline p : {staticPipe, detailPipe, afmfPipe, interpPipe}) if (p) ctx.destroy(p);
+    }
 
     void destroyAll() {
         if (ctx.device()) vkDeviceWaitIdle(ctx.device());
@@ -79,6 +82,7 @@ struct FsrFrameGen::Impl {
         if (sharedOk) iface.fpDestroyBackendContext(&iface, sharedId);
         sharedOk = false;
         ctx.destroyView(ofView);
+        ctx.destroyView(scdView);
         ctx.destroy(depth);
         ctx.destroy(motion);
         ctx.destroy(prevImg);
@@ -122,7 +126,8 @@ bool FsrFrameGen::ensure(uint32_t width, uint32_t height, std::string& error) {
         out = ctx_.createComputePipeline(code, error);
         return out != VK_NULL_HANDLE;
     };
-    if (!load("LxStatic", s.staticPipe) || !load("LxDetail", s.detailPipe)) return false;
+    if (!load("LxStatic", s.staticPipe) || !load("LxDetail", s.detailPipe) || !load("LxAfmf", s.afmfPipe) || !load("LxInterp", s.interpPipe))
+        return false;
 
     VkDeviceContext dc{ctx_.device(), ctx_.physical(), vkGetDeviceProcAddr};
     s.iface.device = ffxGetDeviceVK(&dc);
@@ -178,6 +183,11 @@ bool FsrFrameGen::ensure(uint32_t width, uint32_t height, std::string& error) {
     s.stable = ctx_.createImage(width, height, ctx_.lumaFormat(), u);
     const FfxResource ov = s.iface.fpGetResource(&s.iface, s.ofVector);
     s.ofView = ctx_.wrapImage(reinterpret_cast<VkImage>(ov.resource), VK_FORMAT_R16G16_SINT, s.ofW, s.ofH);
+    {
+        const FfxResource sc = s.iface.fpGetResource(&s.iface, s.ofScd);
+        if (sc.description.type != FFX_RESOURCE_TYPE_BUFFER && sc.resource)
+            s.scdView = ctx_.wrapImage(reinterpret_cast<VkImage>(sc.resource), VK_FORMAT_R32_UINT, sc.description.width, sc.description.height);
+    }
     if (!s.depth.image || !s.motion.image || !s.ofView.view || !s.prevImg.image || !s.stable.image) { error = "Out of GPU memory for frame generation"; return false; }
     s.w = width;
     s.h = height;
@@ -221,8 +231,39 @@ bool FsrFrameGen::record(VkCommandBuffer cb, const ImageRes& current, const Imag
     od.reset = reset;
     od.backbufferTransferFunction = transfer;
     od.minMaxLuminance = {lumMin, lumMax};
-    if (FfxErrorCode e = ffxOpticalflowContextDispatch(&s.of, &od); e != FFX_OK) { error = ffxErr("ffxOpticalflowContextDispatch", e); return false; }
-    ctx_.computeBarrier();
+    if (interp_ != kVeyAmux) {   // (VeyAmux's own interpolation uses its dense field only)
+        if (FfxErrorCode e = ffxOpticalflowContextDispatch(&s.of, &od); e != FFX_OK) { error = ffxErr("ffxOpticalflowContextDispatch", e); return false; }
+        ctx_.computeBarrier();
+    }
+
+    if (interp_ != kFsr) {
+        // afmf-linux's interpolation (block flow) or VeyAmux's own (dense field); the previous real frame is ours
+        if (interp_ == kVeyAmux) {
+            if (!s.estimator) s.estimator = std::make_unique<MotionEstimator>(ctx_, shaderDir_);
+            const ImageRes* mv = s.estimator->record(cb, current, reset || s.frameId <= 1, error);
+            if (!mv) return false;
+            if (s.havePrevImg && !reset) {
+                static const uint32_t iters = std::getenv("VEYAMUX_FG_ITERS") ? uint32_t(std::atoi(std::getenv("VEYAMUX_FG_ITERS"))) : 3u;
+                struct { uint32_t w, h; float hud; uint32_t iters; } ip{s.w, s.h, protectStatic_ ? 1.0f / 255.0f : 0.0f, iters};
+                const ImageRes* in[] = {&current, &s.prevImg, mv};
+                const ImageRes* out[] = {&output};
+                ctx_.dispatch(s.interpPipe, in, 3, out, 1, &ip, sizeof ip, (s.w + 7) / 8, (s.h + 7) / 8);
+            }
+        } else if (s.havePrevImg && !reset && s.scdView.view) {
+            struct { uint32_t w, h; float maxMotion, hud; } ap{s.w, s.h, 128.0f, protectStatic_ ? 1.0f / 255.0f : 0.0f};
+            const ImageRes* in[] = {&current, &s.prevImg, &s.ofView};
+            const ImageRes* out[] = {&s.scdView, &output};
+            ctx_.dispatch(s.afmfPipe, in, 3, out, 2, &ap, sizeof ap, (s.w + 7) / 8, (s.h + 7) / 8);
+        }
+        ctx_.computeBarrier();
+        VkImageCopy c{};
+        c.srcSubresource = c.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+        c.extent = {s.w, s.h, 1};
+        vkCmdCopyImage(cb, current.image, VK_IMAGE_LAYOUT_GENERAL, s.prevImg.image, VK_IMAGE_LAYOUT_GENERAL, 1, &c);
+        ctx_.computeBarrier();
+        s.havePrevImg = true;
+        return true;
+    }
 
     // 2) dense per-pixel motion (FSR's "game motion vectors"), in pixels. VeyAmux's own coarse-to-fine estimator, not
     //    the optical flow above: that one is whole-pixel per 8x8 block and reports no motion for the first ~6 frames

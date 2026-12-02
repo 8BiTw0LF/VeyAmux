@@ -111,6 +111,14 @@ Column {
     // AMD FSR 3.1.6 frame generation inside VeyAmux (free, open source); can be chosen next to Lossless Scaling
     Text { font.family: Theme.font; text: "AMD FSR 3.1.6"; color: Theme.label; font.pixelSize: 16; font.weight: Font.Medium; topPadding: 4 }
     Option { mode: 5; title: tr("fsrFg"); detail: tr("fsrFgHint") }
+    // VeyAmux Debug: which in-between frames (FSR 3.1.6 / afmf-linux's interpolation / VeyAmux's own), for comparing
+    Column {
+        visible: player.debugBuild && player.frameGenMode === 5
+        x: 34; width: root.width - 34; spacing: 4
+        Text { font.family: Theme.font; text: tr("fgInterp"); color: Theme.text; font.pixelSize: 16; font.weight: Font.Medium }
+        Segmented { width: parent.width; model: ["FSR 3.1.6", "afmf-linux", "VeyAmux"]; current: player.fgInterp; onPicked: (i) => player.fgInterp = i }
+        Text { font.family: Theme.font; width: parent.width; wrapMode: Text.Wrap; text: tr("fgInterpHint"); color: Theme.muted; font.pixelSize: 15 }
+    }
     SubToggle {   // still HUD pixels (text, map, gauges) come from the real frame in generated frames
         visible: player.frameGenMode === 5
         title: tr("hudLock"); detail: tr("hudLockHint")

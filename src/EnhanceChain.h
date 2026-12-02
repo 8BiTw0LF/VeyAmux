@@ -65,6 +65,9 @@ struct EnhanceSettings {
     float contrast = 1.0f;
     float saturation = 1.0f;
     FrameGenMode frameGen = FrameGenMode::Off;
+    // The in-between frames of FSR frame generation (FsrFrameGen::Interp): 0 FSR 3.1.6, 1 afmf-linux's interpolation,
+    // 2 VeyAmux's own (VeyAmux Debug; the benchmark measures each)
+    int fgInterp = 0;
     // "Retro TV": CRT-Geom (curved CRT, scanlines, aperture grille) as the last picture stage, at the output size.
     // Like frame generation it does not depend on the "Enhance" switch. retroLines: simulated lines (0 = the source's).
     bool retroTv = false;
@@ -246,6 +249,7 @@ private:
     ImageRes hudState_, hudPrev_[2], hudOut_;
     int hudCur_ = 0;
     bool hudLock_ = false, hudReset_ = true;
+    int fgInterp_ = 0;
     bool fgActive_ = false, fgRealPending_ = false, fgReset_ = true;
     std::string fgError_;
     bool recordFg(VkCommandBuffer cb);

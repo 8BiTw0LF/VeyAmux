@@ -1013,6 +1013,7 @@ void PlayerBridge::loadSettings() {
     s_.vrr = q.value("enh/vrr", false).toBool();
     s_.pacingRepair = q.value("enh/pacingRepair", false).toBool();
     s_.hudLock = q.value("enh/hudLock", false).toBool();
+    s_.fgInterp = veyamux::diag::kDebugBuild ? std::clamp(q.value("enh/fgInterp", 0).toInt(), 0, 2) : 0;   // (test builds only)
     // Default: Lossless Scaling 2x. The old in-app modes (1 AMD FSR / RIFE, 4 RIFE + Lossless Scaling) become 2x.
     {
         int fg = std::clamp(q.value("enh/frameGenMode", 2).toInt(), 0, 6);

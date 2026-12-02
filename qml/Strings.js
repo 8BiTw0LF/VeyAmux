@@ -8,6 +8,8 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "fgInterp": "In-between frames (test)",
+        "fgInterpHint": "Who makes the generated frames: AMD FSR 3.1.6, afmf-linux's interpolation (ported into VeyAmux) or VeyAmux's own (experimental). The benchmark measures all three.",
         "afmf": "AFMF 2× (afmf-linux, test)",
         "afmfHint": "An open-source, AFMF-like frame generation for Linux (afmf-linux, not AMD's own), shipped with VeyAmux; an afmf-linux you installed yourself is used first. VeyAmux starts again to turn it on or off.",
         "afmfActive": "AFMF is on for VeyAmux's window (%1).",
@@ -503,6 +505,8 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "fgInterp": "Mellembilleder (test)",
+        "fgInterpHint": "Hvem laver de genererede billeder: AMD FSR 3.1.6, afmf-linux' interpolering (porteret ind i VeyAmux) eller VeyAmux' egen (eksperimentel). Benchmarket måler alle tre.",
         "afmf": "AFMF 2× (afmf-linux, test)",
         "afmfHint": "En open source-frame generation til Linux, der ligner AFMF (afmf-linux, ikke AMD's egen), og som følger med VeyAmux; en afmf-linux, du selv har installeret, bruges først. VeyAmux starter igen for at slå den til eller fra.",
         "afmfActive": "AFMF er slået til for VeyAmux' vindue (%1).",
@@ -998,6 +1002,8 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "fgInterp": "Zwischenbilder (Test)",
+        "fgInterpHint": "Wer die erzeugten Bilder macht: AMD FSR 3.1.6, die Interpolation von afmf-linux (in VeyAmux portiert) oder die eigene von VeyAmux (experimentell). Der Benchmark misst alle drei.",
         "afmf": "AFMF 2× (afmf-linux, Test)",
         "afmfHint": "Eine quelloffene, AFMF-ähnliche Frame-Generierung für Linux (afmf-linux, nicht AMDs eigene), die mit VeyAmux kommt; ein selbst installiertes afmf-linux wird zuerst genutzt. VeyAmux startet zum Ein- oder Ausschalten neu.",
         "afmfActive": "AFMF ist für das Fenster von VeyAmux an (%1).",
@@ -1469,6 +1475,8 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "fgInterp": "Fotogramas intermedios (prueba)",
+        "fgInterpHint": "Quién crea los fotogramas generados: AMD FSR 3.1.6, la interpolación de afmf-linux (portada a VeyAmux) o la propia de VeyAmux (experimental). El benchmark mide las tres.",
         "afmf": "AFMF 2× (afmf-linux, prueba)",
         "afmfHint": "Una generación de fotogramas de código abierto similar a AFMF para Linux (afmf-linux, no la de AMD), incluida con VeyAmux; si instalaste afmf-linux tú mismo, se usa ese primero. VeyAmux se reinicia para activarla o desactivarla.",
         "afmfActive": "AFMF está activado para la ventana de VeyAmux (%1).",
@@ -1940,6 +1948,8 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "fgInterp": "Images intermédiaires (test)",
+        "fgInterpHint": "Qui crée les images générées : AMD FSR 3.1.6, l'interpolation d'afmf-linux (portée dans VeyAmux) ou celle de VeyAmux (expérimentale). Le benchmark mesure les trois.",
         "afmf": "AFMF 2× (afmf-linux, test)",
         "afmfHint": "Une génération d'images libre, proche d'AFMF, pour Linux (afmf-linux, pas celle d'AMD), fournie avec VeyAmux ; un afmf-linux que vous avez installé est utilisé en priorité. VeyAmux redémarre pour l'activer ou la désactiver.",
         "afmfActive": "AFMF est activé pour la fenêtre de VeyAmux (%1).",
@@ -2411,6 +2421,8 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "fgInterp": "Mellanbilder (test)",
+        "fgInterpHint": "Vem som gör de genererade bilderna: AMD FSR 3.1.6, afmf-linux interpolering (porterad till VeyAmux) eller VeyAmux egen (experimentell). Benchmarken mäter alla tre.",
         "afmf": "AFMF 2× (afmf-linux, test)",
         "afmfHint": "En AFMF-liknande bildgenerering med öppen källkod för Linux (afmf-linux, inte AMD:s egen) som följer med VeyAmux; ett afmf-linux du själv har installerat används först. VeyAmux startar om för att slå på eller av den.",
         "afmfActive": "AFMF är på för VeyAmux fönster (%1).",
@@ -2882,6 +2894,8 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "fgInterp": "Mellombilder (test)",
+        "fgInterpHint": "Hvem som lager de genererte bildene: AMD FSR 3.1.6, afmf-linux' interpolering (portert inn i VeyAmux) eller VeyAmux' egen (eksperimentell). Benchmarken måler alle tre.",
         "afmf": "AFMF 2× (afmf-linux, test)",
         "afmfHint": "En AFMF-lignende bildegenerering med åpen kildekode for Linux (afmf-linux, ikke AMDs egen) som følger med VeyAmux; en afmf-linux du selv har installert, brukes først. VeyAmux starter på nytt for å slå den av eller på.",
         "afmfActive": "AFMF er på for VeyAmux' vindu (%1).",
@@ -3353,6 +3367,8 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "fgInterp": "Промежуточные кадры (тест)",
+        "fgInterpHint": "Кто создаёт сгенерированные кадры: AMD FSR 3.1.6, интерполяция afmf-linux (перенесённая в VeyAmux) или собственная VeyAmux (экспериментальная). Бенчмарк измеряет все три.",
         "afmf": "AFMF 2× (afmf-linux, тест)",
         "afmfHint": "Открытая генерация кадров для Linux, похожая на AFMF (afmf-linux, не от AMD), поставляется с VeyAmux; установленный вами afmf-linux используется в первую очередь. Для включения и выключения VeyAmux перезапускается.",
         "afmfActive": "AFMF включён для окна VeyAmux (%1).",

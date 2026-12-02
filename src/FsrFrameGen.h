@@ -45,6 +45,11 @@ public:
     // one of them instead of FSR's smeared average (which flickers against the sharp real frames).
     void setKeepDetail(bool on) { keepDetail_ = on; }
     static constexpr float kStaticFrames = 6.0f;
+    // Which interpolation makes the in-between frame (the optical flow runs for all of them):
+    //   0 AMD FSR 3.1.6 frame interpolation, 1 afmf-linux's (block flow, ported), 2 VeyAmux's own (dense field)
+    enum Interp { kFsr = 0, kAfmf = 1, kVeyAmux = 2 };
+    void setInterpolator(int i) { interp_ = i; }
+    int interpolator() const { return interp_; }
     void release();
     // Test hook: copies the latest optical-flow vectors (int16x2 per 8x8 block) into a host buffer.
     bool debugCopyFlow(VkCommandBuffer cb, VkBuffer dst, uint32_t& w, uint32_t& h);
@@ -58,6 +63,7 @@ private:
     float motionSign_ = 1.0f;
     bool protectStatic_ = true;
     bool keepDetail_ = true;
+    int interp_ = kFsr;
 };
 
 } // namespace veyamux

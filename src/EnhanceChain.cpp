@@ -583,6 +583,7 @@ bool EnhanceChain::recordLive(VkCommandBuffer cb, int slot, const LiveInput& in,
     if (!ensureLive(in.w, in.h, ow, oh, error, dw, dh, in.reuse ? 0 : in.size)) return false;
     if (in.reuse && !uploadValid_) { error.clear(); return false; }   // the images were just made again
     hudLock_ = s.hudLock;
+    fgInterp_ = s.fgInterp;
     collectRetired();
     if (in.fmt == LiveInput::P010 && !rawY16_.image) {   // HDR capture: 16-bit planes, created on first use
         const VkImageUsageFlags u = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
@@ -794,6 +795,7 @@ bool EnhanceChain::recordFg(VkCommandBuffer cb) {
     }
     if (!fgActive_) { fgActive_ = true; fgReset_ = true; ++liveGen_; if (std::getenv("VEYAMUX_DEBUG_FG")) std::fprintf(stderr, "FG: on (%ux%u, HUD lock %d)\n", out8_.width, out8_.height, int(hudLock_)); }
     if (!fg_) fg_ = std::make_unique<FsrFrameGen>(ctx_, dir_);
+    if (fg_->interpolator() != fgInterp_) { fg_->setInterpolator(fgInterp_); fgReset_ = true; }
     ctx_.computeBarrier();
     const bool reset = fgReset_;
     std::string err;
