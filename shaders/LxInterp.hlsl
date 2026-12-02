@@ -1,18 +1,36 @@
 // VeyAmux for Linux: VeyAmux's own frame interpolation (experimental; measured against FSR 3.1.6 and afmf-linux's).
-// Input: the dense sub-pixel motion field of the current frame (MotionEstimator: "this pixel was at p + mv in the
-// previous frame"). For the in-between frame at a pixel y we want the motion of the content that is at y half-way:
-// a fixed point v = field(y - v/2), found in a few steps (with the block field this was a blur of both sides of an
-// edge). Both real frames are then fetched half-way along v; where they agree they are averaged, where they do not
-// (occlusion, a wrong vector) the sample that matches its own neighbourhood in the other frame better is taken,
-// instead of a ghost of both.
-cbuffer InterpParams : register(b0) { uint width; uint height; float hudThreshold; uint iterations; };
+// Two dense sub-pixel fields from MotionEstimator, one each way:
+//   back (t2): each pixel c of the current frame was at c + B(c) in the previous one,
+//   fwd  (t3): each pixel q of the previous frame is at q + F(q) in the current one.
+// For a pixel y of the in-between frame, each side finds the content that sits at y half-way: the current frame's
+// pixel c with c + B(c)/2 = y (fixed point v = B(y - v/2)), the previous frame's q with q + F(q)/2 = y (u = F(y - u/2)).
+// A side is trusted where its motion survives the round trip (B and F agree); content hidden in the other frame does
+// not, so at an occlusion the visible side wins instead of a ghost of both. Unchanged pixels on moving content (HUD)
+// are kept; content entering or leaving the picture exists on one side only.
+cbuffer InterpParams : register(b0) { uint width; uint height; float hudThreshold; uint iterations; uint variant; float sigma; uint p1, p2; };
 Texture2D<float4> cur : register(t0);
 Texture2D<float4> prev : register(t1);
-Texture2D<float4> field : register(t2);     // RGBA16F: mv.xy (pixels), confidence
+Texture2D<float4> back : register(t2);      // RGBA16F: mv.xy (pixels), confidence
+Texture2D<float4> fwd : register(t3);
+Texture2D<int2> blocks : register(t4);     // FidelityFX optical flow, one vector per 8x8 block (variant 3)
 RWTexture2D<float4> outImg : register(u0);
 SamplerState linearClamp : register(s1);
 
 float Diff(float3 a, float3 b) { const float3 d = abs(a - b); return max(max(d.r, d.g), d.b); }
+
+// how well a motion c explains the pixel y half-way: both frames, moved half-way along c, compared over a 3x3 patch
+float MatchCost(float2 y, float2 c, float2 inv) {
+    float e = 0.0;
+    [unroll] for (int j = -1; j <= 1; ++j)
+        [unroll] for (int i = -1; i <= 1; ++i) {
+            const float2 o = float2(i, j) * 1.5;
+            const float3 a = cur.SampleLevel(linearClamp, (y - 0.5 * c + o) * inv, 0).rgb;
+            const float3 b = prev.SampleLevel(linearClamp, (y + 0.5 * c + o) * inv, 0).rgb;
+            const float3 d = abs(a - b);
+            e += d.r + d.g + d.b;
+        }
+    return e;
+}
 
 [numthreads(8, 8, 1)]
 void main(uint3 id : SV_DispatchThreadID) {
@@ -20,30 +38,79 @@ void main(uint3 id : SV_DispatchThreadID) {
     const int2 pix = int2(id.xy);
     const float2 inv = 1.0 / float2(width, height);
     const float2 y = float2(pix) + 0.5;
-    // the motion of what is at y half-way: v such that the current frame's pixel at y - v/2 carries v
-    float2 v = field.SampleLevel(linearClamp, y * inv, 0).xy;
-    [loop] for (uint i = 0; i < iterations; ++i) v = field.SampleLevel(linearClamp, (y - 0.5 * v) * inv, 0).xy;
-    // static overlay (HUD): unchanged pixel on moving content
-    if (hudThreshold > 0.0 && dot(v, v) > 0.25 && Diff(cur[pix].rgb, prev[pix].rgb) <= hudThreshold) { outImg[pix] = cur[pix]; return; }
-    const float2 qa = y - 0.5 * v, qb = y + 0.5 * v;
-    const float4 a = cur.SampleLevel(linearClamp, qa * inv, 0);
-    const float4 b = prev.SampleLevel(linearClamp, qb * inv, 0);
-    // content entering or leaving the picture exists in one frame only: take that one
-    const float2 lim = float2(width, height);
-    const bool aIn = all(qa >= 0.0) && all(qa <= lim), bIn = all(qb >= 0.0) && all(qb <= lim);
-    if (aIn != bIn) { outImg[pix] = aIn ? a : b; return; }
-    const float d = Diff(a.rgb, b.rgb);
-    const float level = 0.5 * (dot(a.rgb, 1.0 / 3.0) + dot(b.rgb, 1.0 / 3.0));
-    const float dis = smoothstep(0.12, 0.45, d / (level + 0.05));
-    float4 c = 0.5 * (a + b);
-    if (dis > 0.0) {
-        // which side is the visible one: the content that is in both frames moves consistently with the field at its
-        // own position in that frame; an occluded side lands on pixels that carry other motion
-        const float2 va = field.SampleLevel(linearClamp, qa * inv, 0).xy;   // motion where the current sample sits
-        const float2 vb = field.SampleLevel(linearClamp, qb * inv, 0).xy;   // (approximation for the previous side)
-        const float ea = length(va - v), eb = length(vb - v);
-        const float4 pick = ea <= eb ? a : b;
-        c = lerp(c, pick, dis);
+    float2 v = back.SampleLevel(linearClamp, y * inv, 0).xy;
+    float2 u = fwd.SampleLevel(linearClamp, y * inv, 0).xy;
+    [loop] for (uint i = 0; i < iterations; ++i) {
+        v = back.SampleLevel(linearClamp, (y - 0.5 * v) * inv, 0).xy;
+        u = fwd.SampleLevel(linearClamp, (y - 0.5 * u) * inv, 0).xy;
     }
-    outImg[pix] = c;
+    // static overlay (HUD): unchanged pixel on moving content
+    if (hudThreshold > 0.0 && (dot(v, v) > 0.25 || dot(u, u) > 0.25) && Diff(cur[pix].rgb, prev[pix].rgb) <= hudThreshold) {
+        outImg[pix] = cur[pix];
+        return;
+    }
+    float2 qc = y - 0.5 * v;   // where the content is in the current frame
+    const float2 qp = y - 0.5 * u;   // ... and in the previous one
+    float4 a = cur.SampleLevel(linearClamp, qc * inv, 0);
+    const float4 b = prev.SampleLevel(linearClamp, qp * inv, 0);
+    // round trip: the current pixel's content in the previous frame (qc + v) should come back by -v, and vice versa
+    const float ec = length(fwd.SampleLevel(linearClamp, (qc + v) * inv, 0).xy + v);
+    const float ep = length(back.SampleLevel(linearClamp, (qp + u) * inv, 0).xy + u);
+    const float2 lim = float2(width, height);
+    const bool cIn = all(qc >= 0.0) && all(qc <= lim) && all(qc + v >= 0.0) && all(qc + v <= lim);
+    const bool pIn = all(qp >= 0.0) && all(qp <= lim) && all(qp + u >= 0.0) && all(qp + u <= lim);
+    if (variant == 3) {
+        // bilateral selection: the dense field's vector, its neighbours' and the block flow's compete on how well they
+        // match both frames half-way; then as variant 0 with the winner
+        float2 best = v; float bestE = MatchCost(y, v, inv) * sigma;   // (sigma < 1: a preference for the dense field)
+        uint bw, bh; blocks.GetDimensions(bw, bh);
+        const int2 bb = clamp(int2(y / 8.0), int2(0, 0), int2(bw, bh) - 1);
+        [unroll] for (int k = 0; k < 9; ++k) {
+            float2 cnd;
+            if (k < 5) {
+                const int2 o = k == 0 ? int2(0, 0) : (k == 1 ? int2(1, 0) : (k == 2 ? int2(-1, 0) : (k == 3 ? int2(0, 1) : int2(0, -1))));
+                cnd = float2(blocks.Load(int3(clamp(bb + o, int2(0, 0), int2(bw, bh) - 1), 0)));
+            } else {
+                const float2 o = k == 5 ? float2(6, 0) : (k == 6 ? float2(-6, 0) : (k == 7 ? float2(0, 6) : float2(0, -6)));
+                cnd = back.SampleLevel(linearClamp, (y + o) * inv, 0).xy;
+            }
+            const float e = MatchCost(y, cnd, inv);
+            if (e < bestE) { bestE = e; best = cnd; }
+        }
+        v = best;
+        qc = y - 0.5 * v;
+        a = cur.SampleLevel(linearClamp, qc * inv, 0);
+    }
+    if (variant == 0 || variant == 3) {
+        // one field only (back): average, and where the two samples disagree the side whose field fits
+        float4 c;
+        const float4 b0 = prev.SampleLevel(linearClamp, (y + 0.5 * v) * inv, 0);
+        const float d = Diff(a.rgb, b0.rgb);
+        const float level = 0.5 * (dot(a.rgb, 1.0 / 3.0) + dot(b0.rgb, 1.0 / 3.0));
+        const float dis = smoothstep(0.12, 0.45, d / (level + 0.05));
+        c = 0.5 * (a + b0);
+        if (dis > 0.0) {
+            const float ea = length(back.SampleLevel(linearClamp, qc * inv, 0).xy - v);
+            const float eb = length(back.SampleLevel(linearClamp, (y + 0.5 * v) * inv, 0).xy - v);
+            c = lerp(c, ea <= eb ? a : b0, dis);
+        }
+        const bool aIn = all(qc >= 0.0) && all(qc <= lim), bIn = all(y + 0.5 * v >= 0.0) && all(y + 0.5 * v <= lim);
+        if (aIn != bIn) c = aIn ? a : b0;
+        outImg[pix] = c;
+        return;
+    }
+    float wc = cIn ? exp(-ec * ec / (sigma + 0.02 * dot(v, v))) : 0.0;
+    float wp = pIn ? exp(-ep * ep / (sigma + 0.02 * dot(u, u))) : 0.0;
+    if (variant == 2) {
+        // agree: average; disagree: the side with the smaller round-trip error
+        const float dis = smoothstep(0.12, 0.45, Diff(a.rgb, b.rgb) / (0.5 * (dot(a.rgb, 1.0 / 3.0) + dot(b.rgb, 1.0 / 3.0)) + 0.05));
+        const float pickC = (cIn && (!pIn || ec <= ep)) ? 1.0 : 0.0;
+        wc = lerp(cIn ? 1.0 : 0.0, pickC, dis);
+        wp = lerp(pIn ? 1.0 : 0.0, 1.0 - pickC, dis);
+    }
+    if (wc + wp < 1e-3) {   // neither is sure: the one with the smaller error (or the side that exists)
+        wc = (cIn && (!pIn || ec <= ep)) ? 1.0 : 0.0;
+        wp = 1.0 - wc;
+    }
+    outImg[pix] = (a * wc + b * wp) / (wc + wp);
 }

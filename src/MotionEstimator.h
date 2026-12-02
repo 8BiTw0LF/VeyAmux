@@ -26,6 +26,10 @@ public:
     // reset: no usable previous frame (the field is cleared). Returns the motion field (valid until the next call).
     const ImageRes* record(VkCommandBuffer cb, const ImageRes& input, bool reset, std::string& error);
     const ImageRes& field() const { return field_[0]; }
+    // Right after record(): the same estimate the other way round (each pixel of the previous frame and where it is
+    // in the current one: "this pixel is at p + mv in the current frame"), from the same pyramids. For frame
+    // interpolation that sees both sides of an occlusion.
+    const ImageRes* recordReverse(VkCommandBuffer cb, std::string& error);
     void release();
 
     static constexpr int kMaxLevels = 7;
@@ -36,6 +40,10 @@ private:
     std::string dir_;
     VkPipeline luma_ = VK_NULL_HANDLE, lk_ = VK_NULL_HANDLE, fill_ = VK_NULL_HANDLE, select_ = VK_NULL_HANDLE;
     ImageRes lumA_[kMaxLevels], lumB_[kMaxLevels], field_[kMaxLevels], fieldT_[kMaxLevels];
+    ImageRes fieldR_[kMaxLevels], fieldRT_[kMaxLevels];   // the reverse estimate (made when first asked for)
+    bool lastValid_ = false;   // record() made a real estimate (not the cleared first field)
+    // the coarse-to-fine levels: motion of `a` relative to `b`, into f / ft
+    void levelsPass(VkCommandBuffer cb, ImageRes* a, ImageRes* b, ImageRes* f, ImageRes* ft);
     int levels_ = 0;
     bool curIsA_ = true, havePrev_ = false;
     uint32_t w_ = 0, h_ = 0;

@@ -231,7 +231,11 @@ bool FsrFrameGen::record(VkCommandBuffer cb, const ImageRes& current, const Imag
     od.reset = reset;
     od.backbufferTransferFunction = transfer;
     od.minMaxLuminance = {lumMin, lumMax};
-    if (interp_ != kVeyAmux) {   // (VeyAmux's own interpolation uses its dense field only)
+    // VeyAmux's own interpolation: variant 3 (default) picks per pixel among the dense field's vectors and the block
+    // flow's; 0 the dense field only; 1, 2 (tests) also the forward field (VEYAMUX_FG_VARIANT)
+    static const uint32_t vxVariant = std::getenv("VEYAMUX_FG_VARIANT") ? uint32_t(std::atoi(std::getenv("VEYAMUX_FG_VARIANT"))) : 3u;
+    const bool vxBlocks = vxVariant == 3;
+    if (interp_ != kVeyAmux || vxBlocks) {   // (VeyAmux's own interpolation uses its dense field, and the blocks in variant 3)
         if (FfxErrorCode e = ffxOpticalflowContextDispatch(&s.of, &od); e != FFX_OK) { error = ffxErr("ffxOpticalflowContextDispatch", e); return false; }
         ctx_.computeBarrier();
     }
@@ -242,12 +246,18 @@ bool FsrFrameGen::record(VkCommandBuffer cb, const ImageRes& current, const Imag
             if (!s.estimator) s.estimator = std::make_unique<MotionEstimator>(ctx_, shaderDir_);
             const ImageRes* mv = s.estimator->record(cb, current, reset || s.frameId <= 1, error);
             if (!mv) return false;
+            const uint32_t variant = vxVariant;
+            const ImageRes* mvR = mv;
+            if (variant == 1 || variant == 2) { mvR = s.estimator->recordReverse(cb, error); if (!mvR) return false; }
             if (s.havePrevImg && !reset) {
                 static const uint32_t iters = std::getenv("VEYAMUX_FG_ITERS") ? uint32_t(std::atoi(std::getenv("VEYAMUX_FG_ITERS"))) : 3u;
-                struct { uint32_t w, h; float hud; uint32_t iters; } ip{s.w, s.h, protectStatic_ ? 1.0f / 255.0f : 0.0f, iters};
-                const ImageRes* in[] = {&current, &s.prevImg, mv};
+                // variant 3: how much the dense field is preferred over the other candidates; 1, 2: round-trip tolerance
+                static const float sigma = std::getenv("VEYAMUX_FG_SIGMA") ? float(std::atof(std::getenv("VEYAMUX_FG_SIGMA"))) : (variant == 3 ? 0.9f : 1.0f);
+                struct { uint32_t w, h; float hud; uint32_t iters, variant; float sigma; uint32_t p1, p2; } ip{
+                    s.w, s.h, protectStatic_ ? 1.0f / 255.0f : 0.0f, iters, variant, sigma, 0, 0};
+                const ImageRes* in[] = {&current, &s.prevImg, mv, mvR, &s.ofView};
                 const ImageRes* out[] = {&output};
-                ctx_.dispatch(s.interpPipe, in, 3, out, 1, &ip, sizeof ip, (s.w + 7) / 8, (s.h + 7) / 8);
+                ctx_.dispatch(s.interpPipe, in, 5, out, 1, &ip, sizeof ip, (s.w + 7) / 8, (s.h + 7) / 8);
             }
         } else if (s.havePrevImg && !reset && s.scdView.view) {
             struct { uint32_t w, h; float maxMotion, hud; } ap{s.w, s.h, 128.0f, protectStatic_ ? 1.0f / 255.0f : 0.0f};
