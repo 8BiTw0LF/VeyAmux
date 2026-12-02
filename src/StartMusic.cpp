@@ -17,7 +17,7 @@ extern "C" {
 namespace veyamux {
 
 namespace {
-constexpr double kVolume = 0.15;     // never louder than 15 %
+constexpr double kVolume = 0.10;     // never louder than 10 %
 constexpr double kFadeIn = 3.0;      // the track's first seconds
 constexpr double kResumeFade = 0.8;  // back from a pause
 

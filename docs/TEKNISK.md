@@ -411,7 +411,17 @@ bygget af `cmake/chiaki.cmake` med system-OpenSSL, libcurl, json-c, miniupnpc, l
   Remote Play-vinduet åbner på fanen med årsagen (`remoteStreamFailed`).
 - **Hviletilstand:** menuens knap kalder `chiaki_session_goto_bed` (`rp::gotoBed`) og lukker streamen; slutningen
   regnes ikke som fejl (`psResting_`). Remote Play har ingen kommando til at slukke helt.
-- **Ikke med endnu:** forbindelse over internettet (PSN holepunch), mikrofon, gyro og touchpad-bevægelser.
+- **Over internettet (2.4):** PSN-login'et bærer pc'ens enheds-ID (`chiaki_holepunch_generate_client_device_uid`) i
+  `duid=` og gemmer refresh-token'et (`ps/psnRefresh`, hemmeligt). En konsol, der ikke ses på nettet, nås med
+  chiaki-ng's holepunch: refresh → `list_devices` → `session_init` → UPnP → `session_create` → offer → `session_start`
+  → CTRL-hul; sessionen gives videre i `ChiakiConnectInfo.holepunch_session`. PSN's push-tjeneste går over wss://, og
+  Ubuntus libcurl 8.5 har ikke WebSockets, så curl 8.11.1 bygges statisk ind (`cmake/curl.cmake`).
+- **Controller (2.4):** bevægelse fra DualSense/DS4's hidraw-rapporter (USB 0x01 fra byte 16, BT 0x31 fra 17; DS4 13 /
+  15) eller Steam Decks egen IMU gennem chiakis orientation tracker; touchpad fra Steam Decks pads (hidraw-
+  tilstandsrapport), evdev-touchpads, eller touchskærm/mus på billedet (`src/HidInput.cpp`). Select alene er PS-knappen
+  (slip før 0,4 s = tryk 120 ms, holdt = holdt), sammen med Start aldrig noget. Mikrofonen: standard-input via
+  pa_simple → Opus 48 kHz mono, 10 ms. Haptik til / som rumble / fra og styrke 25–100 %.
+- **Når streamen slutter:** spørg, hviletilstand (lukning og Home lægger konsollen i seng) eller lad den være tændt.
 - **Forsinkelse (F3-overlayet):**
   - **Netværk:** halvdelen af den rundtur, chiakis senkusha-test måler ved start (`session.rtt_us`).
   - **Afkodning:** fra en hel frame er modtaget, til billedet er afkodet (glidende gennemsnit).
@@ -829,3 +839,23 @@ Licens: GPL-3.0 (som det oprindelige Veyra-NRVideo, som VeyAmux bygger på). Tre
 
 Testværktøjer i build-mappen: `veyamux-upscale-test <shaders> <in.rgba> <w> <h> <frames> <out.rgba> sgsr|fsr|fsr1|nis [skala]` (hele forbedringskæden, til
 PSNR-sammenligning af opskaleringsmetoderne; `VEYAMUX_TEST_NR=tilstand,styrke` slår støjreduktion til).
+
+## Startskærmens baggrunde og musik (2.4)
+- **Baggrunde:** `shaders/qt/themebg.frag` (Code, Inferno, Retro) tegnes i et lag i halv opløsning; Vice er
+  `shaders/qt/vicebg.frag` i fuld størrelse over brugerens eget billede (`assets/vice`): gaden uden de store palmer
+  (malet til bag dem), palmerne som eget RGBA-lag, og to vindfelter (704×384, RGB = bøjning x, drejning x, drejning y
+  i pixels, −24..24 → 0..1). Forskydningen er lineær i vinden: `bøjning · s + drejning · (s' − 0,45)`, hvor `s'` er
+  vinden 0,35 s før (kronerne kommer lidt efter stammen); bøjning y = 0,08 · bøjning x. Bilen, folkene og lyset fra
+  forlygterne er fjernet med LaMa-inpainting før indbygningen. En timer på 33 ms kører kun, mens startskærmen ses og
+  vinduet er fremme; intet med Qt's software-renderer. Slås fra under *System* (`ui/animBg`).
+- **Musik:** `src/StartMusic.cpp` afkoder `assets/music/nexus3.opus` (Opus 64 kbit/s) fra hukommelsen med FFmpeg og
+  spiller den med PulseAudio på sin egen tråd: 3 s fade ind, højst 10 % lydstyrke, i loop, pause (0,8 s fade ind igen)
+  når noget afspilles. `ui/music`.
+
+## Streamingtjenester (2.4)
+Netflix, Prime Video, Disney+ og HBO Max på *Medier*-siden (`src/PlayerBridgeWeb.cpp`). Tjenestens side kører i VeyAmux'
+browser (ungoogled-chromium, egen profil) uden vindue; fanens billede og lyd kommer over Xbox Cloud-fanebroen
+(`web:`-kilde, `xcloud/web/tabcast.js`). Input sendes tilbage som betroet browser-input over Chromiums DevTools-rør
+(`--remote-debugging-pipe`, fd 3/4): mus/touch, tastatur, controlleren som taster. Widevine sendes aldrig med: brugerens
+egen kopi (Chrome, Chromium, Brave, Firefox, Flatpaks) kopieres til browserens `WidevineCdm`. Billede og lyd fra en
+streamingtjeneste optages, gemmes, streames, sendes til OBS eller screenshottes aldrig.

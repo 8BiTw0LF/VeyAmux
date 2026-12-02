@@ -86,18 +86,43 @@ Window {
             readonly property bool on: player.animatedBackground && GraphicsInfo.api !== GraphicsInfo.Software
             readonly property bool running: on && startCol.visible && win.visible && win.visibility !== Window.Minimized &&
                                             Qt.application.state === Qt.ApplicationActive && !lib.visible
+            readonly property bool vice: Theme.name === "vice"
             visible: on
-            layer.enabled: on
-            layer.smooth: true
-            layer.textureSize: Qt.size(Math.max(2, Math.round(width / 2)), Math.max(2, Math.round(height / 2)))
             property real time: 0
-            ShaderEffect {
+            // Vice: a picture, drawn at full size (four texture reads a pixel); loaded only while it is shown
+            Loader {
                 anchors.fill: parent
+                active: themeBg.on && themeBg.vice
+                sourceComponent: ShaderEffect {
+                    property real time: themeBg.time
+                    property real aspect: width / Math.max(1, height)
+                    property var bg: viceBg
+                    property var palms: vicePalms
+                    property var windPalms: viceWindPalms
+                    property var windSmall: viceWindSmall
+                    Image { id: viceBg; source: "qrc:/assets/vice/vice-bg.jpg"; visible: false; smooth: true; cache: false }
+                    Image { id: vicePalms; source: "qrc:/assets/vice/vice-palms.png"; visible: false; smooth: true; cache: false }
+                    Image { id: viceWindPalms; source: "qrc:/assets/vice/vice-wind-palms.png"; visible: false; smooth: true; cache: false }
+                    Image { id: viceWindSmall; source: "qrc:/assets/vice/vice-wind-small.png"; visible: false; smooth: true; cache: false }
+                    fragmentShader: "qrc:/shaders/vicebg.frag.qsb"
+                }
+            }
+            // the others: drawn by a shader at half resolution
+            Item {
+              anchors.fill: parent
+              visible: !themeBg.vice
+              layer.enabled: themeBg.on && !themeBg.vice
+              layer.smooth: true
+              layer.textureSize: Qt.size(Math.max(2, Math.round(width / 2)), Math.max(2, Math.round(height / 2)))
+              ShaderEffect {
+                anchors.fill: parent
+                visible: !themeBg.vice
                 property real time: themeBg.time
                 property real theme: ({ vice: 0, code: 1, inferno: 2, retro: 3 })[Theme.name] || 0
                 property real aspect: width / Math.max(1, height)
                 property real cells: Math.max(40, Math.round(width / 28))
                 fragmentShader: "qrc:/shaders/themebg.frag.qsb"
+              }
             }
             Timer {
                 interval: 33; repeat: true; running: themeBg.running

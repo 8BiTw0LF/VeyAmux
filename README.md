@@ -11,10 +11,10 @@
 
 <p align="center">
   Upscaling (NIS · SGSR · FSR&nbsp;3.1.6 · <b>FSR&nbsp;4</b> AI upscaling) · AMD Anti-Lag / NVIDIA Reflex · noise reduction · anti-flicker · FSR&nbsp;3.1.6 TAA · frame generation (Lossless Scaling or free FSR&nbsp;3.1.6) ·
-  HDR · <b>Remote Play</b>: PlayStation (PS5 / PS4), your PC (Sunshine), GeForce NOW and Xbox Cloud · <b>Media</b>: your folders, Jellyfin and Plex, with subtitles ·
+  HDR · <b>Remote Play</b>: PlayStation (PS5 / PS4, at home or over the internet), your PC (Sunshine), GeForce NOW and Xbox Cloud · <b>Media</b>: your folders, Jellyfin, Plex and streaming services, with subtitles ·
   <b>Games</b>: 30 retro consoles up to N64, Dreamcast and PSP, from your own folder, with box art and RetroAchievements · Retro TV (CRT) and pixel-perfect scaling · replay, recording and
   live streaming · window or screen as a source · built-in 3D demo · controller support · Steam Deck · one-click Steam
-  shortcut with artwork · 8 languages
+  shortcut with artwork · moving start screen with music · 8 languages
   <br>
   <a href="https://github.com/8BiTw0LF/VeyAmux/releases/latest"><b>Download the latest release</b></a> ·
   GPL-3.0 (the program: AGPL-3.0, see below) · Linux port of <a href="https://github.com/Likely7/Veyra-NRVideo">Veyra-NRVideo 2.1.5</a>
@@ -25,6 +25,40 @@
 </p>
 
 ---
+
+## New in 2.4
+
+**PlayStation Remote Play over the internet**, streaming services on the Media page, a lot more of the controller on
+the PlayStation, and a start screen that moves and plays music.
+
+- **PlayStation over the internet:** play your PS5 or PS4 away from home, from a hotspot or another network. Sign in
+  to PlayStation Network once more in the Remote Play window; a console that is not on your network is then reached
+  through PSN by itself.
+- **PlayStation stream:**
+  - **Picture:** 360p and 540p next to 720p and 1080p, and the bitrate automatic or 5 to 30 Mbit/s.
+  - **Controller:** DualSense haptics on, as rumble or off, and the vibration strength. **Motion** (gyro) from a
+    DualSense, DualShock 4 or a Steam Deck. The **touchpad** from the touchscreen or mouse on the picture, or from a
+    handheld's own touchpads (Steam Deck, Legion Go and others). The PS5's **microphone** from the menu.
+  - **Select is the PS button:** a tap is a PS press, held it is the PS button held. Select + Start is still VeyAmux's
+    menu and sends nothing to the console.
+  - **When the stream ends:** ask, put the console in rest mode, or leave it on.
+  - On handhelds the Remote Play window fills the screen.
+- **Your PC (Moonlight): Wake-on-LAN.** A PC that is off or asleep gets a *Wake* button, and *Play* wakes it and waits
+  for it.
+- **GeForce NOW: HDR** (H.265, 10-bit) and **Xbox Cloud: the microphone**, both as options.
+- **Streaming services on the Media page:** Netflix, Prime Video, Disney+ and HBO Max, under *Streaming*. The service
+  plays in VeyAmux's own browser, and its picture gets VeyAmux's upscaling and processing. Protected films need
+  Widevine, which VeyAmux never ships: it uses the copy from your own Chrome, Chromium, Brave or Firefox. A streaming
+  service's picture and sound are never recorded, kept for a replay, streamed or screenshotted.
+- **Nintendo DS:** the touchscreen works with the mouse or the touchscreen on the game's picture.
+- **A moving start screen,** one per theme: Vice is a neon seafront at sunset with palms swaying in the wind, Code
+  falling code, Inferno flames, and Retro is beige console plastic with a power LED that blinks now and then. It runs
+  only on the start screen and stops as soon as anything plays (*System → Moving background on the start screen* turns it off).
+- **Start music:** "Nexus 3" by 8BiTw0LF fades in on the start screen at a low volume and pauses whenever anything
+  plays. The note button on the start screen and *System* turn it off, and VeyAmux remembers it.
+- **Fixes:** the first install of VeyAmux's browser works (it always failed the first time), the PlayStation sign-in
+  no longer ends on a blank page in Steam's Game Mode, and VeyAmux no longer crashes when closed during an Xbox Cloud
+  stream.
 
 ## New in 2.3
 
@@ -225,7 +259,7 @@ scaling, HUD lock and the VRR warning. New in 1.4: SGSR upscaling and Abyssal Ga
 ## What is VeyAmux?
 
 VeyAmux shows the picture from a **capture card** (a PlayStation, Xbox, Switch or another PC), over
-**Remote Play** with no capture card (a **PS5 or PS4** on your home network, your own **PC** through Sunshine,
+**Remote Play** with no capture card (a **PS5 or PS4** at home or over the internet, your own **PC** through Sunshine,
 **GeForce NOW** and **Xbox Cloud Gaming**), from a **window or a whole
 screen** on your desktop, from your **films and series** (folders, Jellyfin, Plex) or from **retro games** in your own
 folder, and makes it look better on your graphics card. It can:
@@ -266,8 +300,9 @@ needed for its own frame generation**, and everything else works without it:
 |---|:---:|:---:|
 | Capture cards, video files, windows and screens | ✅ | ✅ |
 | Media: your folders, Jellyfin, Plex (Plex outside the home network: Plex Pass / Remote Watch Pass), subtitles, sound tracks | ✅ | ✅ |
+| Streaming services: Netflix, Prime Video, Disney+, HBO Max (your own subscription; Widevine from your own browser) | ✅ | ✅ |
 | Games: 30 consoles up to N64, Dreamcast and PSP, and arcade (emulators fetched from libretro, BIOS files your own); RetroAchievements with your own account | ✅ | ✅ |
-| Remote Play: PlayStation (PS5 / PS4 on the home network), your PC (Sunshine) | ✅ | ✅ |
+| Remote Play: PlayStation (PS5 / PS4, at home or over the internet), your PC (Sunshine) | ✅ | ✅ |
 | Remote Play: GeForce NOW (your NVIDIA account) and Xbox Cloud Gaming (your Microsoft account; Game Pass for the whole library) | ✅ | ✅ |
 | Upscaling: NIS, SGSR, FSR 3.1.6, FSR 4 | ✅ | ✅ |
 | Noise reduction, anti-flicker, sharpness, anti-aliasing (FXAA, FSR 3.1.6 TAA), colour | ✅ | ✅ |
@@ -304,8 +339,8 @@ needed for its own frame generation**, and everything else works without it:
 - **Remote Play** (no capture card): press **Remote Play** on the start screen. The window has four tabs:
   PlayStation, PC (Moonlight), GeForce NOW and Xbox Cloud. Streams you played come back under *Continue playing* on
   the start screen, and closing one from the menu also ends it on the service.
-- **PlayStation Remote Play** (PS5 and PS4, over your home network): the *PlayStation* tab (or *PlayStation Remote
-  Play* in the capture window).
+- **PlayStation Remote Play** (PS5 and PS4, at home or over the internet): the *PlayStation* tab (or *PlayStation
+  Remote Play* in the capture window).
   - **Once:** log in to PlayStation Network. When VeyAmux's browser is installed (it comes with Xbox Cloud), Sony's
     login page opens there and hands the answer back by itself. Otherwise it opens in your own browser, and you paste
     the address the browser ends on; VeyAmux reads your account ID from it.
@@ -315,40 +350,46 @@ needed for its own frame generation**, and everything else works without it:
     *Settings → Network → Connection Status*). VeyAmux then asks it directly, which also works across subnets, VPNs and
     firewalls that drop the answer to the network-wide search, and it can be registered even if it never answers the
     search.
-  - **Then:** press **Play**. A console in rest mode is woken up. The picture (720p or 1080p, 30 or 60 fps, HDR on the
-    PS5) and the sound come straight into VeyAmux, with all its processing.
+  - **Then:** press **Play**. A console in rest mode is woken up. The picture (360p to 1080p, 30 or 60 fps, HDR on the
+    PS5, the bitrate automatic or 5 to 30 Mbit/s) and the sound come straight into VeyAmux, with all its processing.
+  - **Away from home:** a console that is not on your network is reached over the internet through PSN by itself
+    (sign in to PSN once more after updating from 2.3 or older).
   - **Controller:** your controller plays the game while the menu is closed (any controller; a DualSense or DualShock 4
     touchpad click counts as the touchpad button). **Select + Start** still opens the VeyAmux menu. Rumble from the
     game reaches the controller. On a PS5 with a **DualSense** on USB, its haptics and adaptive triggers work too (over
-    Bluetooth the haptics become rumble).
+    Bluetooth the haptics become rumble; haptics on, as rumble or off, and the strength, in the window). **Select**
+    alone is the PS button (a tap, or held). **Motion** comes from a DualSense, DualShock 4 or Steam Deck. The
+    **touchpad** is the touchscreen or mouse on the picture, or a handheld's own touchpads. The PS5's **microphone** is
+    in the menu.
   - **Rest mode:** *Put the console in rest mode* in the menu sends the console to sleep and closes the stream. (Remote
-    Play cannot turn a console fully off.)
+    Play cannot turn a console fully off.) *When the stream ends* in the window chooses: ask, rest mode, or leave it on.
   - **Delay:** the frame-time overlay (**F3**) shows the network, decoding and VeyAmux delay, their total, the bitrate
     and the packet loss. The console's own encoding (about 5–10 ms) cannot be measured.
   <p align="center">
     <img src="docs/images/remote-play.png" width="520" alt="The PlayStation Remote Play window: the linked PlayStation Network account, a registered PS5 with Play, login passcode and Forget, and the picture choices 720p/1080p, 30/60 fps and HDR">
     <br><sub>The Remote Play window (example console).</sub>
   </p>
-  - Built on the protocol library of [chiaki-ng](https://github.com/streetpea/chiaki-ng). Only on the local network for
-    now (not over the internet).
+  - Built on the protocol library of [chiaki-ng](https://github.com/streetpea/chiaki-ng), with its PSN hole punching
+    for the internet.
 - **Your PC (Moonlight)**: the games and the desktop of a PC running [Sunshine](https://github.com/LizardByte/Sunshine)
   (free). Add the PC by its IP address or name, press *Pair* and type the PIN into Sunshine's web page
   (`https://localhost:47990` on the PC), then pick an app. 720p to 4K, 30 to 120 fps, HDR (10-bit), sound, controller
-  and rumble; with a DualSense, the PC gets a DualSense too (adaptive triggers). Built on
+  and rumble; with a DualSense, the PC gets a DualSense too (adaptive triggers). A PC that is off or asleep is woken
+  over the network (Wake-on-LAN, *Wake* or *Play*). Built on
   [moonlight-common-c](https://github.com/moonlight-stream/moonlight-common-c).
 - **GeForce NOW**: your GeForce NOW library with your own NVIDIA account, through
   [OpenNOW](https://github.com/OpenCloudGaming/OpenNOW) (free and open source; not made by NVIDIA). The add-on (about
   20 MB, built from OpenNOW's sources) is downloaded when you ask for it. Sign in with the code shown, on NVIDIA's page
   (the button opens it, or `static-login.nvidia.com` on your phone). VeyAmux follows the queue, offers to continue or
   end a session already running on the account, and on the free tier plays the queue's ad in VeyAmux. The sound comes
-  from the stream; HDR is shown in SDR for now.
+  from the stream; HDR (H.265, 10-bit) is an option in the window.
 - **Xbox Cloud Gaming**: with [Better xCloud](https://github.com/redphx/better-xcloud) in
   [ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium), which runs out of sight (about
   150 MB, downloaded and checked when you ask for it). *Start Xbox Cloud* starts it; when you are not signed in, a
   window opens for the Microsoft sign-in and closes by itself afterwards. The controller plays and steers Xbox's own
   menus; in a game, the **Xbox / PS** button opens the stream menu (Better xCloud's settings are there too), and held
   it opens VeyAmux's menu. Game Pass gives the whole cloud library; without it, games you own and free-to-play games
-  can be streamed (Microsoft decides which, and where).
+  can be streamed (Microsoft decides which, and where). The microphone can be turned on in the window.
 - **Capture cards** (V4L2 / UVC): every mode the card offers (NV12, YUYV, UYVY, P010 HDR, I420, RGB, MJPEG). The best
   come first: the largest uncompressed mode (recommended), 1080p uncompressed, and the same size at 60 fps. Mark up to
   three **favourite signals** with ☆; they come first, the one used last on top. If you pick a compressed MJPEG mode where the card also has an uncompressed one, VeyAmux says so. If the card drops out, or stalls when the console changes resolution, refresh rate or HDR,
@@ -374,11 +415,18 @@ needed for its own frame generation**, and everything else works without it:
   - **Subtitles and sound:** the buttons next to *Home* in the bottom bar (or the top of the menu) list the sound
     tracks and the subtitles. **S** steps through the subtitles.
   - Sign-ins are kept in VeyAmux's settings (hidden in debug reports) and only ever sent in HTTP headers.
+  - **Streaming:** Netflix, Prime Video, Disney+ and HBO Max are listed under *Streaming* on the left. *Sign in* opens
+    the service in a window of VeyAmux's browser (the one Xbox Cloud uses, fetched when you ask); *Watch* plays it in
+    VeyAmux with its upscaling and processing, steered with the mouse, the touchscreen, the keyboard or the controller.
+    Protected films need Widevine: VeyAmux never ships it, but copies the one from your own Chrome, Chromium, Brave or
+    Firefox. A streaming service's picture and sound are never recorded, kept for a replay, streamed, sent to OBS or
+    screenshotted.
 - **Games** (start screen): pick your games folder once.
   - **Systems:** NES and Famicom Disk System, Super Nintendo, Game Boy, Game Boy Color, Game Boy Advance, Virtual
     Boy, Mega Drive / Genesis, Master System, Game Gear, SG-1000, Mega-CD, 32X, Saturn, PC Engine / TurboGrafx-16, PC
     Engine CD, PlayStation, Nintendo 64, Nintendo DS, Dreamcast, PSP, Atari 2600, Atari 7800, Atari Lynx, Neo Geo
-    Pocket (Color), WonderSwan (Color) and arcade. Nintendo DS games that need the touchscreen cannot be played yet.
+    Pocket (Color), WonderSwan (Color) and arcade. On the Nintendo DS the mouse or the touchscreen on the game's
+    picture is the DS touchscreen.
   - **Emulators:** found or fetched by themselves (libretro cores; your own RetroArch's are used first). Some need
     BIOS files (PlayStation's is optional, Mega-CD, Saturn and PC Engine CD need theirs): put them in the folder
     *BIOS* opens, or anywhere in your games folder.
@@ -508,11 +556,16 @@ it is drawn 1:1 instead of being stretched bilinearly: sharper when enlarged, no
   the next restart. Gear Lever and AppImageUpdate still work too.
 - **Check my setup** (System tab): looks at what is running and says what costs sharpness, smoothness or sound, each
   with one button that fixes it. A **performance report** can be copied for bug reports.
-- **Four themes**, chosen on the start screen, and the logo changes with them:
-  - **Vice**: violet with a pink-to-orange sunset gradient.
-  - **Code**: black with terminal green and monospace text.
-  - **Inferno**: near-black with blood red, ember orange and classical capitals.
-  - **Retro**: 8-bit console greys and red, square buttons with a hard edge, and a pixel font.
+- **Four themes**, chosen on the start screen, and the logo changes with them. Each has a **moving start screen**
+  that runs only there and stops as soon as anything plays (*System → Moving background on the start screen* turns it off):
+  - **Vice**: violet with a pink-to-orange sunset gradient; behind the start screen, a neon seafront at sunset with
+    palms swaying in the wind.
+  - **Code**: black with terminal green and monospace text; falling code behind.
+  - **Inferno**: near-black with blood red, ember orange and classical capitals; flames behind.
+  - **Retro**: 8-bit console greys and red, square buttons with a hard edge, and a pixel font; beige console plastic
+    with a power LED that blinks now and then.
+- **Start music**: "Nexus 3" by 8BiTw0LF fades in on the start screen at a low volume and pauses whenever anything
+  plays. The note button on the start screen and *System → Start music* turn it off, and the choice is kept.
 - **Eight languages**: English, Danish, German, Spanish, French, Swedish, Norwegian (Bokmål) and Russian, chosen from
   the system or on the start screen.
 - **The menu** has six tabs: Picture, Frame generation, Display, Sound, Record and System.
@@ -732,11 +785,13 @@ sudo apt install cmake ninja-build g++ pkg-config patchelf file python3 glslang-
   - [Abyssal Garden](https://github.com/Noniv/abyssal-garden) by Maksymilian Dendura (MIT): the demo scene, ported from
     JavaScript to C++
   - [wgpu-native](https://github.com/gfx-rs/wgpu-native) (MIT / Apache-2.0)
+  - [curl](https://curl.se) 8.11.1 (curl licence), built in for Remote Play over the internet (WebSockets)
   - The [libretro](https://www.libretro.com) API header (MIT), [rcheevos](https://github.com/RetroAchievements/rcheevos)
     (RetroAchievements, MIT), Inter (SIL OFL 1.1, Steam artwork) and libarchive (BSD). The emulators (libretro cores)
     are **not** part of VeyAmux: they are your RetroArch's or fetched from libretro's build server, under their own
     licences. Box art comes from [libretro-thumbnails](https://github.com/libretro-thumbnails).
 
   See [THIRD_PARTY_NOTICES_LINUX.md](THIRD_PARTY_NOTICES_LINUX.md).
+- The start music "Nexus 3" and the Vice theme's start screen picture are by 8BiTw0LF.
 - [lsfg-vk](https://lsfg-vk.dev) and [Lossless Scaling](https://store.steampowered.com/app/993090/Lossless_Scaling/) are
   **not** part of VeyAmux. No code, shaders or DLLs from them are copied or distributed.
