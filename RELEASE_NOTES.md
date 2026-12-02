@@ -4,6 +4,9 @@
   mode and open it. It downloads the newest VeyAmux into `~/Applications`, checks it against the release's checksum,
   and VeyAmux then puts itself in the application menu and in your Steam library (Steam restarts once), so it is in
   Game Mode too. Running it again fetches the newest version.
+- **A new Vice start screen:** a neon street at sunset. Every palm sways on its own in the wind (cut out one by one,
+  with the street painted in behind them), and the neon signs live their own lives: mostly steady, now and then a
+  stutter, a single letter flickering, or a sign going out for a moment, each on its own clock.
 
 Everything new in 2.4 (PlayStation over the internet, streaming services, moving start screens and more) is in the
 [2.4 release notes](https://github.com/8BiTw0LF/VeyAmux/releases/tag/VeyAmux-V.2.4), and 2.4.1 (a Quit button, a themed

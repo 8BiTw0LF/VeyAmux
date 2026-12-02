@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(veyamux-linux VERSION 2.4.1 LANGUAGES C CXX)
+project(veyamux-linux VERSION 2.4.2 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -217,7 +217,7 @@ qt_add_resources(veyamux "xcloud" PREFIX "/" FILES xcloud/extension/manifest.jso
   third_party/better-xcloud/better-xcloud.user.js)
 # the start music (8BiTw0LF, "Nexus 3"; Opus 64 kbit/s)
 qt_add_resources(veyamux "music" PREFIX "/" FILES assets/music/nexus3.opus)
-qt_add_resources(veyamux "vice" PREFIX "/" FILES assets/vice/vice-bg.jpg assets/vice/vice-palms.png assets/vice/vice-wind-palms.png assets/vice/vice-wind-small.png)
+qt_add_resources(veyamux "vice" PREFIX "/" FILES assets/vice/vice-bg.jpg assets/vice/vice-off.jpg assets/vice/vice-signs.png assets/vice/vice-palms0.png assets/vice/vice-palms1.png assets/vice/vice-palms2.png)
 qt_add_resources(veyamux "qml" PREFIX "/" FILES
   qml/qmldir qml/Theme.qml qml/Strings.js qml/Main.qml qml/Menu.qml qml/CaptureDialog.qml qml/RemotePlayDialog.qml qml/Library.qml qml/FrameGenSection.qml qml/ObsSection.qml qml/RecordSection.qml qml/IconButton.qml qml/VSlider.qml qml/Segmented.qml qml/ToggleSwitch.qml
   qml/icons/capture.svg qml/icons/play.svg qml/icons/pause.svg qml/icons/volume.svg qml/icons/mute.svg qml/icons/fullscreen.svg

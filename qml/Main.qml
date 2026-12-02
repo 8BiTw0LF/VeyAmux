@@ -108,13 +108,17 @@ Window {
                     property real time: themeBg.time
                     property real aspect: width / Math.max(1, height)
                     property var bg: viceBg
-                    property var palms: vicePalms
-                    property var windPalms: viceWindPalms
-                    property var windSmall: viceWindSmall
+                    property var off: viceOff
+                    property var signs: viceSigns
+                    property var palms0: vicePalms0
+                    property var palms1: vicePalms1
+                    property var palms2: vicePalms2
                     Image { id: viceBg; source: "qrc:/assets/vice/vice-bg.jpg"; visible: false; smooth: true; cache: false }
-                    Image { id: vicePalms; source: "qrc:/assets/vice/vice-palms.png"; visible: false; smooth: true; cache: false }
-                    Image { id: viceWindPalms; source: "qrc:/assets/vice/vice-wind-palms.png"; visible: false; smooth: true; cache: false }
-                    Image { id: viceWindSmall; source: "qrc:/assets/vice/vice-wind-small.png"; visible: false; smooth: true; cache: false }
+                    Image { id: viceOff; source: "qrc:/assets/vice/vice-off.jpg"; visible: false; smooth: true; cache: false }
+                    Image { id: viceSigns; source: "qrc:/assets/vice/vice-signs.png"; visible: false; smooth: false; cache: false }
+                    Image { id: vicePalms0; source: "qrc:/assets/vice/vice-palms0.png"; visible: false; smooth: true; cache: false }
+                    Image { id: vicePalms1; source: "qrc:/assets/vice/vice-palms1.png"; visible: false; smooth: true; cache: false }
+                    Image { id: vicePalms2; source: "qrc:/assets/vice/vice-palms2.png"; visible: false; smooth: true; cache: false }
                     fragmentShader: "qrc:/shaders/vicebg.frag.qsb"
                 }
             }

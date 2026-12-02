@@ -842,12 +842,16 @@ PSNR-sammenligning af opskaleringsmetoderne; `VEYAMUX_TEST_NR=tilstand,styrke` s
 
 ## Startskærmens baggrunde og musik (2.4)
 - **Baggrunde:** `shaders/qt/themebg.frag` (Code, Inferno, Retro) tegnes i et lag i halv opløsning; Vice er
-  `shaders/qt/vicebg.frag` i fuld størrelse over brugerens eget billede (`assets/vice`): gaden uden de store palmer
-  (malet til bag dem), palmerne som eget RGBA-lag, og to vindfelter (704×384, RGB = bøjning x, drejning x, drejning y
-  i pixels, −24..24 → 0..1). Forskydningen er lineær i vinden: `bøjning · s + drejning · (s' − 0,45)`, hvor `s'` er
-  vinden 0,35 s før (kronerne kommer lidt efter stammen); bøjning y = 0,08 · bøjning x. Bilen, folkene og lyset fra
-  forlygterne er fjernet med LaMa-inpainting før indbygningen. En timer på 33 ms kører kun, mens startskærmen ses og
-  vinduet er fremme; intet med Qt's software-renderer. Slås fra under *System* (`ui/animBg`).
+  `shaders/qt/vicebg.frag` i fuld størrelse over brugerens eget billede (`assets/vice`, fra 2.4.2 en neongade):
+  gaden uden palmer (malet til bag dem med LaMa), samme gade med alle skilte slukket (`vice-off.jpg`: hvert rør som
+  mørkt glas, og rørets lys på væggen omkring fjernet), et kort over skiltene (`vice-signs.png`, nearest: R = skilt
+  1–9, G = rør 1–15, ×16) og palmerne i tre lag fra fjern til nær (`vice-palms0..2.png`). Hver palme har sin stamme
+  (fod og top) i shaderen; et pixel i et lag tilhører den nærmeste palme i laget. Forskydningen: stammen bøjer
+  `T·t²·s` (T = 3,5 % af stammens længde, t = højden op ad stammen), kronen drejer 0,05 rad om stammens top med
+  vinden 0,35 s før. Skiltene: hvert sit ur (6–12 s); i 6 af 10 runder et hak (hele skiltet, under 1 s), ét rør der
+  flimrer for sig selv (1–3 s) eller skiltet slukket et øjeblik med hak, når det tænder igen. En timer på 33 ms kører
+  kun, mens startskærmen ses og vinduet er fremme; intet med Qt's software-renderer. Slås fra under *System*
+  (`ui/animBg`).
 - **Musik:** `src/StartMusic.cpp` afkoder `assets/music/nexus3.opus` (Opus 64 kbit/s) fra hukommelsen med FFmpeg og
   spiller den med PulseAudio på sin egen tråd: 3 s fade ind, højst 10 % lydstyrke, i loop, pause (0,8 s fade ind igen)
   når noget afspilles. `ui/music`.

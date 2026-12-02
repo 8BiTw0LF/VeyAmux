@@ -28,6 +28,7 @@
 
 ## New in 2.4
 
+**2.4.2:** a one-click installer for the Steam Deck and Steam Machine (`VeyAmux-Installer.desktop`, see [Installation](#installation)), and a new Vice start screen: a neon street whose palms sway and whose signs flicker on their own.
 **2.4.1:** a **Quit VeyAmux** button (start screen, menu, and the bottom bar next to home), the mouse pointer hides by itself while something plays, the bottom bar follows the theme and is larger on handhelds, and *Add to the application menu* (*System*).
 
 **PlayStation Remote Play over the internet**, streaming services on the Media page, a lot more of the controller on
@@ -570,8 +571,8 @@ it is drawn 1:1 instead of being stretched bilinearly: sharper when enlarged, no
   with one button that fixes it. A **performance report** can be copied for bug reports.
 - **Four themes**, chosen on the start screen, and the logo changes with them. Each has a **moving start screen**
   that runs only there and stops as soon as anything plays (*System → Moving background on the start screen* turns it off):
-  - **Vice**: violet with a pink-to-orange sunset gradient; behind the start screen, a neon seafront at sunset with
-    palms swaying in the wind.
+  - **Vice**: violet with a pink-to-orange sunset gradient; behind the start screen, a neon street at sunset whose
+    palms sway in the wind and whose signs flicker now and then, each on its own.
   - **Code**: black with terminal green and monospace text; falling code behind.
   - **Inferno**: near-black with blood red, ember orange and classical capitals; flames behind.
   - **Retro**: 8-bit console greys and red, square buttons with a hard edge, and a pixel font; beige console plastic
