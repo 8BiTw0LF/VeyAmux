@@ -218,7 +218,8 @@
   "The PC did not wake up: is Wake-on-LAN on in its BIOS and network card?": "Pc'en vågnede ikke: er Wake-on-LAN slået til i dens BIOS og netværkskort?",
   "VeyAmux is in the application menu": "VeyAmux er i programmenuen",
   "The application menu entry could not be written": "Menupunktet kunne ikke skrives",
-  "VeyAmux was removed from the application menu": "VeyAmux er fjernet fra programmenuen"
+  "VeyAmux was removed from the application menu": "VeyAmux er fjernet fra programmenuen",
+  "Turning AFMF off: VeyAmux restarts…": "Slår AFMF fra: VeyAmux genstarter…"
  },
  "de": {
   " (CPU)": " (CPU)",
@@ -533,7 +534,8 @@
   "The PC did not wake up: is Wake-on-LAN on in its BIOS and network card?": "Der PC ist nicht aufgewacht: ist Wake-on-LAN im BIOS und in der Netzwerkkarte an?",
   "VeyAmux is in the application menu": "VeyAmux ist im Anwendungsmenü",
   "The application menu entry could not be written": "Der Menüeintrag konnte nicht geschrieben werden",
-  "VeyAmux was removed from the application menu": "VeyAmux wurde aus dem Anwendungsmenü entfernt"
+  "VeyAmux was removed from the application menu": "VeyAmux wurde aus dem Anwendungsmenü entfernt",
+  "Turning AFMF off: VeyAmux restarts…": "AFMF wird ausgeschaltet: VeyAmux startet neu…"
  },
  "es": {
   " (CPU)": " (CPU)",
@@ -848,7 +850,8 @@
   "The PC did not wake up: is Wake-on-LAN on in its BIOS and network card?": "El PC no se despertó: ¿está Wake-on-LAN activado en su BIOS y tarjeta de red?",
   "VeyAmux is in the application menu": "VeyAmux está en el menú de aplicaciones",
   "The application menu entry could not be written": "No se pudo escribir la entrada del menú",
-  "VeyAmux was removed from the application menu": "VeyAmux se quitó del menú de aplicaciones"
+  "VeyAmux was removed from the application menu": "VeyAmux se quitó del menú de aplicaciones",
+  "Turning AFMF off: VeyAmux restarts…": "Desactivando AFMF: VeyAmux se reinicia…"
  },
  "fr": {
   " (CPU)": " (CPU)",
@@ -1163,7 +1166,8 @@
   "The PC did not wake up: is Wake-on-LAN on in its BIOS and network card?": "Le PC ne s'est pas réveillé : Wake-on-LAN est-il activé dans son BIOS et sa carte réseau ?",
   "VeyAmux is in the application menu": "VeyAmux est dans le menu des applications",
   "The application menu entry could not be written": "L'entrée du menu n'a pas pu être écrite",
-  "VeyAmux was removed from the application menu": "VeyAmux a été retiré du menu des applications"
+  "VeyAmux was removed from the application menu": "VeyAmux a été retiré du menu des applications",
+  "Turning AFMF off: VeyAmux restarts…": "Désactivation d'AFMF : VeyAmux redémarre…"
  },
  "nb": {
   " (CPU)": " (CPU)",
@@ -1478,7 +1482,8 @@
   "The PC did not wake up: is Wake-on-LAN on in its BIOS and network card?": "PC-en våknet ikke: er Wake-on-LAN slått på i BIOS og nettverkskortet?",
   "VeyAmux is in the application menu": "VeyAmux er i programmenyen",
   "The application menu entry could not be written": "Menyoppføringen kunne ikke skrives",
-  "VeyAmux was removed from the application menu": "VeyAmux ble fjernet fra programmenyen"
+  "VeyAmux was removed from the application menu": "VeyAmux ble fjernet fra programmenyen",
+  "Turning AFMF off: VeyAmux restarts…": "Slår av AFMF: VeyAmux starter på nytt…"
  },
  "ru": {
   " (CPU)": " (CPU)",
@@ -1793,7 +1798,8 @@
   "The PC did not wake up: is Wake-on-LAN on in its BIOS and network card?": "ПК не проснулся: включён ли Wake-on-LAN в BIOS и сетевой карте?",
   "VeyAmux is in the application menu": "VeyAmux добавлен в меню приложений",
   "The application menu entry could not be written": "Не удалось записать пункт меню",
-  "VeyAmux was removed from the application menu": "VeyAmux убран из меню приложений"
+  "VeyAmux was removed from the application menu": "VeyAmux убран из меню приложений",
+  "Turning AFMF off: VeyAmux restarts…": "Отключение AFMF: VeyAmux перезапускается…"
  },
  "sv": {
   " (CPU)": " (CPU)",
@@ -2108,6 +2114,7 @@
   "The PC did not wake up: is Wake-on-LAN on in its BIOS and network card?": "Datorn vaknade inte: är Wake-on-LAN på i dess BIOS och nätverkskort?",
   "VeyAmux is in the application menu": "VeyAmux finns i programmenyn",
   "The application menu entry could not be written": "Menyposten kunde inte skrivas",
-  "VeyAmux was removed from the application menu": "VeyAmux togs bort från programmenyn"
+  "VeyAmux was removed from the application menu": "VeyAmux togs bort från programmenyn",
+  "Turning AFMF off: VeyAmux restarts…": "Stänger av AFMF: VeyAmux startar om…"
  }
 }

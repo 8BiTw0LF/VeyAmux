@@ -8,6 +8,12 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "afmf": "AFMF 2× (afmf-linux, test)",
+        "afmfHint": "An open-source, AFMF-like frame generation for Linux (not AMD's own). Uses your own installed afmf-linux; VeyAmux starts again to turn it on or off.",
+        "afmfActive": "AFMF is on for VeyAmux's window (%1).",
+        "afmfRestart": "VeyAmux must start again to turn AFMF on.",
+        "afmfNoLayer": "afmf-linux is not installed (github.com/serialexperimentslainnnn/afmf-linux: build it and install it with cmake --install).",
+        "afmfCrashed": "VeyAmux did not start properly with AFMF last time, so AFMF is off for now.",
         "appMenuAdd": "Add to the application menu",
         "appMenuRemove": "Remove from the application menu",
         "appMenuHint": "Puts VeyAmux in the desktop's application menu (KDE, GNOME, the Steam Deck's desktop mode), pointing at this AppImage. The entry follows the AppImage if you move it. An entry made by Gear Lever counts too.",
@@ -497,6 +503,12 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "afmf": "AFMF 2× (afmf-linux, test)",
+        "afmfHint": "En open source-frame generation til Linux, der ligner AFMF (ikke AMD's egen). Bruger din egen installerede afmf-linux; VeyAmux starter igen for at slå den til eller fra.",
+        "afmfActive": "AFMF er slået til for VeyAmux' vindue (%1).",
+        "afmfRestart": "VeyAmux skal starte igen for at slå AFMF til.",
+        "afmfNoLayer": "afmf-linux er ikke installeret (github.com/serialexperimentslainnnn/afmf-linux: byg den og installér med cmake --install).",
+        "afmfCrashed": "VeyAmux startede ikke ordentligt med AFMF sidste gang, så AFMF er slået fra indtil videre.",
         "appMenuAdd": "Tilføj til programmenuen",
         "appMenuRemove": "Fjern fra programmenuen",
         "appMenuHint": "Lægger VeyAmux i skrivebordets programmenu (KDE, GNOME, Steam Decks skrivebordstilstand) og peger på denne AppImage. Menupunktet følger med, hvis du flytter AppImage'en. Et menupunkt lavet af Gear Lever tæller også.",
@@ -986,6 +998,12 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "afmf": "AFMF 2× (afmf-linux, Test)",
+        "afmfHint": "Eine quelloffene, AFMF-ähnliche Frame-Generierung für Linux (nicht AMDs eigene). Nutzt dein selbst installiertes afmf-linux; VeyAmux startet zum Ein- oder Ausschalten neu.",
+        "afmfActive": "AFMF ist für das Fenster von VeyAmux an (%1).",
+        "afmfRestart": "VeyAmux muss neu starten, um AFMF einzuschalten.",
+        "afmfNoLayer": "afmf-linux ist nicht installiert (github.com/serialexperimentslainnnn/afmf-linux: bauen und mit cmake --install installieren).",
+        "afmfCrashed": "VeyAmux ist mit AFMF zuletzt nicht richtig gestartet, daher ist AFMF vorerst aus.",
         "appMenuAdd": "Zum Anwendungsmenü hinzufügen",
         "appMenuRemove": "Aus dem Anwendungsmenü entfernen",
         "appMenuHint": "Legt VeyAmux ins Anwendungsmenü des Desktops (KDE, GNOME, Desktop-Modus des Steam Deck), mit dem Pfad dieser AppImage. Der Eintrag folgt der AppImage, wenn du sie verschiebst. Ein Eintrag von Gear Lever zählt auch.",
@@ -1451,6 +1469,12 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "afmf": "AFMF 2× (afmf-linux, prueba)",
+        "afmfHint": "Una generación de fotogramas de código abierto similar a AFMF para Linux (no la de AMD). Usa tu propio afmf-linux instalado; VeyAmux se reinicia para activarla o desactivarla.",
+        "afmfActive": "AFMF está activado para la ventana de VeyAmux (%1).",
+        "afmfRestart": "VeyAmux debe reiniciarse para activar AFMF.",
+        "afmfNoLayer": "afmf-linux no está instalado (github.com/serialexperimentslainnnn/afmf-linux: compílalo e instálalo con cmake --install).",
+        "afmfCrashed": "VeyAmux no se inició bien con AFMF la última vez, así que AFMF está desactivado por ahora.",
         "appMenuAdd": "Añadir al menú de aplicaciones",
         "appMenuRemove": "Quitar del menú de aplicaciones",
         "appMenuHint": "Pone VeyAmux en el menú de aplicaciones del escritorio (KDE, GNOME, el modo escritorio del Steam Deck), apuntando a esta AppImage. La entrada sigue a la AppImage si la mueves. Una entrada creada por Gear Lever también cuenta.",
@@ -1916,6 +1940,12 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "afmf": "AFMF 2× (afmf-linux, test)",
+        "afmfHint": "Une génération d'images libre, proche d'AFMF, pour Linux (pas celle d'AMD). Utilise votre afmf-linux installé ; VeyAmux redémarre pour l'activer ou la désactiver.",
+        "afmfActive": "AFMF est activé pour la fenêtre de VeyAmux (%1).",
+        "afmfRestart": "VeyAmux doit redémarrer pour activer AFMF.",
+        "afmfNoLayer": "afmf-linux n'est pas installé (github.com/serialexperimentslainnnn/afmf-linux : compilez-le et installez-le avec cmake --install).",
+        "afmfCrashed": "VeyAmux n'a pas démarré correctement avec AFMF la dernière fois ; AFMF est désactivé pour l'instant.",
         "appMenuAdd": "Ajouter au menu des applications",
         "appMenuRemove": "Retirer du menu des applications",
         "appMenuHint": "Place VeyAmux dans le menu des applications du bureau (KDE, GNOME, le mode bureau du Steam Deck), vers cette AppImage. L'entrée suit l'AppImage si vous la déplacez. Une entrée créée par Gear Lever compte aussi.",
@@ -2381,6 +2411,12 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "afmf": "AFMF 2× (afmf-linux, test)",
+        "afmfHint": "En AFMF-liknande bildgenerering med öppen källkod för Linux (inte AMD:s egen). Använder ditt eget installerade afmf-linux; VeyAmux startar om för att slå på eller av den.",
+        "afmfActive": "AFMF är på för VeyAmux fönster (%1).",
+        "afmfRestart": "VeyAmux måste startas om för att slå på AFMF.",
+        "afmfNoLayer": "afmf-linux är inte installerat (github.com/serialexperimentslainnnn/afmf-linux: bygg det och installera med cmake --install).",
+        "afmfCrashed": "VeyAmux startade inte ordentligt med AFMF förra gången, så AFMF är avstängt tills vidare.",
         "appMenuAdd": "Lägg till i programmenyn",
         "appMenuRemove": "Ta bort från programmenyn",
         "appMenuHint": "Lägger VeyAmux i skrivbordets programmeny (KDE, GNOME, Steam Decks skrivbordsläge) och pekar på denna AppImage. Posten följer med om du flyttar AppImage-filen. En post som Gear Lever har gjort räknas också.",
@@ -2846,6 +2882,12 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "afmf": "AFMF 2× (afmf-linux, test)",
+        "afmfHint": "En AFMF-lignende bildegenerering med åpen kildekode for Linux (ikke AMDs egen). Bruker din egen installerte afmf-linux; VeyAmux starter på nytt for å slå den av eller på.",
+        "afmfActive": "AFMF er på for VeyAmux' vindu (%1).",
+        "afmfRestart": "VeyAmux må starte på nytt for å slå på AFMF.",
+        "afmfNoLayer": "afmf-linux er ikke installert (github.com/serialexperimentslainnnn/afmf-linux: bygg det og installer med cmake --install).",
+        "afmfCrashed": "VeyAmux startet ikke ordentlig med AFMF sist, så AFMF er slått av inntil videre.",
         "appMenuAdd": "Legg til i programmenyen",
         "appMenuRemove": "Fjern fra programmenyen",
         "appMenuHint": "Legger VeyAmux i skrivebordets programmeny (KDE, GNOME, Steam Decks skrivebordsmodus) og peker på denne AppImage-en. Oppføringen følger med hvis du flytter AppImage-en. En oppføring laget av Gear Lever teller også.",
@@ -3311,6 +3353,12 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "afmf": "AFMF 2× (afmf-linux, тест)",
+        "afmfHint": "Открытая генерация кадров для Linux, похожая на AFMF (не от AMD). Использует установленный вами afmf-linux; для включения и выключения VeyAmux перезапускается.",
+        "afmfActive": "AFMF включён для окна VeyAmux (%1).",
+        "afmfRestart": "Чтобы включить AFMF, VeyAmux нужно перезапустить.",
+        "afmfNoLayer": "afmf-linux не установлен (github.com/serialexperimentslainnnn/afmf-linux: соберите и установите через cmake --install).",
+        "afmfCrashed": "В прошлый раз VeyAmux не запустился нормально с AFMF, поэтому AFMF пока выключен.",
         "appMenuAdd": "Добавить в меню приложений",
         "appMenuRemove": "Убрать из меню приложений",
         "appMenuHint": "Добавляет VeyAmux в меню приложений рабочего стола (KDE, GNOME, режим рабочего стола Steam Deck) с путём к этому AppImage. Пункт следует за AppImage, если её переместить. Пункт, созданный Gear Lever, тоже считается.",

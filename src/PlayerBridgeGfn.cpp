@@ -84,6 +84,7 @@ void PlayerBridge::gfnStartCore() {
     }
     QDir().mkpath(dataDir());
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.remove("AFMF_ENABLE"); env.insert("DISABLE_AFMF", "1");
     env.insert("OPENNOW_DATA_DIR", dataDir());
     gfnCore_->setProcessEnvironment(env);
     gfnCore_->setWorkingDirectory(dir);

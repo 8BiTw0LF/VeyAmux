@@ -145,6 +145,10 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(bool lsfgActive READ lsfgActive NOTIFY lsfgChanged)
     Q_PROPERTY(bool restartNeeded READ restartNeeded NOTIFY lsfgChanged)
     Q_PROPERTY(int lsfgMultiplier READ lsfgMultiplier NOTIFY lsfgChanged)
+    // afmf-linux (frame generation mode 6): "active", "restart" (chosen, VeyAmux must start again), "ready", "noLayer",
+    // "noVulkanUi", "crashed"
+    Q_PROPERTY(QString afmfState READ afmfState NOTIFY lsfgChanged)
+    Q_PROPERTY(QString afmfLayer READ afmfLayer NOTIFY lsfgChanged)
     // lsfg-vk 2 install (when only lsfg-vk 1 is found): "" / "busy" / "done" / "error", and the text to show
     Q_PROPERTY(QString lsfgInstall READ lsfgInstall NOTIFY lsfgChanged)
     Q_PROPERTY(QString lsfgInstallText READ lsfgInstallText NOTIFY lsfgChanged)
@@ -452,6 +456,11 @@ public:
     double displayHz() const;
     // Set by main() before the window exists: whether Vulkan UI is used and whether lsfg-vk was enabled for this run.
     void setRunContext(bool vulkanUi, bool lsfgActive, bool lsfgCrashed);
+    void setAfmfContext(bool active, bool crashed) { afmfActive_ = active; afmfCrashed_ = crashed; afmfLayer_ = lsfg::afmfLayer(); emit lsfgChanged(); }
+    QString afmfState() const;
+    QString afmfLayer() const { return afmfLayer_; }
+    Q_INVOKABLE void retryAfmf();
+    Q_INVOKABLE void refreshAfmf() { afmfLayer_ = lsfg::afmfLayer(); emit lsfgChanged(); }
     void setWindow(QWindow* w) {
         window_ = w;
         refreshEdidPeak();
@@ -1211,6 +1220,8 @@ private:
     void restartWithSource();
     lsfg::Detection lsfg_;
     bool vulkanUi_ = false, lsfgActive_ = false, lsfgCrashed_ = false;
+    bool afmfActive_ = false, afmfCrashed_ = false, afmfOffPending_ = false;
+    QString afmfLayer_;
     QString lsfgInstall_, lsfgInstallText_;
     bool lsfgAutoTried_ = false;
     bool steamBusy_ = false;

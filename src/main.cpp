@@ -91,6 +91,7 @@ static bool probeVulkan(const QString& platform) {
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     if (!platform.isEmpty()) env.insert("QT_QPA_PLATFORM", platform);
     env.insert("DISABLE_LSFGVK", "1");      // test the UI backend itself, not an optional frame-generation layer
+    env.insert("DISABLE_AFMF", "1"); env.remove("AFMF_ENABLE");
     env.insert("QT_MESSAGE_PATTERN", "UI probe: %{message}");   // (its lines in the log, apart from this process's)
     probe.setProcessEnvironment(env);
     probe.start(QCoreApplication::applicationFilePath(), {"--probe-ui"});
@@ -256,6 +257,7 @@ int main(int argc, char** argv) {
             env.insert("DISABLE_HDR_WSI", "1");
             env.insert("VEYAMUX_LSFG", "0");
             env.insert("DISABLE_LSFGVK", "1");
+            env.insert("VEYAMUX_AFMF", "0");    // (afmf-linux is untested in gamescope)
             // other common capture/overlay layers that wrap the swapchain (OBS can capture the gamescope window)
             for (const char* v : {"OBS_VKCAPTURE", "MANGOHUD", "ENABLE_VKBASALT", "VK_INSTANCE_LAYERS"}) env.remove(v);
             env.insert("DISABLE_MANGOHUD", "1");
@@ -290,7 +292,7 @@ int main(int argc, char** argv) {
     bool vulkanUi = choice != UiChoice::Software;
 
     // ---- Lossless Scaling (lsfg-vk layer): must be decided before the Vulkan instance exists ----
-    bool lsfgEnabled = false, lsfgCrashed = false;
+    bool lsfgEnabled = false, lsfgCrashed = false, afmfEnabled = false, afmfCrashed = false;
     if (!probing) {
         QSettings q;
         const int fgMode = q.value("enh/frameGenMode", 2).toInt();   // default Lossless Scaling 2x; 1/4 (old in-app modes) = 2x
@@ -318,6 +320,19 @@ int main(int argc, char** argv) {
             }
         }
         lsfg::configureEnvironment(lsfgEnabled);
+        // afmf-linux (frame generation mode 6, test builds): the same, with its own crash guard
+        if (q.value("afmf/launching", false).toBool()) {
+            q.remove("afmf/launching");
+            q.setValue("afmf/disabledAfterCrash", true);
+        }
+        afmfCrashed = q.value("afmf/disabledAfterCrash", false).toBool();
+        if (fgMode == 6 && vulkanUi && !afmfCrashed && qEnvironmentVariable("VEYAMUX_AFMF") != "0" && !lsfg::afmfLayer().isEmpty()) {
+            afmfEnabled = true;
+            q.setValue("afmf/launching", true);
+            q.sync();
+            qInfo("AFMF: afmf-linux enabled for this window (%s)", qPrintable(lsfg::afmfLayer()));
+        }
+        lsfg::configureAfmf(afmfEnabled);
         // Lossless Scaling: VSync on (the window is not shown yet, so Qt's swapchain picks this up). lsfg-vk's extra
         // frames come out evenly only when every present waits for the refresh; without it they arrive unevenly.
         // VEYAMUX_VSYNC=0 keeps it off anyway.
@@ -464,6 +479,7 @@ int main(int argc, char** argv) {
                                                                  ? player.startPage() : QString());
     player.setVrrAtStart(vrrAtStart);
     player.setRunContext(vulkanUi, lsfgEnabled, lsfgCrashed);
+    player.setAfmfContext(afmfEnabled, afmfCrashed);
     // Test hook: the capture dialog's signal test with sample results (VEYAMUX_TEST_SIGNALTEST=1, for screenshots)
     if (qEnvironmentVariableIsSet("VEYAMUX_TEST_SIGNALTEST")) player.sampleSignalTest();
     // Test hook: the Full report written after a few seconds, its path on stdout (VEYAMUX_TEST_REPORT=1)
@@ -525,9 +541,9 @@ int main(int argc, char** argv) {
         QTimer::singleShot(5000, &app, [] { QSettings().remove("ui/gamescopeLaunching"); });
     if (gamescopeFailed)
         QTimer::singleShot(1500, &player, [&player] { player.noticeGamescopeFailed(); });
-    if (lsfgEnabled) {
-        // Running fine for a few seconds with lsfg-vk loaded: clear the crash guard.
-        QTimer::singleShot(8000, &app, [] { QSettings q; q.remove("lsfg/launching"); });
+    if (lsfgEnabled || afmfEnabled) {
+        // Running fine for a few seconds with lsfg-vk / afmf-linux loaded: clear the crash guard.
+        QTimer::singleShot(8000, &app, [] { QSettings q; q.remove("lsfg/launching"); q.remove("afmf/launching"); });
     }
 
     if (probing) {

@@ -293,7 +293,7 @@ QString systemInfo() {
     for (const QString& kv : QProcess::systemEnvironment()) {
         const QString k = kv.section('=', 0, 0);
         if (k.startsWith("VEYAMUX_") || k.startsWith("QSG_") || k.startsWith("RADV_") || k.startsWith("MESA_") ||
-            k.startsWith("VK_") || k.startsWith("ENABLE_") || k.startsWith("LSFG_") || k == "QT_QPA_PLATFORM" ||
+            k.startsWith("VK_") || k.startsWith("ENABLE_") || k.startsWith("LSFG_") || k.startsWith("AFMF_") || k == "DISABLE_AFMF" || k == "QT_QPA_PLATFORM" ||
             k == "QT_SCALE_FACTOR" || k == "QT_VULKAN_LIB" || k == "DXVK_HDR" || k == "PROTON_ENABLE_HDR")
             env << (secretKey(k) ? k + "=(hidden)" : kv);
     }

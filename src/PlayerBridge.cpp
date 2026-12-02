@@ -1015,7 +1015,7 @@ void PlayerBridge::loadSettings() {
     s_.hudLock = q.value("enh/hudLock", false).toBool();
     // Default: Lossless Scaling 2x. The old in-app modes (1 AMD FSR / RIFE, 4 RIFE + Lossless Scaling) become 2x.
     {
-        int fg = std::clamp(q.value("enh/frameGenMode", 2).toInt(), 0, 5);
+        int fg = std::clamp(q.value("enh/frameGenMode", 2).toInt(), 0, 6);
         if (fg == 1 || fg == 4) fg = 2;   // 5 = AMD FSR 3.1 frame generation (free)
         s_.frameGen = veyamux::FrameGenMode(fg);
     }
@@ -1379,7 +1379,7 @@ void PlayerBridge::setUpscaler(int v) {
 void PlayerBridge::setFxaa(bool v) { s_.fxaa = v; applyEnhance(); }
 void PlayerBridge::setDeflicker(bool v) { s_.deflicker = v; applyEnhance(); }
 void PlayerBridge::setFrameGenMode(int v) {
-    v = std::clamp(v, 0, 5);
+    v = std::clamp(v, 0, 6);
     if (v == 1 || v == 4) v = 2;
     const bool wasLs = s_.lsfgFg();
     s_.frameGen = veyamux::FrameGenMode(v);
@@ -1399,6 +1399,13 @@ void PlayerBridge::setFrameGenMode(int v) {
         lsfgOffPending_ = true;
         saveSettings();
         showNotice(L("Turning Lossless Scaling off: VeyAmux restarts…", "Slår Lossless Scaling fra: VeyAmux genstarter…"));
+        QTimer::singleShot(700, this, [this] { restartWithSource(); });
+    }
+    // afmf-linux is set up before the window exists, so leaving it means starting again too
+    if (afmfActive_ && v != 6 && !afmfOffPending_) {
+        afmfOffPending_ = true;
+        saveSettings();
+        showNotice(L("Turning AFMF off: VeyAmux restarts…", "Slår AFMF fra: VeyAmux genstarter…"));
         QTimer::singleShot(700, this, [this] { restartWithSource(); });
     }
     emit mediaChanged();   // the "→ N fps" part of the media line
@@ -2023,6 +2030,19 @@ QString PlayerBridge::lsfgState() const {
     if (lsfg_.dllPath.isEmpty()) return "noDll";
     if (!vulkanUi_) return "noVulkanUi";
     return lsfgActive_ ? "active" : "ready";
+}
+
+QString PlayerBridge::afmfState() const {
+    if (afmfCrashed_) return "crashed";
+    if (afmfLayer_.isEmpty()) return "noLayer";
+    if (!vulkanUi_) return "noVulkanUi";
+    if (afmfActive_) return "active";
+    return s_.frameGen == veyamux::FrameGenMode::Afmf ? "restart" : "ready";
+}
+
+void PlayerBridge::retryAfmf() {
+    QSettings().remove("afmf/disabledAfterCrash");
+    restartApp();
 }
 
 bool PlayerBridge::restartNeeded() const {

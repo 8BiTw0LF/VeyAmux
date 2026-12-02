@@ -119,6 +119,7 @@ bool copyCdm(const Cdm& from, QString& error) {
 QProcessEnvironment webEnv() {
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert("DISABLE_LSFGVK", "1");
+    env.remove("AFMF_ENABLE"); env.insert("DISABLE_AFMF", "1");
     env.insert("DISABLE_MANGOHUD", "1");
     env.insert("DISABLE_VKBASALT", "1");
     for (const char* k : {"LSFGVK_PROFILE", "LSFGVK_CONFIG", "LSFG_PROCESS", "VK_ADD_LAYER_PATH", "VK_INSTANCE_LAYERS", "VK_LOADER_LAYERS_ENABLE", "ENABLE_VKBASALT"})

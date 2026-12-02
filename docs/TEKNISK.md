@@ -879,3 +879,12 @@ desktop-entry-specen; GLib's parser giver præcis scriptet tilbage). Scriptet he
 flytter den på plads, gør den kørbar og starter den med `--install` (løsrevet med `setsid`). `--install` lægger VeyAmux
 i programmenuen og i Steam (Steam lukkes og startes igen) og fortsætter så som normalt. Ældre versioner ignorerer
 `--install`. Terminal=true, så man ser hentningen og en eventuel fejl.
+
+## afmf-linux (kun Debug, til test)
+Frame generation-tilstand 6 bruger [afmf-linux](https://github.com/serialexperimentslainnnn/afmf-linux), et implicit
+Vulkan-lag (`VK_LAYER_AFMF`, MIT) som brugeren selv bygger og installerer; VeyAmux sender det aldrig med. VeyAmux finder
+manifestet (en `*.json` med `VK_LAYER_AFMF` i Vulkans lagmapper) og sætter `AFMF_ENABLE=1` før Vulkan-instansen
+oprettes; ellers `DISABLE_AFMF=1`, også for browseren, GeForce NOW-tilføjelsen og UI-proben. Lossless Scaling er altid
+slået fra imens (`DISABLE_LSFGVK=1`), og VeyAmux' egen frame generation kører ikke. Skift til eller fra kræver genstart.
+Samme nedbrudsvagt som lsfg-vk (`afmf/launching`, `afmf/disabledAfterCrash`), og ikke i VeyAmux' egen gamescope
+(`VEYAMUX_AFMF=0`). Testet her med lavapipe: laget hægter sig på VeyAmux' swapchain og genererer billeder.

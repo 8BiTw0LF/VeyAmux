@@ -117,6 +117,27 @@ Column {
         checked: player.hudLock; onToggled: (v) => player.hudLock = v
     }
 
+    // afmf-linux (test builds): an AFMF-like Vulkan layer the user installed himself; set up when VeyAmux starts
+    readonly property string af: player.afmfState
+    Text { visible: player.debugBuild; font.family: Theme.font; text: "AFMF (afmf-linux)"; color: Theme.label; font.pixelSize: 16; font.weight: Font.Medium; topPadding: 4 }
+    Option { visible: player.debugBuild; mode: 6; usable: root.af !== "noLayer" && root.af !== "noVulkanUi" && root.af !== "crashed"
+             title: tr("afmf"); detail: tr("afmfHint") }
+    Column {
+        visible: player.debugBuild && (player.frameGenMode === 6 || root.af === "noLayer" || root.af === "crashed")
+        x: 34; width: root.width - 34; spacing: 6
+        Text { font.family: Theme.font; width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.15; font.pixelSize: 15
+            color: root.af === "active" ? Theme.ok : (root.af === "ready" || root.af === "restart" ? Theme.text : Theme.warn)
+            text: root.af === "active" ? tr("afmfActive").replace("%1", player.afmfLayer)
+                : root.af === "restart" ? tr("afmfRestart")
+                : root.af === "noLayer" ? tr("afmfNoLayer")
+                : root.af === "noVulkanUi" ? tr("lsNoVulkan")
+                : root.af === "crashed" ? tr("afmfCrashed") : "" }
+        Row { spacing: 8
+            LinkButton { visible: root.af === "restart"; text: tr("restartNow"); onClicked: player.restartApp() }
+            LinkButton { visible: root.af === "crashed"; text: tr("tryAgain"); onClicked: player.retryAfmf() }
+            LinkButton { visible: root.af === "noLayer"; text: tr("checkAgain"); onClicked: player.refreshAfmf() } }
+    }
+
     Text { font.family: Theme.font;
         visible: player.fgPaused && player.frameGenMode === 5   // lsfg-vk cannot pause (a notice says so)
         width: root.width; wrapMode: Text.Wrap; lineHeight: 1.15; font.pixelSize: 15; color: Theme.accent3

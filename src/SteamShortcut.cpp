@@ -166,7 +166,7 @@ QProcessEnvironment cleanEnvironment() {
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     for (const QString& k : env.keys()) {
         if (k.startsWith("QT_") || k.startsWith("QSG_") || k.startsWith("QML") || k.startsWith("VEYAMUX_") ||
-            k.startsWith("LSFGVK_") || k == "DISABLE_LSFGVK" || k == "LIBVA_DRIVERS_PATH" || k == "APPIMAGE" ||
+            k.startsWith("LSFGVK_") || k == "DISABLE_LSFGVK" || k == "AFMF_ENABLE" || k == "DISABLE_AFMF" || k == "LIBVA_DRIVERS_PATH" || k == "APPIMAGE" ||
             k == "APPDIR" || k == "ARGV0" || k == "OWD" || k == "LD_LIBRARY_PATH" || k == "LD_PRELOAD" ||
             k == "GST_PLUGIN_SYSTEM_PATH" || k == "GDK_PIXBUF_MODULE_FILE")
             env.remove(k);
