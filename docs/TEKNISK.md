@@ -880,11 +880,16 @@ flytter den på plads, gør den kørbar og starter den med `--install` (løsreve
 i programmenuen og i Steam (Steam lukkes og startes igen) og fortsætter så som normalt. Ældre versioner ignorerer
 `--install`. Terminal=true, så man ser hentningen og en eventuel fejl.
 
-## afmf-linux (kun Debug, til test)
-Frame generation-tilstand 6 bruger [afmf-linux](https://github.com/serialexperimentslainnnn/afmf-linux), et implicit
-Vulkan-lag (`VK_LAYER_AFMF`, MIT) som brugeren selv bygger og installerer; VeyAmux sender det aldrig med. VeyAmux finder
-manifestet (en `*.json` med `VK_LAYER_AFMF` i Vulkans lagmapper) og sætter `AFMF_ENABLE=1` før Vulkan-instansen
-oprettes; ellers `DISABLE_AFMF=1`, også for browseren, GeForce NOW-tilføjelsen og UI-proben. Lossless Scaling er altid
-slået fra imens (`DISABLE_LSFGVK=1`), og VeyAmux' egen frame generation kører ikke. Skift til eller fra kræver genstart.
-Samme nedbrudsvagt som lsfg-vk (`afmf/launching`, `afmf/disabledAfterCrash`), og ikke i VeyAmux' egen gamescope
-(`VEYAMUX_AFMF=0`). Testet her med lavapipe: laget hægter sig på VeyAmux' swapchain og genererer billeder.
+## afmf-linux (kun i Debug's menu, til test)
+Frame generation-tilstand 6 bruger [afmf-linux](https://github.com/serialexperimentslainnnn/afmf-linux) 1.3.1, et
+Vulkan-lag (`VK_LAYER_AFMF`, MIT, med AMD's FidelityFX optical flow, MIT). VeyAmux' build henter den på et fast commit
+(`cmake/afmf.cmake`, slås fra med `-DVEYAMUX_BUNDLE_AFMF=OFF`) og lægger den i `share/veyamux/vklayer/afmf` med sit
+eget eksplicitte manifest (relativ `library_path`). Ved start, når tilstanden er valgt:
+- er afmf-linux installeret på systemet (en `*.json` med `VK_LAYER_AFMF` i Vulkans lagmapper), bruges den: `AFMF_ENABLE=1`;
+- ellers den medfølgende: dens mappe føjes til `VK_ADD_LAYER_PATH`, og laget slås til ved navn på Qt's Vulkan-instans
+  (efter VeyAmux' egen low-latency-lag), mens `DISABLE_AFMF=1` holder et evt. implicit lag ude.
+Ellers altid `DISABLE_AFMF=1`, også for browseren, GeForce NOW-tilføjelsen og UI-proben. Lossless Scaling er slået fra
+imens (`DISABLE_LSFGVK=1`), og VeyAmux' egen frame generation kører ikke. Skift til eller fra kræver genstart. Samme
+nedbrudsvagt som lsfg-vk (`afmf/launching`, `afmf/disabledAfterCrash`, ryddes efter 8 s), og ikke i VeyAmux' egen
+gamescope (`VEYAMUX_AFMF=0`). `AFMF_LOG=2` får laget til at skrive, hvad det gør. Testet her med lavapipe, både
+installeret og medfølgende: laget hægter sig på VeyAmux' swapchain og genererer billeder.

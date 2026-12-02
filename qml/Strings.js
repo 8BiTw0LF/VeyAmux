@@ -9,7 +9,7 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 var strings = {
     en: {
         "afmf": "AFMF 2× (afmf-linux, test)",
-        "afmfHint": "An open-source, AFMF-like frame generation for Linux (not AMD's own). Uses your own installed afmf-linux; VeyAmux starts again to turn it on or off.",
+        "afmfHint": "An open-source, AFMF-like frame generation for Linux (afmf-linux, not AMD's own), shipped with VeyAmux; an afmf-linux you installed yourself is used first. VeyAmux starts again to turn it on or off.",
         "afmfActive": "AFMF is on for VeyAmux's window (%1).",
         "afmfRestart": "VeyAmux must start again to turn AFMF on.",
         "afmfNoLayer": "afmf-linux is not installed (github.com/serialexperimentslainnnn/afmf-linux: build it and install it with cmake --install).",
@@ -504,7 +504,7 @@ var strings = {
     },
     da: {
         "afmf": "AFMF 2× (afmf-linux, test)",
-        "afmfHint": "En open source-frame generation til Linux, der ligner AFMF (ikke AMD's egen). Bruger din egen installerede afmf-linux; VeyAmux starter igen for at slå den til eller fra.",
+        "afmfHint": "En open source-frame generation til Linux, der ligner AFMF (afmf-linux, ikke AMD's egen), og som følger med VeyAmux; en afmf-linux, du selv har installeret, bruges først. VeyAmux starter igen for at slå den til eller fra.",
         "afmfActive": "AFMF er slået til for VeyAmux' vindue (%1).",
         "afmfRestart": "VeyAmux skal starte igen for at slå AFMF til.",
         "afmfNoLayer": "afmf-linux er ikke installeret (github.com/serialexperimentslainnnn/afmf-linux: byg den og installér med cmake --install).",
@@ -999,7 +999,7 @@ var strings = {
     },
     de: {
         "afmf": "AFMF 2× (afmf-linux, Test)",
-        "afmfHint": "Eine quelloffene, AFMF-ähnliche Frame-Generierung für Linux (nicht AMDs eigene). Nutzt dein selbst installiertes afmf-linux; VeyAmux startet zum Ein- oder Ausschalten neu.",
+        "afmfHint": "Eine quelloffene, AFMF-ähnliche Frame-Generierung für Linux (afmf-linux, nicht AMDs eigene), die mit VeyAmux kommt; ein selbst installiertes afmf-linux wird zuerst genutzt. VeyAmux startet zum Ein- oder Ausschalten neu.",
         "afmfActive": "AFMF ist für das Fenster von VeyAmux an (%1).",
         "afmfRestart": "VeyAmux muss neu starten, um AFMF einzuschalten.",
         "afmfNoLayer": "afmf-linux ist nicht installiert (github.com/serialexperimentslainnnn/afmf-linux: bauen und mit cmake --install installieren).",
@@ -1470,7 +1470,7 @@ var strings = {
     },
     es: {
         "afmf": "AFMF 2× (afmf-linux, prueba)",
-        "afmfHint": "Una generación de fotogramas de código abierto similar a AFMF para Linux (no la de AMD). Usa tu propio afmf-linux instalado; VeyAmux se reinicia para activarla o desactivarla.",
+        "afmfHint": "Una generación de fotogramas de código abierto similar a AFMF para Linux (afmf-linux, no la de AMD), incluida con VeyAmux; si instalaste afmf-linux tú mismo, se usa ese primero. VeyAmux se reinicia para activarla o desactivarla.",
         "afmfActive": "AFMF está activado para la ventana de VeyAmux (%1).",
         "afmfRestart": "VeyAmux debe reiniciarse para activar AFMF.",
         "afmfNoLayer": "afmf-linux no está instalado (github.com/serialexperimentslainnnn/afmf-linux: compílalo e instálalo con cmake --install).",
@@ -1941,7 +1941,7 @@ var strings = {
     },
     fr: {
         "afmf": "AFMF 2× (afmf-linux, test)",
-        "afmfHint": "Une génération d'images libre, proche d'AFMF, pour Linux (pas celle d'AMD). Utilise votre afmf-linux installé ; VeyAmux redémarre pour l'activer ou la désactiver.",
+        "afmfHint": "Une génération d'images libre, proche d'AFMF, pour Linux (afmf-linux, pas celle d'AMD), fournie avec VeyAmux ; un afmf-linux que vous avez installé est utilisé en priorité. VeyAmux redémarre pour l'activer ou la désactiver.",
         "afmfActive": "AFMF est activé pour la fenêtre de VeyAmux (%1).",
         "afmfRestart": "VeyAmux doit redémarrer pour activer AFMF.",
         "afmfNoLayer": "afmf-linux n'est pas installé (github.com/serialexperimentslainnnn/afmf-linux : compilez-le et installez-le avec cmake --install).",
@@ -2412,7 +2412,7 @@ var strings = {
     },
     sv: {
         "afmf": "AFMF 2× (afmf-linux, test)",
-        "afmfHint": "En AFMF-liknande bildgenerering med öppen källkod för Linux (inte AMD:s egen). Använder ditt eget installerade afmf-linux; VeyAmux startar om för att slå på eller av den.",
+        "afmfHint": "En AFMF-liknande bildgenerering med öppen källkod för Linux (afmf-linux, inte AMD:s egen) som följer med VeyAmux; ett afmf-linux du själv har installerat används först. VeyAmux startar om för att slå på eller av den.",
         "afmfActive": "AFMF är på för VeyAmux fönster (%1).",
         "afmfRestart": "VeyAmux måste startas om för att slå på AFMF.",
         "afmfNoLayer": "afmf-linux är inte installerat (github.com/serialexperimentslainnnn/afmf-linux: bygg det och installera med cmake --install).",
@@ -2883,7 +2883,7 @@ var strings = {
     },
     nb: {
         "afmf": "AFMF 2× (afmf-linux, test)",
-        "afmfHint": "En AFMF-lignende bildegenerering med åpen kildekode for Linux (ikke AMDs egen). Bruker din egen installerte afmf-linux; VeyAmux starter på nytt for å slå den av eller på.",
+        "afmfHint": "En AFMF-lignende bildegenerering med åpen kildekode for Linux (afmf-linux, ikke AMDs egen) som følger med VeyAmux; en afmf-linux du selv har installert, brukes først. VeyAmux starter på nytt for å slå den av eller på.",
         "afmfActive": "AFMF er på for VeyAmux' vindu (%1).",
         "afmfRestart": "VeyAmux må starte på nytt for å slå på AFMF.",
         "afmfNoLayer": "afmf-linux er ikke installert (github.com/serialexperimentslainnnn/afmf-linux: bygg det og installer med cmake --install).",
@@ -3354,7 +3354,7 @@ var strings = {
     },
     ru: {
         "afmf": "AFMF 2× (afmf-linux, тест)",
-        "afmfHint": "Открытая генерация кадров для Linux, похожая на AFMF (не от AMD). Использует установленный вами afmf-linux; для включения и выключения VeyAmux перезапускается.",
+        "afmfHint": "Открытая генерация кадров для Linux, похожая на AFMF (afmf-linux, не от AMD), поставляется с VeyAmux; установленный вами afmf-linux используется в первую очередь. Для включения и выключения VeyAmux перезапускается.",
         "afmfActive": "AFMF включён для окна VeyAmux (%1).",
         "afmfRestart": "Чтобы включить AFMF, VeyAmux нужно перезапустить.",
         "afmfNoLayer": "afmf-linux не установлен (github.com/serialexperimentslainnnn/afmf-linux: соберите и установите через cmake --install).",

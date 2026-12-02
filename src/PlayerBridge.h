@@ -456,11 +456,15 @@ public:
     double displayHz() const;
     // Set by main() before the window exists: whether Vulkan UI is used and whether lsfg-vk was enabled for this run.
     void setRunContext(bool vulkanUi, bool lsfgActive, bool lsfgCrashed);
-    void setAfmfContext(bool active, bool crashed) { afmfActive_ = active; afmfCrashed_ = crashed; afmfLayer_ = lsfg::afmfLayer(); emit lsfgChanged(); }
+    // shipped: the afmf-linux layer folder that comes with VeyAmux (empty when it was not built in)
+    void setAfmfContext(bool active, bool crashed, const QString& shipped) {
+        afmfActive_ = active; afmfCrashed_ = crashed; afmfShipped_ = shipped; refreshAfmf();
+    }
     QString afmfState() const;
     QString afmfLayer() const { return afmfLayer_; }
     Q_INVOKABLE void retryAfmf();
-    Q_INVOKABLE void refreshAfmf() { afmfLayer_ = lsfg::afmfLayer(); emit lsfgChanged(); }
+    // the installed afmf-linux is used first, else the one shipped with VeyAmux
+    Q_INVOKABLE void refreshAfmf() { afmfLayer_ = lsfg::afmfLayer(); if (afmfLayer_.isEmpty()) afmfLayer_ = afmfShipped_; emit lsfgChanged(); }
     void setWindow(QWindow* w) {
         window_ = w;
         refreshEdidPeak();
@@ -1221,7 +1225,7 @@ private:
     lsfg::Detection lsfg_;
     bool vulkanUi_ = false, lsfgActive_ = false, lsfgCrashed_ = false;
     bool afmfActive_ = false, afmfCrashed_ = false, afmfOffPending_ = false;
-    QString afmfLayer_;
+    QString afmfLayer_, afmfShipped_;
     QString lsfgInstall_, lsfgInstallText_;
     bool lsfgAutoTried_ = false;
     bool steamBusy_ = false;

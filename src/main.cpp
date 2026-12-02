@@ -293,6 +293,7 @@ int main(int argc, char** argv) {
 
     // ---- Lossless Scaling (lsfg-vk layer): must be decided before the Vulkan instance exists ----
     bool lsfgEnabled = false, lsfgCrashed = false, afmfEnabled = false, afmfCrashed = false;
+    QString afmfBundled;   // the afmf-linux layer folder shipped with VeyAmux, when that one is used
     if (!probing) {
         QSettings q;
         const int fgMode = q.value("enh/frameGenMode", 2).toInt();   // default Lossless Scaling 2x; 1/4 (old in-app modes) = 2x
@@ -326,13 +327,20 @@ int main(int argc, char** argv) {
             q.setValue("afmf/disabledAfterCrash", true);
         }
         afmfCrashed = q.value("afmf/disabledAfterCrash", false).toBool();
-        if (fgMode == 6 && vulkanUi && !afmfCrashed && qEnvironmentVariable("VEYAMUX_AFMF") != "0" && !lsfg::afmfLayer().isEmpty()) {
-            afmfEnabled = true;
-            q.setValue("afmf/launching", true);
-            q.sync();
-            qInfo("AFMF: afmf-linux enabled for this window (%s)", qPrintable(lsfg::afmfLayer()));
+        if (fgMode == 6 && vulkanUi && !afmfCrashed && qEnvironmentVariable("VEYAMUX_AFMF") != "0") {
+            if (!lsfg::afmfLayer().isEmpty()) {
+                // an afmf-linux installed on the system: its own implicit layer, switched on for this process
+                afmfEnabled = true;
+                qInfo("AFMF: the installed afmf-linux, enabled for this window (%s)", qPrintable(lsfg::afmfLayer()));
+            } else if (const QString dir = findLayerDir(); !dir.isEmpty() && QFileInfo::exists(dir + "/afmf/afmf-linux.json")) {
+                // the one shipped with VeyAmux: an explicit layer, enabled by name on Qt's Vulkan instance below
+                afmfBundled = dir + "/afmf";
+                afmfEnabled = true;
+                qInfo("AFMF: afmf-linux shipped with VeyAmux, enabled for this window (%s)", qPrintable(afmfBundled));
+            }
+            if (afmfEnabled) { q.setValue("afmf/launching", true); q.sync(); }
         }
-        lsfg::configureAfmf(afmfEnabled);
+        lsfg::configureAfmf(afmfEnabled && afmfBundled.isEmpty());
         // Lossless Scaling: VSync on (the window is not shown yet, so Qt's swapchain picks this up). lsfg-vk's extra
         // frames come out evenly only when every present waits for the refresh; without it they arrive unevenly.
         // VEYAMUX_VSYNC=0 keeps it off anyway.
@@ -367,13 +375,29 @@ int main(int argc, char** argv) {
                 lowLatencyLayer = dir + "/libVkLayer_veyamux_low_latency.so";
             }
         }
+        if (!afmfBundled.isEmpty()) {
+            QStringList keep;
+            for (const QString& e : qEnvironmentVariable("VK_ADD_LAYER_PATH").split(':', Qt::SkipEmptyParts))
+                if (!e.endsWith("/veyamux/vklayer/afmf") && !e.endsWith("/vklayer/afmf")) keep << e;
+            keep.append(afmfBundled);
+            qputenv("VK_ADD_LAYER_PATH", keep.join(':').toLocal8Bit());
+        }
         vkInst = std::make_unique<QVulkanInstance>();
         // (the layer path must be set before Qt first asks the loader, which it caches)
-        if (!lowLatencyLayer.isEmpty()) {
-            if (vkInst->supportedLayers().contains(QByteArrayLiteral("VK_LAYER_VEYAMUX_low_latency")))
-                vkInst->setLayers({QByteArrayLiteral("VK_LAYER_VEYAMUX_low_latency")});
-            else
-                lowLatencyLayer.clear();
+        {
+            QByteArrayList layers;
+            if (!lowLatencyLayer.isEmpty()) {
+                if (vkInst->supportedLayers().contains(QByteArrayLiteral("VK_LAYER_VEYAMUX_low_latency")))
+                    layers << QByteArrayLiteral("VK_LAYER_VEYAMUX_low_latency");
+                else
+                    lowLatencyLayer.clear();
+            }
+            // afmf-linux after (closer to the driver than) VeyAmux's own layer
+            if (!afmfBundled.isEmpty()) {
+                if (vkInst->supportedLayers().contains(QByteArrayLiteral("VK_LAYER_AFMF"))) layers << QByteArrayLiteral("VK_LAYER_AFMF");
+                else qWarning("AFMF: the layer shipped with VeyAmux could not be loaded");
+            }
+            if (!layers.isEmpty()) vkInst->setLayers(layers);
         }
         vkInst->setApiVersion(QVersionNumber(1, 3));
         QByteArrayList exts;
@@ -479,7 +503,10 @@ int main(int argc, char** argv) {
                                                                  ? player.startPage() : QString());
     player.setVrrAtStart(vrrAtStart);
     player.setRunContext(vulkanUi, lsfgEnabled, lsfgCrashed);
-    player.setAfmfContext(afmfEnabled, afmfCrashed);
+    {
+        const QString ld = findLayerDir();
+        player.setAfmfContext(afmfEnabled, afmfCrashed, !ld.isEmpty() && QFileInfo::exists(ld + "/afmf/afmf-linux.json") ? ld + "/afmf" : QString());
+    }
     // Test hook: the capture dialog's signal test with sample results (VEYAMUX_TEST_SIGNALTEST=1, for screenshots)
     if (qEnvironmentVariableIsSet("VEYAMUX_TEST_SIGNALTEST")) player.sampleSignalTest();
     // Test hook: the Full report written after a few seconds, its path on stdout (VEYAMUX_TEST_REPORT=1)
