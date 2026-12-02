@@ -203,7 +203,7 @@ qt_add_executable(veyamux src/main.cpp src/PlayerBridge.cpp src/PlayerBridgeRemo
 find_program(VEYAMUX_QSB qsb PATHS /usr/lib/qt6/bin /usr/lib/qt6/libexec ${QT6_INSTALL_PREFIX}/bin REQUIRED)
 set(QSB_OUT "${CMAKE_BINARY_DIR}/qsb")
 set(QSB_FILES "")
-foreach(f pq_video hdr_window)
+foreach(f pq_video hdr_window themebg)
   add_custom_command(OUTPUT "${QSB_OUT}/${f}.frag.qsb"
     COMMAND ${CMAKE_COMMAND} -E make_directory "${QSB_OUT}"
     COMMAND "${VEYAMUX_QSB}" --glsl "100 es,120,150" -o "${QSB_OUT}/${f}.frag.qsb" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/qt/${f}.frag"

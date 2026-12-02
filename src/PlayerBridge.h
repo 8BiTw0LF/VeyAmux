@@ -44,6 +44,7 @@ class PlayerBridge : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool hasMedia READ hasMedia NOTIFY mediaChanged)
     Q_PROPERTY(bool musicOn READ musicOn WRITE setMusicOn NOTIFY musicChanged)   // the start music
+    Q_PROPERTY(bool animatedBackground READ animatedBackground WRITE setAnimatedBackground NOTIFY musicChanged)
     // VeyAmux Debug (PlayerBridgeDebug.cpp): the Debug tab, the full report and the benchmark
     Q_PROPERTY(bool debugBuild READ debugBuild CONSTANT)
     Q_PROPERTY(QString buildInfo READ buildInfo CONSTANT)
@@ -681,6 +682,9 @@ public slots:
     // the start music: on / off, kept (System and the start screen)
     bool musicOn() const { return QSettings().value("ui/music", true).toBool(); }
     void setMusicOn(bool v) { QSettings().setValue("ui/music", v); updateMusic(); emit musicChanged(); }
+    // the start screen's moving background (one per theme), kept; also under System
+    bool animatedBackground() const { return QSettings().value("ui/animBg", true).toBool(); }
+    void setAnimatedBackground(bool v) { QSettings().setValue("ui/animBg", v); emit musicChanged(); }
     void updateMusic() { if (music_) music_->setPlaying(musicReady_ && musicOn() && !engine_.isOpen()); }
     bool normalize() const { return QSettings().value("audio/normalize", false).toBool(); }
     void setNormalize(bool v) { QSettings().setValue("audio/normalize", v); engine_.setNormalize(v); emit audioChanged(); }

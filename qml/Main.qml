@@ -76,8 +76,39 @@ Window {
         readonly property real k: Math.max(0.85, Math.min(1.7, win.height / 900))
         readonly property string lastDev: player.lastCaptureDevice()
         readonly property string lastName: player.lastCaptureName()
+        // the theme's moving background (shaders/qt/themebg.frag), drawn at half resolution and ~30 times a second, and
+        // only while it is seen: stopped as soon as anything plays, the window is not in front, or it is turned off
+        // (System -> Moving background)
+        Item {
+            id: themeBg
+            anchors.fill: parent
+            // (not with Qt's software renderer: it has no shaders, and the plain background stays)
+            readonly property bool on: player.animatedBackground && GraphicsInfo.api !== GraphicsInfo.Software
+            readonly property bool running: on && startCol.visible && win.visible && win.visibility !== Window.Minimized &&
+                                            Qt.application.state === Qt.ApplicationActive && !lib.visible
+            visible: on
+            layer.enabled: on
+            layer.smooth: true
+            layer.textureSize: Qt.size(Math.max(2, Math.round(width / 2)), Math.max(2, Math.round(height / 2)))
+            property real time: 0
+            ShaderEffect {
+                anchors.fill: parent
+                property real time: themeBg.time
+                property real theme: ({ vice: 0, code: 1, inferno: 2, retro: 3 })[Theme.name] || 0
+                property real aspect: width / Math.max(1, height)
+                property real cells: Math.max(40, Math.round(width / 28))
+                fragmentShader: "qrc:/shaders/themebg.frag.qsb"
+            }
+            Timer {
+                interval: 33; repeat: true; running: themeBg.running
+                property double last: 0
+                onRunningChanged: last = Date.now()
+                onTriggered: { const n = Date.now(); themeBg.time += Math.min(0.1, (n - last) / 1000); last = n }
+            }
+        }
         // a soft wash of the theme's colours from below
         Rectangle {
+            visible: !themeBg.on || Theme.name !== "retro"
             anchors.fill: parent; opacity: 0.16
             gradient: Gradient {
                 GradientStop { position: 0.0; color: "transparent" }
@@ -89,9 +120,9 @@ Window {
         Row {
             x: 28 * startCol.k; y: 22 * startCol.k; spacing: 12 * startCol.k
             Image { source: Theme.logo; sourceSize: Qt.size(64, 64); width: 40 * startCol.k; height: width; smooth: true; anchors.verticalCenter: parent.verticalCenter }
-            Text { font.family: Theme.headFont; font.capitalization: Theme.headCaps ? Font.AllUppercase : Font.MixedCase; text: "VeyAmux"; color: Theme.heading
+            Text { font.family: Theme.headFont; font.capitalization: Theme.headCaps ? Font.AllUppercase : Font.MixedCase; text: "VeyAmux"; color: themeBg.on ? Theme.onBackHeading : Theme.heading
                 font.pixelSize: 26 * Theme.headScale * startCol.k; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
-            Text { font.family: Theme.font; text: player.appVersion; color: Theme.dim; font.pixelSize: 13 * startCol.k; anchors.verticalCenter: parent.verticalCenter }
+            Text { font.family: Theme.font; text: player.appVersion; color: themeBg.on ? Theme.onBackDim : Theme.dim; font.pixelSize: 13 * startCol.k; anchors.verticalCenter: parent.verticalCenter }
             Rectangle {   // VeyAmux Debug
                 visible: player.debugBuild
                 anchors.verticalCenter: parent.verticalCenter
@@ -122,7 +153,7 @@ Window {
             anchors.verticalCenterOffset: -20 * startCol.k
             spacing: 22 * startCol.k
             Text { font.family: Theme.headFont; font.capitalization: Theme.headCaps ? Font.AllUppercase : Font.MixedCase; anchors.horizontalCenter: parent.horizontalCenter
-                text: t("startHeadline"); color: Theme.heading; font.pixelSize: 40 * Theme.headScale * startCol.k; font.weight: Font.DemiBold }
+                text: t("startHeadline"); color: themeBg.on ? Theme.onBackHeading : Theme.heading; font.pixelSize: 40 * Theme.headScale * startCol.k; font.weight: Font.DemiBold }
             // continue with the last capture card
             Rectangle {
                 visible: startCol.lastDev !== "" && startCol.lastDev !== "screencast"
@@ -183,7 +214,7 @@ Window {
                 visible: items.length > 0
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 8 * startCol.k
-                Text { font.family: Theme.font; anchors.horizontalCenter: parent.horizontalCenter; text: t("startRecent"); color: Theme.label
+                Text { font.family: Theme.font; anchors.horizontalCenter: parent.horizontalCenter; text: t("startRecent"); color: themeBg.on ? Theme.onBackLabel : Theme.label
                     font.pixelSize: 15 * startCol.k; font.weight: Font.DemiBold }
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -228,10 +259,10 @@ Window {
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
                     Image { source: "icons/waves.svg"; width: 20 * startCol.k; height: width; sourceSize: Qt.size(40, 40); anchors.verticalCenter: parent.verticalCenter; opacity: 0.8 }
-                    Text { font.family: Theme.font; text: t("demoTitle"); color: Theme.label; font.pixelSize: 15 * startCol.k; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                    Text { font.family: Theme.font; text: t("demoTitle"); color: themeBg.on ? Theme.onBackLabel : Theme.label; font.pixelSize: 15 * startCol.k; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                 }
                 Text { font.family: Theme.font; anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(620 * startCol.k, win.width - 60); horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.Wrap; text: t("demoHint"); color: Theme.muted; font.pixelSize: 13 * startCol.k }
+                    wrapMode: Text.Wrap; text: t("demoHint"); color: themeBg.on ? Theme.onBackDim : Theme.muted; font.pixelSize: 13 * startCol.k }
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 10 * startCol.k
@@ -301,7 +332,7 @@ Window {
                     MouseArea { id: muMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: player.musicOn = !player.musicOn }
                 }
             }
-            Text { font.family: Theme.font; anchors.horizontalCenter: parent.horizontalCenter; text: t("hint"); color: Theme.dim; font.pixelSize: 12 * startCol.k }
+            Text { font.family: Theme.font; anchors.horizontalCenter: parent.horizontalCenter; text: t("hint"); color: themeBg.on ? Theme.onBackDim : Theme.dim; font.pixelSize: 12 * startCol.k }
         }
     }
 

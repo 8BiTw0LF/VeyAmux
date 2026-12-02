@@ -669,6 +669,7 @@ Rectangle {
                             onPicked: (i) => player.startPage = ["", "games", "media"][i] }
                         // the start music (on the start screen and the pages, while nothing plays)
                         SwitchRow { text: tr("musicSetting"); checked: player.musicOn; onToggled: (v) => player.musicOn = v }
+                        SwitchRow { text: tr("animBgSetting"); checked: player.animatedBackground; onToggled: (v) => player.animatedBackground = v }
                         Hint { text: tr("musicHint") }
                         // a click or tap on the picture, and the touchscreen
                         Title { text: tr("clickTitle") }
