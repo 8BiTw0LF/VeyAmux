@@ -710,27 +710,40 @@ Window {
         id: bottomBar
         visible: player.hasMedia
         anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
-        height: 110
+        // larger on handhelds and small screens, so the buttons are easy to hit with a finger
+        readonly property real k: win.compactMenu ? 1.45 : 1.0
+        readonly property bool retro: Theme.barSolid
+        height: 110 * k
         opacity: controlsShown ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 200 } }
-        gradient: Gradient { GradientStop { position: 0; color: "#00000000" } GradientStop { position: 1; color: "#d0000000" } }
+        // in the theme: a fade into its own dark (Vice violet, Code black, Inferno ember), or Retro's grey console panel
+        gradient: Gradient {
+            GradientStop { position: 0; color: Theme.barTop }
+            GradientStop { position: 0.45; color: Theme.barMid }
+            GradientStop { position: 1; color: Theme.barBottom }
+        }
+        Rectangle { visible: bottomBar.retro; anchors { left: parent.left; right: parent.right; top: parent.top } height: 2 * bottomBar.k; color: "#000000" }
+        Rectangle { visible: bottomBar.retro; anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: 2 * bottomBar.k } height: 1; color: "#4a4a4a" }
 
         // seek bar
         Item {
             id: seek
             visible: player.duration > 0
             anchors { left: parent.left; right: parent.right; bottom: controlsRow.top; leftMargin: 22; rightMargin: 22; bottomMargin: 4 }
-            height: 22
-            Text { font.family: Theme.font; id: tCur; anchors.verticalCenter: parent.verticalCenter; text: fmt(scrubbing ? scrubValue : player.position); color: Theme.text; font.pixelSize: 12; width: 52 }
+            height: 22 * bottomBar.k
+            readonly property string timeFont: bottomBar.retro ? Theme.headFont : Theme.font
+            readonly property real timeSize: (bottomBar.retro ? 9 : 12) * bottomBar.k
+            Text { font.family: seek.timeFont; id: tCur; anchors.verticalCenter: parent.verticalCenter; text: fmt(scrubbing ? scrubValue : player.position); color: Theme.text; font.pixelSize: seek.timeSize; width: 52 * bottomBar.k }
             VSlider {
                 id: seekSlider
+                k: bottomBar.k
                 anchors { left: tCur.right; right: tDur.left; verticalCenter: parent.verticalCenter; leftMargin: 6; rightMargin: 6 }
                 from: 0; to: Math.max(player.duration, 0.001)
                 value: scrubbing ? scrubValue : player.position
                 onDraggingChanged: { if (dragging) { win.scrubbing = true } else { win.scrubbing = false; player.seek(win.scrubValue) } }
                 onMoved: (v) => { win.scrubValue = v; wake() }
             }
-            Text { font.family: Theme.font; id: tDur; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: fmt(player.duration); color: Theme.label; font.pixelSize: 12; width: 52; horizontalAlignment: Text.AlignRight }
+            Text { font.family: seek.timeFont; id: tDur; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: fmt(player.duration); color: Theme.label; font.pixelSize: seek.timeSize; width: 52 * bottomBar.k; horizontalAlignment: Text.AlignRight }
             // the picture at the time being dragged to (Jellyfin / Plex seek bar pictures)
             Rectangle {
                 id: thumbBox
@@ -757,38 +770,38 @@ Window {
         Rectangle {
             visible: player.live && !player.retroActive
             anchors { left: parent.left; bottom: controlsRow.top; leftMargin: 22; bottomMargin: 10 }
-            width: 58; height: 22; radius: 11 * Theme.round; color: Theme.live
-            Text { font.family: Theme.font; anchors.centerIn: parent; text: t("live"); color: Theme.heading; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 1 }
+            width: 58 * bottomBar.k; height: 22 * bottomBar.k; radius: 11 * bottomBar.k * Theme.round; color: Theme.live
+            Text { font.family: Theme.font; anchors.centerIn: parent; text: t("live"); color: Theme.heading; font.pixelSize: 11 * bottomBar.k; font.weight: Font.Bold; font.letterSpacing: 1 }
         }
         Row {
             id: controlsRow
-            anchors { left: parent.left; bottom: parent.bottom; leftMargin: 14; bottomMargin: 10 }
-            spacing: 2
+            anchors { left: parent.left; bottom: parent.bottom; leftMargin: 14; bottomMargin: 10 * bottomBar.k }
+            spacing: 2 * bottomBar.k
             // back to the start screen, or to the Media / Games page the video or game came from
-            IconButton { size: 40; source: "icons/home.svg"; onClicked: { if (media.playingFromLibrary) media.stopPlayback(); else player.stopSource() } }
-            IconButton { size: 40; source: "icons/power.svg"; onClicked: win.quitApp() }   // Quit VeyAmux
+            IconButton { size: 40 * bottomBar.k; source: "icons/home.svg"; onClicked: { if (media.playingFromLibrary) media.stopPlayback(); else player.stopSource() } }
+            IconButton { size: 40 * bottomBar.k; source: "icons/power.svg"; onClicked: win.quitApp() }   // Quit VeyAmux
             // sound track and subtitles: a list to pick from, above the button (S still steps through the subtitles)
-            IconButton { id: audioBtn; visible: player.audioTracks.length > 1; size: 40; source: "icons/audiotrack.svg"
+            IconButton { id: audioBtn; visible: player.audioTracks.length > 1; size: 40 * bottomBar.k; source: "icons/audiotrack.svg"
                 onClicked: trackPopup.toggle("audio", audioBtn) }
-            IconButton { id: subsBtn; visible: player.subtitleTracks.length > 0; size: 40; source: "icons/subtitles.svg"; opacity: player.subtitleTrack >= 0 ? 1 : 0.55
+            IconButton { id: subsBtn; visible: player.subtitleTracks.length > 0; size: 40 * bottomBar.k; source: "icons/subtitles.svg"; opacity: player.subtitleTrack >= 0 ? 1 : 0.55
                 onClicked: trackPopup.toggle("subs", subsBtn) }
-            IconButton { size: 40; source: "icons/capture.svg"; active: player.live; onClicked: capDlg.openDialog() }
+            IconButton { size: 40 * bottomBar.k; source: "icons/capture.svg"; active: player.live; onClicked: capDlg.openDialog() }
             // a game: save and load its state (one slot), start it over
-            IconButton { visible: player.retroActive; size: 40; source: "icons/save.svg"; onClicked: { player.retroSaveState(); wake() } }
-            IconButton { visible: player.retroActive; size: 40; source: "icons/restore.svg"; onClicked: { player.retroLoadState(); wake() } }
-            IconButton { visible: player.retroActive; size: 40; source: "icons/reset.svg"; onClicked: { player.retroReset(); wake() } }
-            IconButton { visible: !player.live; size: 40; source: "icons/back10.svg"; onClicked: { player.seekRelative(-10); wake() } }
-            IconButton { visible: !player.retroActive; size: 46; source: player.playing ? "icons/pause.svg" : "icons/play.svg"; onClicked: { player.togglePlay(); wake() } }
-            IconButton { visible: !player.live; size: 40; source: "icons/fwd10.svg"; onClicked: { player.seekRelative(10); wake() } }
-            IconButton { size: 40; source: player.muted || player.volume < 0.01 ? "icons/mute.svg" : "icons/volume.svg"; onClicked: player.muted = !player.muted }
+            IconButton { visible: player.retroActive; size: 40 * bottomBar.k; source: "icons/save.svg"; onClicked: { player.retroSaveState(); wake() } }
+            IconButton { visible: player.retroActive; size: 40 * bottomBar.k; source: "icons/restore.svg"; onClicked: { player.retroLoadState(); wake() } }
+            IconButton { visible: player.retroActive; size: 40 * bottomBar.k; source: "icons/reset.svg"; onClicked: { player.retroReset(); wake() } }
+            IconButton { visible: !player.live; size: 40 * bottomBar.k; source: "icons/back10.svg"; onClicked: { player.seekRelative(-10); wake() } }
+            IconButton { visible: !player.retroActive; size: 46 * bottomBar.k; source: player.playing ? "icons/pause.svg" : "icons/play.svg"; onClicked: { player.togglePlay(); wake() } }
+            IconButton { visible: !player.live; size: 40 * bottomBar.k; source: "icons/fwd10.svg"; onClicked: { player.seekRelative(10); wake() } }
+            IconButton { size: 40 * bottomBar.k; source: player.muted || player.volume < 0.01 ? "icons/mute.svg" : "icons/volume.svg"; onClicked: player.muted = !player.muted }
             VSlider {
-                width: 90; anchors.verticalCenter: parent.verticalCenter
+                width: 90 * bottomBar.k; k: bottomBar.k; anchors.verticalCenter: parent.verticalCenter
                 from: 0; to: 1.0; value: player.muted ? 0 : player.volume
                 onMoved: (v) => { player.muted = false; player.volume = v }
             }
-            Item { width: 14; height: 1 }
-            IconButton { size: 40; source: "icons/sparkles.svg"; active: win.panelOpen; onClicked: { win.panelOpen = !win.panelOpen; wake() } }
-            IconButton { size: 40; source: win.fs ? "icons/exitfs.svg" : "icons/fullscreen.svg"; onClicked: win.visibility = win.fs ? Window.Windowed : Window.FullScreen }
+            Item { width: 14 * bottomBar.k; height: 1 }
+            IconButton { size: 40 * bottomBar.k; source: "icons/sparkles.svg"; active: win.panelOpen; onClicked: { win.panelOpen = !win.panelOpen; wake() } }
+            IconButton { size: 40 * bottomBar.k; source: win.fs ? "icons/exitfs.svg" : "icons/fullscreen.svg"; onClicked: win.visibility = win.fs ? Window.Windowed : Window.FullScreen }
         }
     }
 

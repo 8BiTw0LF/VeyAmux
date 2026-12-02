@@ -6,6 +6,11 @@
   game is kept for *Continue*.
 - **The mouse pointer hides by itself** while something plays, together with the controls, in a window too. Moving
   the mouse brings both back, so there is no need to drag the pointer off the picture any more.
+- **The bottom bar follows the theme:** Vice fades into violet, Code into black with green icons, Inferno into ember
+  dark with warm icons, and Retro is a grey console panel with a hard edge and the pixel font. The icons take the
+  theme's colour everywhere.
+- **Larger on handhelds:** the bottom bar's buttons, sliders and times are about half again as big on the Steam Deck,
+  Legion Go and other handhelds (and in small windows), so they are easy to hit with a finger.
 
 Everything new in 2.4 (PlayStation over the internet, streaming services, moving start screens and more) is in the
 [2.4 release notes](https://github.com/8BiTw0LF/VeyAmux/releases/tag/VeyAmux-V.2.4).

@@ -28,7 +28,7 @@
 
 ## New in 2.4
 
-**2.4.1:** a **Quit VeyAmux** button (start screen, menu, and the bottom bar next to home), and the mouse pointer hides by itself while something plays.
+**2.4.1:** a **Quit VeyAmux** button (start screen, menu, and the bottom bar next to home), the mouse pointer hides by itself while something plays, and the bottom bar follows the theme and is larger on handhelds.
 
 **PlayStation Remote Play over the internet**, streaming services on the Media page, a lot more of the controller on
 the PlayStation, and a start screen that moves and plays music.
@@ -558,6 +558,8 @@ it is drawn 1:1 instead of being stretched bilinearly: sharper when enlarged, no
   back to the server, a stream is ended on its service).
 - **The mouse pointer** hides with the controls while something plays, in a window too; moving the mouse brings both
   back.
+- **The bottom bar** while something plays follows the theme (colours, icons, Retro's grey panel and pixel font), and
+  on handhelds and small screens its buttons are about half again as big, for a finger.
 - **Updates from inside the app**: VeyAmux looks for a new version on GitHub (at most twice a day, or when you ask).
   One click downloads it, checks it against the release's checksum and puts it in place of the AppImage; it starts at
   the next restart. Gear Lever and AppImageUpdate still work too.

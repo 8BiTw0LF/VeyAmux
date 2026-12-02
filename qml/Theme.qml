@@ -25,7 +25,8 @@ QtObject {
             heading: "#ffffff", text: "#f2e9ff", label: "#cdb9ea", muted: "#a28dc4", dim: "#7a689e",
             warn: "#ffb36b", ok: "#5ff0c8", okLine: "#555ff0c8", toast: "#e61a1029", live: "#ff3d6e",
             g0: "#ff3d8e", g1: "#ff9d3d", g0h: "#ff63a6", g1h: "#ffb25e",
-            round: 1.0, edge: 0, font: "", headFont: "", headScale: 1.0, headCaps: false
+            round: 1.0, edge: 0, font: "", headFont: "", headScale: 1.0, headCaps: false,
+            icon: "#ffffff", barTop: "#000d0716", barMid: "#700d0716", barBottom: "#e80d0716", barSolid: false
         },
         code: {
             title: "Code",
@@ -36,7 +37,8 @@ QtObject {
             heading: "#d4ffde", text: "#b6f7c5", label: "#6fe08f", muted: "#3fa85c", dim: "#2a7a41",
             warn: "#d8ff3d", ok: "#00ff41", okLine: "#5500ff41", toast: "#e6030f06", live: "#ff3b3b",
             g0: "#00ff41", g1: "#00b82e", g0h: "#5cff7f", g1h: "#1fd94a",
-            round: 0.45, edge: 0, font: "monospace", headFont: "monospace", headScale: 0.9, headCaps: false
+            round: 0.45, edge: 0, font: "monospace", headFont: "monospace", headScale: 0.9, headCaps: false,
+            icon: "#3dff6e", barTop: "#00000000", barMid: "#90000000", barBottom: "#f0000000", barSolid: false
         },
         inferno: {
             title: "Inferno",
@@ -47,7 +49,8 @@ QtObject {
             heading: "#fff3ea", text: "#f2ddd2", label: "#d9a796", muted: "#a87768", dim: "#7a5045",
             warn: "#ffb347", ok: "#ffb347", okLine: "#55ffb347", toast: "#e61a0806", live: "#ff3030",
             g0: "#a3080c", g1: "#e8550f", g0h: "#c41015", g1h: "#ff6a1c",
-            round: 0.6, edge: 0, font: "", headFont: "Cinzel", headScale: 1.0, headCaps: false
+            round: 0.6, edge: 0, font: "", headFont: "Cinzel", headScale: 1.0, headCaps: false,
+            icon: "#ffd2a8", barTop: "#000a0404", barMid: "#802a0a05", barBottom: "#f01a0604", barSolid: false
         },
         retro: {
             title: "Retro",
@@ -58,7 +61,8 @@ QtObject {
             heading: "#ffffff", text: "#ececec", label: "#c4c4c4", muted: "#9a9a9a", dim: "#6e6e6e",
             warn: "#ffd23f", ok: "#7cdc5a", okLine: "#557cdc5a", toast: "#2b2b2b", live: "#e3262e",
             g0: "#e3262e", g1: "#e3262e", g0h: "#ff3a40", g1h: "#ff3a40",
-            round: 0.0, edge: 2, font: "", headFont: "Press Start 2P", headScale: 0.55, headCaps: true
+            round: 0.0, edge: 2, font: "", headFont: "Press Start 2P", headScale: 0.55, headCaps: true,
+            icon: "#ececec", barTop: "#2b2b2b", barMid: "#2b2b2b", barBottom: "#2b2b2b", barSolid: true
         }
     })
     readonly property var p: palettes[name] || palettes.vice
@@ -98,6 +102,12 @@ QtObject {
     readonly property color overlay: Qt.rgba(Qt.color(p.bg).r, Qt.color(p.bg).g, Qt.color(p.bg).b, 0.78)
 
     // shapes and fonts
+    // the bottom bar while something plays, and the icons' colour
+    readonly property color icon: p.icon
+    readonly property color barTop: p.barTop
+    readonly property color barMid: p.barMid
+    readonly property color barBottom: p.barBottom
+    readonly property bool barSolid: p.barSolid          // retro: a solid console-grey panel with a hard edge
     readonly property real round: p.round                // corner radius factor (retro: square)
     readonly property int edge: p.edge                   // hard button edge in px (retro), 0 = none
     readonly property string font: p.font !== "" ? p.font : Qt.application.font.family
