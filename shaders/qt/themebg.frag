@@ -1,7 +1,7 @@
 #version 440
 // VeyAmux's start screen background, one per theme, drawn at half the window's resolution and only while nothing
 // plays (Main.qml pauses it then):
-//   0 Vice:    a synthwave sunset in vector style: sun, neon grid, palms passing by
+//   0 Vice:    a still screen-print sunset over a road between palms that sway in the wind
 //   1 Code:    falling matrix code
 //   2 Inferno: flames rising from below
 //   3 Retro:   beige console plastic with a power LED that blinks now and then
@@ -26,105 +26,106 @@ float seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; return length(p
 float box(vec2 p, vec2 c, vec2 h, float r) { vec2 d = abs(p - c) - h + r; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r; }
 
 // ---------------------------------------------------------------- Vice
-// An 80s drive at sunset: the road runs to a striped sun, palms pass by on both sides, the sea on the right shines
-// with the sun's reflection, wire mountains on the left.
+// A still 80s sunset in a screen-print style: a road straight into a big sun, rows of palms on both sides that sway
+// in the wind, a hazy city on the left horizon, bushes along the road and its wet asphalt catching the sun.
 
-// a palm silhouette in its own space (base at 0, about 1 high); coverage
-float palmShape(vec2 q, float sway) {
-    if (q.y < -0.02 || q.y > 1.25 || abs(q.x) > 0.75) return 0.0;
-    vec2 top = vec2(0.12 + sway, 1.0);
-    float d = seg(q, vec2(0.0), vec2(0.10, 0.5)) - 0.028;
-    d = min(d, seg(q, vec2(0.10, 0.5), top) - 0.020);
-    for (int i = 0; i < 6; ++i) {
-        float a = -2.7 + float(i) * 1.0 + sway * 3.0;
-        vec2 dir = vec2(cos(a), sin(a) * 0.3 + 0.3);
+// a palm silhouette in its own space (base at 0, about 1 high), swaying with the wind; coverage
+float palmShape(vec2 q, float sway, float flut, float aa) {
+    if (q.y < -0.02 || q.y > 1.12 || abs(q.x) > 0.4) return 0.0;
+    vec2 b = vec2(0.02 + sway * 0.15, 0.35), c = vec2(0.04 + sway * 0.5, 0.7), top = vec2(0.05 + sway, 1.0);
+    float d = seg(q, vec2(0.0), b) - 0.013;
+    d = min(d, seg(q, b, c) - 0.011);
+    d = min(d, seg(q, c, top) - 0.009);
+    d = min(d, length(q - top) - 0.022);
+    for (int i = 0; i < 11; ++i) {
+        float fi = float(i);
+        float a = -0.25 + 3.64 * fi / 10.0 + sin(flut * 1.3 + fi * 1.9) * 0.08 + sway * 1.5;
+        vec2 dir = vec2(cos(a), sin(a) * 0.5 + 0.10);
+        float len = 0.21 + 0.06 * hash(fi * 7.3);
+        float droop = 0.15 + 0.03 * sin(flut + fi) + 0.06 * (1.0 - abs(sin(a)));
         vec2 q0 = top;
-        for (int k = 1; k <= 3; ++k) {
-            float t = float(k) / 3.0;
-            vec2 q1 = top + dir * 0.48 * t - vec2(0.0, 0.26 * t * t);
-            d = min(d, seg(q, q0, q1) - 0.030 * (1.0 - t * 0.75));
+        for (int k = 1; k <= 4; ++k) {
+            float t = float(k) / 4.0;
+            vec2 q1 = top + dir * len * t - vec2(0.0, droop * t * t);
+            d = min(d, seg(q, q0, q1) - 0.017 * sin(3.1416 * (t - 0.12)) - 0.003);
             q0 = q1;
         }
     }
-    return 1.0 - smoothstep(0.0, 0.012, d);
+    return 1.0 - smoothstep(0.0, aa, d);
 }
 
 vec3 vice(vec2 uv) {
     vec2 p = vec2((uv.x - 0.5) * aspect, 1.0 - uv.y);   // y up, 0 at the bottom, x 0 in the middle
-    const float h = 0.42;                                 // the horizon
-    const float camH = 0.12;                              // the camera's height over the road
+    const float h = 0.40;                                 // the horizon
+    const float camH = 0.10;                              // the camera's height over the road
+    vec2 sc = vec2(0.02, h + 0.07);                       // the sun, sitting on the road's end
+    float px = fwidth(p.y);
     vec3 col;
-    float sunX = 0.0;
-    vec2 sc = vec2(sunX, h + 0.13);
     if (p.y >= h) {
-        // the sky: deep violet above, hot pink at the horizon, a few stars
+        // the sky: yellow at the sun, orange, deep red above, with flat screen-printed clouds
         float t = (p.y - h) / (1.0 - h);
-        col = mix(vec3(1.0, 0.32, 0.45), vec3(0.16, 0.04, 0.28), pow(t, 0.55));
-        col = mix(col, vec3(0.05, 0.01, 0.12), smoothstep(0.55, 1.0, t));
-        col += step(0.9975, hash2(floor(uv * vec2(aspect, 1.0) * 220.0))) * smoothstep(0.4, 0.9, t) * 0.6;
-        // the sun with its stripes
+        col = mix(vec3(1.0, 0.78, 0.42), vec3(0.98, 0.45, 0.18), smoothstep(0.0, 0.35, t));
+        col = mix(col, vec3(0.70, 0.22, 0.14), smoothstep(0.3, 0.9, t));
+        float cl = fbm(vec2(p.x * 2.2, p.y * 7.0) + vec2(3.1, 0.0));
+        float band = smoothstep(0.05, 0.25, t) * smoothstep(0.75, 0.45, t);
+        col = mix(col, vec3(1.0, 0.80, 0.55), step(0.58, cl) * band * 0.85);
+        col = mix(col, vec3(0.80, 0.30, 0.16), step(cl, 0.36) * smoothstep(0.3, 0.6, t) * 0.7);
+        // a teal cloud bank low on the right
+        float tb = fbm(vec2(p.x * 3.0, p.y * 6.0) + vec2(8.0, 2.0)) + smoothstep(0.2, 0.7, p.x) * 0.35 - t * 1.6;
+        col = mix(col, vec3(0.16, 0.42, 0.48), step(0.62, tb));
+        // the sun and its glow
         float r = length(p - sc);
-        float y = (sc.y - p.y) / 0.2;
-        float cut = y > -0.1 ? step(0.62 + 0.3 * y, fract(p.y * 30.0 - time * 0.15)) : 0.0;
-        vec3 sun = mix(vec3(1.0, 0.92, 0.35), vec3(1.0, 0.25, 0.55), clamp((sc.y + 0.2 - p.y) / 0.4, 0.0, 1.0));
-        col = mix(col, sun, (1.0 - cut) * (1.0 - smoothstep(0.195, 0.2, r)));
-        col += vec3(1.0, 0.35, 0.55) * 0.22 * exp(-r * 5.0);
-        // wire mountains on the left horizon
-        float mx = p.x;
-        float m = h + 0.11 * max(0.0, fbm(vec2(mx * 3.0, 1.0)) - 0.25) * smoothstep(0.1, -0.5, mx) * 2.2;
-        if (p.y < m) {
-            col = mix(vec3(0.08, 0.02, 0.14), vec3(0.12, 0.03, 0.2), (p.y - h) / 0.1);
-            float wire = 1.0 - smoothstep(0.0, 0.004, abs(fract(mx * 14.0) - 0.5) - 0.48);
-            col += vec3(0.9, 0.2, 0.9) * 0.25 * wire;
-            col += vec3(1.0, 0.3, 0.9) * (1.0 - smoothstep(0.0, 0.004, m - p.y)) * 0.8;
-        }
+        col = mix(col, vec3(1.0, 0.95, 0.70), 1.0 - smoothstep(0.155 - px, 0.155 + px, r));
+        col += vec3(1.0, 0.7, 0.4) * 0.25 * exp(-r * 6.0);
+        // a hazy city low on the left
+        float bx = floor(p.x * 70.0);
+        float bh = h + (0.008 + 0.022 * hash(bx)) * smoothstep(-0.12, -0.3, p.x) * smoothstep(-0.95, -0.6, p.x);
+        col = mix(col, vec3(0.32, 0.42, 0.50), step(p.y, bh) * 0.8);
+        // low bushes along both sides of the road, rising towards us
+        float bush = h + 0.025 * smoothstep(0.25, 0.9, abs(p.x)) + 0.012 * fbm(vec2(p.x * 18.0, 0.0));
+        if (abs(p.x) > 0.16 && p.y < bush)
+            col = mix(vec3(0.10, 0.05, 0.05), vec3(0.45, 0.18, 0.10), smoothstep(bush - 0.02, bush, p.y));
     } else {
-        // below the horizon: depth along the road, and where the road is
         float d = h - p.y + 0.0005;
         float z = camH / d;                       // distance
         float x = p.x * z;                        // sideways in the world
-        float road = 1.0 - smoothstep(0.30, 0.31, abs(x + 0.05));
-        float run = z - time * 2.2;               // the road coming towards us
-        if (x > 0.35) {
-            // the sea, with the sun's reflection breaking into stripes
-            col = mix(vec3(0.20, 0.05, 0.30), vec3(0.03, 0.01, 0.10), clamp(d * 4.0, 0.0, 1.0));
-            float refl = exp(-abs(p.x - sunX - 0.06) * 4.0) * (1.0 - smoothstep(0.0, 0.3, d));
-            float wave = step(0.55, fract(z * 3.0 + time * 0.8 + noise(vec2(p.x * 25.0, z * 4.0)) * 0.6));
-            col += vec3(1.0, 0.45, 0.5) * refl * wave * 0.9;
-            col += vec3(1.0, 0.3, 0.6) * 0.25 * exp(-d * 30.0);
+        float ax = abs(x - 0.0);
+        if (ax < 0.24) {
+            // the road: dark teal asphalt, the sun's warm streak on it, pale teal lines along the edges
+            col = mix(vec3(0.03, 0.08, 0.10), vec3(0.08, 0.13, 0.15), smoothstep(0.4, 0.0, d));
+            float streak = exp(-abs(x - 0.07) * 9.0) * (0.55 + 0.45 * smoothstep(0.3, 0.0, d));
+            col = mix(col, vec3(0.95, 0.42, 0.22), streak * 0.75);
+            col = mix(col, vec3(1.0, 0.80, 0.50), exp(-abs(x - 0.06) * 30.0) * smoothstep(0.25, 0.0, d) * 0.6);
+            float lw = max(fwidth(x) * 1.2, 0.003);
+            float line = 1.0 - smoothstep(0.0, lw, abs(ax - 0.21) - 0.006);
+            col = mix(col, vec3(0.55, 0.82, 0.82), line * 0.85);
         } else {
-            // the land: dark sand with a faint neon grid
-            col = vec3(0.07, 0.02, 0.10);
-            vec2 g = vec2(x * 2.0, run * 0.5);
-            vec2 w = max(fwidth(g), vec2(0.002)) * 1.5;
-            vec2 dd = abs(fract(g - 0.5) - 0.5);
-            float line = max(1.0 - smoothstep(0.0, w.x, dd.x), 1.0 - smoothstep(0.0, w.y, dd.y)) * smoothstep(0.0, 0.05, d);
-            col += vec3(0.8, 0.15, 0.8) * line * 0.35;
+            // the verges: dark brush, lit orange towards the sun
+            float n = fbm(vec2(x * 6.0, z * 2.0));
+            col = mix(vec3(0.07, 0.04, 0.05), vec3(0.55, 0.20, 0.10), smoothstep(0.35, 0.75, n) * smoothstep(0.35, 0.0, d));
+            col = mix(col, vec3(0.30, 0.10, 0.07), step(0.62, n) * 0.5);
         }
-        // the road: dark asphalt, neon edges, the centre line rushing by
-        vec3 asph = vec3(0.05, 0.03, 0.08);
-        float edge = 1.0 - smoothstep(0.0, max(fwidth(x) * 1.5, 0.004), abs(abs(x + 0.05) - 0.29));
-        float dash = step(0.5, fract(run * 0.8)) * (1.0 - smoothstep(0.0, max(fwidth(x) * 1.5, 0.004), abs(x + 0.05) - 0.008));
-        vec3 r = asph + vec3(0.1, 0.9, 1.0) * edge * 0.9 + vec3(1.0, 0.85, 0.5) * dash * 0.8;
-        col = mix(col, r, road);
-        col += vec3(1.0, 0.3, 0.6) * 0.18 * exp(-d * 25.0);   // the horizon's glow
+        col += vec3(1.0, 0.6, 0.3) * 0.15 * exp(-d * 30.0);   // the horizon's glow
     }
-    // palms along both sides of the road, passing by: each at its own distance, a step of 1.4
-    float pal = 0.0;
-    for (int i = 0; i < 7; ++i) {
-        float zi = 1.0 + mod(float(i) * 1.4 - time * 2.2, 9.8);
-        float sx = 1.0 / zi;                          // screen scale at that distance
-        float yb = h - camH * sx;                     // the ground under it on the screen
+    // rows of palms on both sides, far ones first; they only sway
+    for (int j = 11; j >= 0; --j) {
+        float fj = float(j);
+        float z = 1.25 * pow(1.3, fj);
+        float sx = 1.0 / z;
+        float yb = h - camH * sx;
         for (int s = 0; s < 2; ++s) {
             float side = s == 0 ? -1.0 : 1.0;
-            float xb = (side * 0.95 - 0.05) * sx;
-            float size = 0.55 * sx;
+            float id = fj * 2.0 + float(s);
+            float xb = (side * (0.48 + 0.08 * hash(id * 3.1))) * sx;
+            float size = (0.68 + 0.12 * hash(id * 5.7)) * sx;
             vec2 q = (p - vec2(xb, yb)) / size;
-            q.x *= -side;                            // (leaning away from the road)
-            pal = max(pal, palmShape(q, sin(time * 0.9 + float(i)) * 0.03) * smoothstep(10.8, 8.0, zi) * smoothstep(1.0, 1.5, zi));
+            q.x *= side;                                  // (leaning a little out from the road)
+            float wind = sin(time * 0.7 + id * 0.9) * 0.025 + sin(time * 1.9 + id) * 0.008;
+            float cov = palmShape(q, wind + 0.02, time * 1.6 + id, px * 1.5 / size);
+            vec3 pc = mix(vec3(0.04, 0.10, 0.11), vec3(0.62, 0.24, 0.16), smoothstep(1.5, 11.0, z) * 0.75);
+            col = mix(col, pc, cov);
         }
     }
-    col = mix(col, vec3(0.04, 0.0, 0.07), pal);
     return col * 0.62;   // (behind the interface: kept quiet)
 }
 
