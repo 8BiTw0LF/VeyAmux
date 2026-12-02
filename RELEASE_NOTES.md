@@ -1,45 +1,14 @@
-## VeyAmux-V.2.4
+## VeyAmux-V.2.4.1
 
-**PlayStation Remote Play over the internet**, streaming services on the Media page, a lot more of the controller
-on the PlayStation, and a start screen that moves and plays music.
+- **Quit VeyAmux** without going through Steam: a power button on the start screen, at the top of the menu (and
+  *Quit VeyAmux* on its *System* tab, for the controller) and in the bottom bar next to the home button. What plays is
+  closed the usual way first: a film's place goes back to Jellyfin or Plex, a stream is ended on its service, and a
+  game is kept for *Continue*.
+- **The mouse pointer hides by itself** while something plays, together with the controls, in a window too. Moving
+  the mouse brings both back, so there is no need to drag the pointer off the picture any more.
 
-### New
-- **PlayStation over the internet:** play your PS5 or PS4 away from home, from a hotspot or another network. Sign in
-  to PlayStation Network once more in the Remote Play window; a console that is not on your network is then reached
-  through PSN by itself.
-- **PlayStation stream:**
-  - **Picture:** 360p and 540p next to 720p and 1080p, and the bitrate automatic or 5 to 30 Mbit/s.
-  - **Controller:** DualSense haptics on, as rumble or off, and the vibration strength. **Motion** (gyro) from a
-    DualSense, DualShock 4 or a Steam Deck. The **touchpad** from the touchscreen or mouse on the picture, or from a
-    handheld's own touchpads (Steam Deck, Legion Go and others). The PS5's **microphone** from the menu.
-  - **Select is the PS button:** a tap is a PS press, held it is the PS button held. Select + Start is still VeyAmux's
-    menu and sends nothing to the console (Select no longer opens the console's share screen).
-  - **When the stream ends:** ask, put the console in rest mode, or leave it on.
-  - On handhelds the Remote Play window fills the screen.
-- **Your PC (Moonlight): Wake-on-LAN.** A PC that is off or asleep gets a *Wake* button, and *Play* wakes it and waits
-  for it.
-- **GeForce NOW: HDR** (H.265, 10-bit) as an option.
-- **Xbox Cloud: the microphone** as an option.
-- **Streaming services on the Media page:** Netflix, Prime Video, Disney+ and HBO Max, under *Streaming*. The service
-  plays in VeyAmux's own browser (the one Xbox Cloud uses), and its picture gets VeyAmux's upscaling and processing.
-  Protected films need Widevine, which VeyAmux never ships: it uses the copy from your own Chrome, Chromium, Brave or
-  Firefox. A streaming service's picture and sound are never recorded, kept for a replay, streamed or screenshotted.
-- **Nintendo DS:** the touchscreen works with the mouse or the touchscreen on the game's picture.
-- **A moving start screen,** one per theme: Vice is a neon seafront at sunset with palms swaying in the wind, Code
-  falling code, Inferno flames, and Retro is beige console plastic with a power LED that blinks now and then. It runs
-  only on the start screen and stops as soon as anything plays (*System → Moving background* turns it off).
-- **Start music:** "Nexus 3" by 8BiTw0LF fades in on the start screen at a low volume and pauses whenever anything
-  plays. Turn it off with the note button on the start screen or under *System*; VeyAmux remembers your choice.
-
-### Fixes
-- The first install of VeyAmux's browser always failed ("Cannot create a temporary folder"); it works the first time
-  now.
-- The PlayStation sign-in fetches VeyAmux's browser first, so it no longer ends on a blank page in Steam's Game Mode,
-  and a console that cannot be reached says why.
-- VeyAmux no longer crashes when it is closed during an Xbox Cloud stream.
-
-Everything new in 2.3 (your PC through Sunshine, GeForce NOW, Xbox Cloud Gaming and more) is in the
-[2.3 release notes](https://github.com/8BiTw0LF/VeyAmux/releases/tag/VeyAmux-V.2.3).
+Everything new in 2.4 (PlayStation over the internet, streaming services, moving start screens and more) is in the
+[2.4 release notes](https://github.com/8BiTw0LF/VeyAmux/releases/tag/VeyAmux-V.2.4).
 
 ### Download
 Already on 1.6 or newer? VeyAmux offers the update by itself (on the start screen and under *System*). Otherwise,

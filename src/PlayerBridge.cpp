@@ -332,9 +332,15 @@ PlayerBridge::PlayerBridge(const QString& shaderDir, QObject* parent)
 bool PlayerBridge::syntheticMove() const { return nudgeUntil_.isValid() && nudgeUntil_.elapsed() < 250; }
 
 void PlayerBridge::setPointerHidden(bool hidden) {
-    if (!gamescope_ || qEnvironmentVariable("VEYAMUX_GAMESCOPE_KEEPALIVE") == "0") return;   // QML hides it itself
     if (hidden == pointerHidden_) return;
     pointerHidden_ = hidden;
+    // outside gamescope: a blank pointer over the whole window (also over the hidden bottom bar's buttons, whose own
+    // pointer shape would otherwise show it)
+    if (!gamescope_ || qEnvironmentVariable("VEYAMUX_GAMESCOPE_KEEPALIVE") == "0") {
+        if (hidden) QGuiApplication::setOverrideCursor(QCursor(Qt::BlankCursor));
+        else QGuiApplication::restoreOverrideCursor();
+        return;
+    }
     if (hidden) {
         // one pixel at the lowest alpha: nothing to see, but gamescope still has a pointer to draw
         QImage img(1, 1, QImage::Format_ARGB32);

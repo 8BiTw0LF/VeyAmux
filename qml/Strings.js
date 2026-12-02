@@ -8,6 +8,7 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "quitApp": "Quit VeyAmux",
         "animBgSetting": "Moving background on the start screen",
         "rpTabWeb": "Streaming",
         "webIntro": "Netflix, Prime Video, Disney+ and HBO Max with VeyAmux's picture processing (upscaling, noise reduction, HDR tone mapping). Test: on Linux the services send at most about 720p.",
@@ -493,6 +494,7 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "quitApp": "Luk VeyAmux",
         "animBgSetting": "Levende baggrund på startskærmen",
         "rpTabWeb": "Streaming",
         "webIntro": "Netflix, Prime Video, Disney+ og HBO Max med VeyAmux' billedbehandling (opskalering, støjfjernelse, HDR-tonemapping). Test: på Linux sender tjenesterne højst omkring 720p.",
@@ -978,6 +980,7 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "quitApp": "VeyAmux beenden",
         "animBgSetting": "Bewegter Hintergrund auf dem Startbildschirm",
         "rpTabWeb": "Streaming",
         "webIntro": "Netflix, Prime Video, Disney+ und HBO Max mit der Bildverarbeitung von VeyAmux (Hochskalierung, Rauschunterdrückung, HDR-Tonemapping). Test: unter Linux senden die Dienste höchstens etwa 720p.",
@@ -1439,6 +1442,7 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "quitApp": "Salir de VeyAmux",
         "animBgSetting": "Fondo animado en la pantalla de inicio",
         "rpTabWeb": "Streaming",
         "webIntro": "Netflix, Prime Video, Disney+ y HBO Max con el procesado de imagen de VeyAmux (escalado, reducción de ruido, mapeo de tonos HDR). Prueba: en Linux los servicios envían como mucho unos 720p.",
@@ -1900,6 +1904,7 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "quitApp": "Quitter VeyAmux",
         "animBgSetting": "Fond animé sur l'écran d'accueil",
         "rpTabWeb": "Streaming",
         "webIntro": "Netflix, Prime Video, Disney+ et HBO Max avec le traitement d'image de VeyAmux (mise à l'échelle, réduction du bruit, mappage HDR). Test : sous Linux, les services envoient au plus environ 720p.",
@@ -2361,6 +2366,7 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "quitApp": "Avsluta VeyAmux",
         "animBgSetting": "Rörlig bakgrund på startskärmen",
         "rpTabWeb": "Streaming",
         "webIntro": "Netflix, Prime Video, Disney+ och HBO Max med VeyAmux bildbehandling (uppskalning, brusreducering, HDR-tonmappning). Test: på Linux skickar tjänsterna högst cirka 720p.",
@@ -2822,6 +2828,7 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "quitApp": "Avslutt VeyAmux",
         "animBgSetting": "Levende bakgrunn på startskjermen",
         "rpTabWeb": "Strømming",
         "webIntro": "Netflix, Prime Video, Disney+ og HBO Max med VeyAmux' bildebehandling (oppskalering, støyfjerning, HDR-tonemapping). Test: på Linux sender tjenestene høyst omtrent 720p.",
@@ -3283,6 +3290,7 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "quitApp": "Выйти из VeyAmux",
         "animBgSetting": "Анимированный фон на стартовом экране",
         "rpTabWeb": "Стриминг",
         "webIntro": "Netflix, Prime Video, Disney+ и HBO Max с обработкой изображения VeyAmux (масштабирование, шумоподавление, HDR-тонмаппинг). Тест: в Linux сервисы отдают не больше примерно 720p.",

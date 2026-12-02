@@ -28,6 +28,8 @@
 
 ## New in 2.4
 
+**2.4.1:** a **Quit VeyAmux** button (start screen, menu, and the bottom bar next to home), and the mouse pointer hides by itself while something plays.
+
 **PlayStation Remote Play over the internet**, streaming services on the Media page, a lot more of the controller on
 the PlayStation, and a start screen that moves and plays music.
 
@@ -551,6 +553,11 @@ it is drawn 1:1 instead of being stretched bilinearly: sharper when enlarged, no
     <img src="docs/images/handheld-menu.jpg" width="640" alt="VeyAmux's menu on a 1280×800 handheld screen: it fills the screen with the six tabs at the top, large controls and a close button in the corner">
     <br><sub>The menu on a 1280×800 handheld screen (Steam Deck size).</sub>
   </p>
+- **Quit VeyAmux**: the power button on the start screen, at the top of the menu (*Quit VeyAmux* on the *System* tab,
+  for the controller) or in the bottom bar next to home. What plays is closed the usual way first (a film's place goes
+  back to the server, a stream is ended on its service).
+- **The mouse pointer** hides with the controls while something plays, in a window too; moving the mouse brings both
+  back.
 - **Updates from inside the app**: VeyAmux looks for a new version on GitHub (at most twice a day, or when you ask).
   One click downloads it, checks it against the release's checksum and puts it in place of the AppImage; it starts at
   the next restart. Gear Lever and AppImageUpdate still work too.

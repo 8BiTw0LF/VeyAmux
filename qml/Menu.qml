@@ -11,6 +11,7 @@ Rectangle {
     property bool open: false
     property bool compact: false
     signal closeRequested()
+    signal quitRequested()
 
     // the controller (Main.qml padNav): what it steers, and how LB / RB move between the tabs
     readonly property Item scopeItem: tabContent
@@ -125,7 +126,9 @@ Rectangle {
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: menu.tab = 5 }
             }
         }
-        IconButton { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; size: 40; source: "icons/close.svg"; onClicked: menu.closeRequested() }
+        Row { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 4
+            IconButton { size: 40; source: "icons/power.svg"; onClicked: menu.quitRequested() }   // Quit VeyAmux
+            IconButton { size: 40; source: "icons/close.svg"; onClicked: menu.closeRequested() } }
     }
 
     // ---------------------------------------------------------------- a game or a video from the Media / Games page:
@@ -590,6 +593,8 @@ Rectangle {
                     visible: menu.tab === 5
                     width: parent.width; spacing: 16
                     property var checks: []
+                    // Quit VeyAmux (also here, for the controller)
+                    Btn { text: tr("quitApp"); onClicked: menu.quitRequested() }
                     // ---- check my setup
                     Column {
                         width: parent.width; spacing: 10

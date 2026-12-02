@@ -36,10 +36,21 @@ Window {
         return (h > 0 ? h + ":" + (m < 10 ? "0" : "") : "") + m + ":" + (s < 10 ? "0" : "") + s
     }
     function wake() { controlsShown = true; hideTimer.restart() }
+    // Quit VeyAmux (start screen, menu, bottom bar): what plays is closed the usual way first (a film's place goes back
+    // to Jellyfin / Plex, a stream is ended on its service, a game is kept for Continue), then VeyAmux quits
+    function quitApp() {
+        panelOpen = false
+        const playing = player.hasMedia || player.retroActive || media.playingFromLibrary
+        if (media.playingFromLibrary) media.stopPlayback(); else if (playing) player.stopSource()
+        quitTimer.interval = playing ? 1200 : 0
+        quitTimer.start()
+    }
+    Timer { id: quitTimer; onTriggered: Qt.quit() }
     // gamescope: VeyAmux hides the pointer itself there, all but invisibly (see PlayerBridge::setPointerHidden)
     // the Media / Games page a video or game was started from (it comes back when that is closed)
     property string returnTo: ""
-    readonly property bool pointerHidden: !controlsShown && fs && player.hasMedia
+    // the pointer goes with the controls while something plays, in a window too (moving the mouse brings both back)
+    readonly property bool pointerHidden: !controlsShown && player.hasMedia
     onPointerHiddenChanged: player.setPointerHidden(pointerHidden)
     readonly property var scales: [1.0, 1.5, 2.0, 3.0]
 
@@ -171,6 +182,7 @@ Window {
                     onClicked: player.updateState === "ready" ? player.restartApp() : player.updateState === "available" ? player.installUpdate() : null }
             }
             IconButton { size: 44 * startCol.k; source: "icons/system.svg"; onClicked: { win.panelOpen = true } }
+            IconButton { size: 44 * startCol.k; source: "icons/power.svg"; onClicked: win.quitApp() }   // Quit VeyAmux
         }
 
         Column {
@@ -369,7 +381,7 @@ Window {
         enabled: player.hasMedia
         property real lx: 0
         property real ly: 0
-        cursorShape: player.demoActive && pressed ? Qt.ClosedHandCursor : (win.controlsShown || !win.fs) ? Qt.ArrowCursor : Qt.BlankCursor
+        cursorShape: player.demoActive && pressed ? Qt.ClosedHandCursor : win.controlsShown ? Qt.ArrowCursor : Qt.BlankCursor
         // a PlayStation stream: the picture is the controller's touchpad (Remote Play -> Controller); a short tap with
         // little movement also presses it
         readonly property bool padTouch: player.psStreaming && player.psTouchpad && !win.panelOpen
@@ -754,6 +766,7 @@ Window {
             spacing: 2
             // back to the start screen, or to the Media / Games page the video or game came from
             IconButton { size: 40; source: "icons/home.svg"; onClicked: { if (media.playingFromLibrary) media.stopPlayback(); else player.stopSource() } }
+            IconButton { size: 40; source: "icons/power.svg"; onClicked: win.quitApp() }   // Quit VeyAmux
             // sound track and subtitles: a list to pick from, above the button (S still steps through the subtitles)
             IconButton { id: audioBtn; visible: player.audioTracks.length > 1; size: 40; source: "icons/audiotrack.svg"
                 onClicked: trackPopup.toggle("audio", audioBtn) }
@@ -909,6 +922,7 @@ Window {
         open: win.panelOpen
         compact: win.compactMenu
         onCloseRequested: win.panelOpen = false
+        onQuitRequested: win.quitApp()
         onAwake: { wake(); padNav.active = false }
     }
 
