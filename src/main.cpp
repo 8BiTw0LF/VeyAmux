@@ -700,6 +700,10 @@ int main(int argc, char** argv) {
         std::printf("inAppMenu=%d\n", player.inAppMenu() ? 1 : 0);
         return 0;
     }
+    // --install (VeyAmux-Installer.desktop, after it fetched the newest AppImage): VeyAmux puts itself in the application
+    // menu and in Steam (closing and starting Steam again), then carries on as usual
+    if (args.contains("--install"))
+        QTimer::singleShot(2000, &player, [&player] { player.addToAppMenu(); player.addToSteam(); });
     // (VEYAMUX_TEST_COVERS=1: fetch the box art at start)
     if (qEnvironmentVariableIsSet("VEYAMUX_TEST_COVERS")) QTimer::singleShot(2500, [&games] { games.downloadCovers(); });
     // --capture last: the card used last time (Steam / Game Mode shortcut)

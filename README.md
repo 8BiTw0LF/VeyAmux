@@ -608,7 +608,14 @@ The capture card, Lossless Scaling and the display add their own latency on top,
 
 ### 1. VeyAmux
 
-Download `VeyAmux-x86_64.AppImage` from **[Releases](https://github.com/8BiTw0LF/VeyAmux/releases/latest)**, make it
+**Steam Deck, Steam Machine and other SteamOS or Bazzite PCs (the easy way):** in desktop mode, download
+**[VeyAmux-Installer.desktop](https://github.com/8BiTw0LF/VeyAmux/releases/latest/download/VeyAmux-Installer.desktop)**
+and open it (in Dolphin: double-click, then *Execute* or *Continue*). A terminal shows it downloading the newest
+VeyAmux into `~/Applications` and checking it against the release's checksum. VeyAmux then starts and puts itself in
+the application menu and in your Steam library (Steam restarts once), so it is in Game Mode too. Run the installer
+again any time to fetch the newest version; VeyAmux also updates itself.
+
+**By hand:** download `VeyAmux-x86_64.AppImage` from **[Releases](https://github.com/8BiTw0LF/VeyAmux/releases/latest)**, make it
 executable and start it:
 
 ```sh

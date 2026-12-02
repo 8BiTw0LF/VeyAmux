@@ -12,6 +12,9 @@
 - **Add to the application menu** (*System*, under Steam): VeyAmux puts itself in the desktop's application menu (KDE,
   GNOME, the Steam Deck's desktop mode) with the AppImage's own path and its icon, and the entry follows the AppImage
   if it is moved. The same button removes it again. An entry made by Gear Lever counts too.
+- **One-click install for the Steam Deck and Steam Machine:** `VeyAmux-Installer.desktop` (below) downloads the newest
+  VeyAmux into `~/Applications`, checks it against the release's checksum, and VeyAmux then adds itself to the
+  application menu and to Steam. Open it in desktop mode.
 - **Larger on handhelds:** the bottom bar's buttons, sliders and times are about half again as big on the Steam Deck,
   Legion Go and other handhelds (and in small windows), so they are easy to hit with a finger.
 

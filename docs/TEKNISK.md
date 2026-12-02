@@ -867,3 +867,11 @@ med AppImage'ens sti (`$APPIMAGE`) i `TryExec` og `Exec` (i anførselstegn, `%F`
 AppImage'en (flyttet eller omdøbt), skrives den om ved start. Et menupunkt fra Gear Lever, appimaged eller
 AppImageLauncher, hvis `Exec` peger på samme AppImage, tæller som "i menuen". `update-desktop-database` køres, når det
 findes. Test: `VEYAMUX_TEST_APPMENU=add|remove|check` skriver `inAppMenu=0/1` og afslutter.
+
+## Installer-filen (VeyAmux-Installer.desktop)
+`packaging/VeyAmux-Installer.desktop` følger med hver udgivelse. `Exec` er `bash -c "<script>"` (escapet efter
+desktop-entry-specen; GLib's parser giver præcis scriptet tilbage). Scriptet henter `releases/latest/download/`
+`VeyAmux-x86_64.AppImage` til `~/Applications` (som `.part`), sammenligner dens SHA-1 med `SHA-1:`-linjen i `.zsync`,
+flytter den på plads, gør den kørbar og starter den med `--install` (løsrevet med `setsid`). `--install` lægger VeyAmux
+i programmenuen og i Steam (Steam lukkes og startes igen) og fortsætter så som normalt. Ældre versioner ignorerer
+`--install`. Terminal=true, så man ser hentningen og en eventuel fejl.
