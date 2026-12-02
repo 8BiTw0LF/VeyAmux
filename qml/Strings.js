@@ -8,6 +8,9 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "appMenuAdd": "Add to the application menu",
+        "appMenuRemove": "Remove from the application menu",
+        "appMenuHint": "Puts VeyAmux in the desktop's application menu (KDE, GNOME, the Steam Deck's desktop mode), pointing at this AppImage. The entry follows the AppImage if you move it. An entry made by Gear Lever counts too.",
         "quitApp": "Quit VeyAmux",
         "animBgSetting": "Moving background on the start screen",
         "rpTabWeb": "Streaming",
@@ -494,6 +497,9 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "appMenuAdd": "Tilføj til programmenuen",
+        "appMenuRemove": "Fjern fra programmenuen",
+        "appMenuHint": "Lægger VeyAmux i skrivebordets programmenu (KDE, GNOME, Steam Decks skrivebordstilstand) og peger på denne AppImage. Menupunktet følger med, hvis du flytter AppImage'en. Et menupunkt lavet af Gear Lever tæller også.",
         "quitApp": "Luk VeyAmux",
         "animBgSetting": "Levende baggrund på startskærmen",
         "rpTabWeb": "Streaming",
@@ -980,6 +986,9 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "appMenuAdd": "Zum Anwendungsmenü hinzufügen",
+        "appMenuRemove": "Aus dem Anwendungsmenü entfernen",
+        "appMenuHint": "Legt VeyAmux ins Anwendungsmenü des Desktops (KDE, GNOME, Desktop-Modus des Steam Deck), mit dem Pfad dieser AppImage. Der Eintrag folgt der AppImage, wenn du sie verschiebst. Ein Eintrag von Gear Lever zählt auch.",
         "quitApp": "VeyAmux beenden",
         "animBgSetting": "Bewegter Hintergrund auf dem Startbildschirm",
         "rpTabWeb": "Streaming",
@@ -1442,6 +1451,9 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "appMenuAdd": "Añadir al menú de aplicaciones",
+        "appMenuRemove": "Quitar del menú de aplicaciones",
+        "appMenuHint": "Pone VeyAmux en el menú de aplicaciones del escritorio (KDE, GNOME, el modo escritorio del Steam Deck), apuntando a esta AppImage. La entrada sigue a la AppImage si la mueves. Una entrada creada por Gear Lever también cuenta.",
         "quitApp": "Salir de VeyAmux",
         "animBgSetting": "Fondo animado en la pantalla de inicio",
         "rpTabWeb": "Streaming",
@@ -1904,6 +1916,9 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "appMenuAdd": "Ajouter au menu des applications",
+        "appMenuRemove": "Retirer du menu des applications",
+        "appMenuHint": "Place VeyAmux dans le menu des applications du bureau (KDE, GNOME, le mode bureau du Steam Deck), vers cette AppImage. L'entrée suit l'AppImage si vous la déplacez. Une entrée créée par Gear Lever compte aussi.",
         "quitApp": "Quitter VeyAmux",
         "animBgSetting": "Fond animé sur l'écran d'accueil",
         "rpTabWeb": "Streaming",
@@ -2366,6 +2381,9 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "appMenuAdd": "Lägg till i programmenyn",
+        "appMenuRemove": "Ta bort från programmenyn",
+        "appMenuHint": "Lägger VeyAmux i skrivbordets programmeny (KDE, GNOME, Steam Decks skrivbordsläge) och pekar på denna AppImage. Posten följer med om du flyttar AppImage-filen. En post som Gear Lever har gjort räknas också.",
         "quitApp": "Avsluta VeyAmux",
         "animBgSetting": "Rörlig bakgrund på startskärmen",
         "rpTabWeb": "Streaming",
@@ -2828,6 +2846,9 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "appMenuAdd": "Legg til i programmenyen",
+        "appMenuRemove": "Fjern fra programmenyen",
+        "appMenuHint": "Legger VeyAmux i skrivebordets programmeny (KDE, GNOME, Steam Decks skrivebordsmodus) og peker på denne AppImage-en. Oppføringen følger med hvis du flytter AppImage-en. En oppføring laget av Gear Lever teller også.",
         "quitApp": "Avslutt VeyAmux",
         "animBgSetting": "Levende bakgrunn på startskjermen",
         "rpTabWeb": "Strømming",
@@ -3290,6 +3311,9 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "appMenuAdd": "Добавить в меню приложений",
+        "appMenuRemove": "Убрать из меню приложений",
+        "appMenuHint": "Добавляет VeyAmux в меню приложений рабочего стола (KDE, GNOME, режим рабочего стола Steam Deck) с путём к этому AppImage. Пункт следует за AppImage, если её переместить. Пункт, созданный Gear Lever, тоже считается.",
         "quitApp": "Выйти из VeyAmux",
         "animBgSetting": "Анимированный фон на стартовом экране",
         "rpTabWeb": "Стриминг",

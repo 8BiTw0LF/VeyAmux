@@ -9,6 +9,9 @@
 - **The bottom bar follows the theme:** Vice fades into violet, Code into black with green icons, Inferno into ember
   dark with warm icons, and Retro is a grey console panel with a hard edge and the pixel font. The icons take the
   theme's colour everywhere.
+- **Add to the application menu** (*System*, under Steam): VeyAmux puts itself in the desktop's application menu (KDE,
+  GNOME, the Steam Deck's desktop mode) with the AppImage's own path and its icon, and the entry follows the AppImage
+  if it is moved. The same button removes it again. An entry made by Gear Lever counts too.
 - **Larger on handhelds:** the bottom bar's buttons, sliders and times are about half again as big on the Steam Deck,
   Legion Go and other handhelds (and in small windows), so they are easy to hit with a finger.
 

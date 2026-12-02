@@ -641,6 +641,12 @@ public:
     Q_INVOKABLE void toggleStream();
     // Adds VeyAmux to Steam as a non-Steam game (fullscreen, last capture card), for Big Picture / Game Mode
     Q_INVOKABLE void addToSteam();
+    // the desktop's application menu (KDE, GNOME; the Steam Deck's desktop mode): an entry that starts this AppImage
+    Q_PROPERTY(bool inAppMenu READ inAppMenu NOTIFY appMenuChanged)
+    bool inAppMenu() const;
+    Q_INVOKABLE void addToAppMenu();
+    Q_INVOKABLE void removeFromAppMenu();
+    Q_SIGNAL void appMenuChanged();
     void noticeGamescopeFailed() {
         showNotice(L("gamescope did not start last time, so VeyAmux starts normally (gamescope start switched off)",
                      "gamescope startede ikke sidst, så VeyAmux starter normalt (start i gamescope er slået fra)"));

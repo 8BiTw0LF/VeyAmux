@@ -658,6 +658,10 @@ Rectangle {
                         Title { text: "Steam" }
                         Hint { text: tr("steamHint") }
                         Btn { text: tr("steamAdd"); onClicked: player.addToSteam() }
+                        // the desktop's application menu (KDE, GNOME, the Steam Deck's desktop mode)
+                        Btn { text: player.inAppMenu ? tr("appMenuRemove") : tr("appMenuAdd")
+                            onClicked: player.inAppMenu ? player.removeFromAppMenu() : player.addToAppMenu() }
+                        Hint { text: tr("appMenuHint") }
                         SwitchRow { text: tr("autostart"); checked: player.autostart; onToggled: (v) => player.autostart = v }
                         Hint { text: tr("autostartHint") }
                         Item {

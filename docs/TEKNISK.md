@@ -859,3 +859,11 @@ browser (ungoogled-chromium, egen profil) uden vindue; fanens billede og lyd kom
 (`--remote-debugging-pipe`, fd 3/4): mus/touch, tastatur, controlleren som taster. Widevine sendes aldrig med: brugerens
 egen kopi (Chrome, Chromium, Brave, Firefox, Flatpaks) kopieres til browserens `WidevineCdm`. Billede og lyd fra en
 streamingtjeneste optages, gemmes, streames, sendes til OBS eller screenshottes aldrig.
+
+## Programmenuen (2.4.1)
+*System → Tilføj til programmenuen* skriver `~/.local/share/applications/veyamux.desktop` (Debug: `veyamux-debug.desktop`)
+med AppImage'ens sti (`$APPIMAGE`) i `TryExec` og `Exec` (i anførselstegn, `%F`) og logoet som ikon i
+`~/.local/share/icons/hicolor/scalable/apps/`. Filen er mærket `X-VeyAmux-Managed=true`; peger den ikke længere på
+AppImage'en (flyttet eller omdøbt), skrives den om ved start. Et menupunkt fra Gear Lever, appimaged eller
+AppImageLauncher, hvis `Exec` peger på samme AppImage, tæller som "i menuen". `update-desktop-database` køres, når det
+findes. Test: `VEYAMUX_TEST_APPMENU=add|remove|check` skriver `inAppMenu=0/1` og afslutter.

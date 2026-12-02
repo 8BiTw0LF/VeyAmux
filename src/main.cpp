@@ -694,6 +694,12 @@ int main(int argc, char** argv) {
         for (auto it = art.begin(); it != art.end(); ++it) it.value().save(ta + "/grid" + it.key() + ".png");
         return 0;
     }
+    // (VEYAMUX_TEST_APPMENU=add|remove: the application menu entry, then print whether VeyAmux is in the menu and quit)
+    if (const QString tm = qEnvironmentVariable("VEYAMUX_TEST_APPMENU"); !tm.isEmpty()) {
+        if (tm == "add") player.addToAppMenu(); else if (tm == "remove") player.removeFromAppMenu();
+        std::printf("inAppMenu=%d\n", player.inAppMenu() ? 1 : 0);
+        return 0;
+    }
     // (VEYAMUX_TEST_COVERS=1: fetch the box art at start)
     if (qEnvironmentVariableIsSet("VEYAMUX_TEST_COVERS")) QTimer::singleShot(2500, [&games] { games.downloadCovers(); });
     // --capture last: the card used last time (Steam / Game Mode shortcut)

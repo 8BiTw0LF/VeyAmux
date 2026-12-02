@@ -43,12 +43,70 @@
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QStandardPaths>
+#include <QSaveFile>
+#include "Diagnostics.h"
 
 using veyamux::MediaEngine;
+
+// ---- the application menu: ~/.local/share/applications/veyamux.desktop (VeyAmux Debug: veyamux-debug.desktop) with
+// the AppImage's own path, and the logo as its icon. An entry kept by Gear Lever or appimaged counts too.
+namespace {
+QString appMenuId() { return veyamux::diag::kDebugBuild ? QStringLiteral("veyamux-debug") : QStringLiteral("veyamux"); }
+QString appMenuDir() { return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/applications"; }
+QString appMenuFile() { return appMenuDir() + "/" + appMenuId() + ".desktop"; }
+QString appMenuIcon() { return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/icons/hicolor/scalable/apps/" + appMenuId() + ".svg"; }
+QString appMenuTarget() { return qEnvironmentVariableIsSet("APPIMAGE") ? qEnvironmentVariable("APPIMAGE") : QCoreApplication::applicationFilePath(); }
+// an Exec= path as the desktop entry spec wants it: in double quotes, with " ` $ \ escaped
+QString appMenuQuote(const QString& p) {
+    QString q = p;
+    q.replace("\\", "\\\\").replace("\"", "\\\"").replace("`", "\\`").replace("$", "\\$");
+    return "\"" + q + "\"";
+}
+bool appMenuWrite() {
+    const QString target = appMenuTarget();
+    QDir().mkpath(appMenuDir());
+    QDir().mkpath(QFileInfo(appMenuIcon()).absolutePath());
+    QFile::remove(appMenuIcon());
+    QFile::copy(QStringLiteral(":/qml/icons/logo-vice.svg"), appMenuIcon());
+    QFile::setPermissions(appMenuIcon(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup | QFileDevice::ReadOther);
+    const bool dbg = veyamux::diag::kDebugBuild;
+    QString d;
+    d += "[Desktop Entry]\nType=Application\n";
+    d += dbg ? "Name=VeyAmux Debug\n" : "Name=VeyAmux\n";
+    d += "GenericName=Capture-card viewer and video player\n";
+    d += "Comment=Capture cards, Remote Play, retro games and films, enhanced on your graphics card\n";
+    d += "Comment[da]=Capture-kort, Remote Play, retrospil og film, forbedret på dit grafikkort\n";
+    d += "Keywords=capture;remote play;playstation;moonlight;geforce now;xbox;retro;emulator;jellyfin;plex;video;player;upscaling;HDR;frame generation;\n";
+    d += "TryExec=" + target + "\n";
+    d += "Exec=" + appMenuQuote(target) + " %F\n";
+    d += "Icon=" + appMenuIcon() + "\n";
+    d += "Terminal=false\nCategories=AudioVideo;Video;Player;\n";
+    d += "MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/mpeg;video/mp2t;audio/mpeg;audio/flac;audio/ogg;audio/x-wav;\n";
+    d += "StartupWMClass=" + appMenuId() + "\nX-VeyAmux-Managed=true\n";
+    QSaveFile f(appMenuFile());
+    if (!f.open(QIODevice::WriteOnly)) return false;
+    f.write(d.toUtf8());
+    if (!f.commit()) return false;
+    QFile::setPermissions(appMenuFile(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner | QFileDevice::ReadGroup | QFileDevice::ReadOther);
+    // (KDE and GNOME notice the new file by themselves; the database is for MIME types)
+    if (!QStandardPaths::findExecutable("update-desktop-database").isEmpty())
+        QProcess::startDetached("update-desktop-database", {appMenuDir()});
+    return true;
+}
+}
 
 PlayerBridge::PlayerBridge(const QString& shaderDir, QObject* parent)
     : QObject(parent), engine_(shaderDir.toStdString()), rec_(std::make_unique<veyamux::Recorder>()) {
     setTheme(QSettings().value("ui/theme", "vice").toString());
+    // our menu entry follows the AppImage when it has been moved or renamed
+    if (QFile::exists(appMenuFile())) {
+        QFile f(appMenuFile());
+        if (f.open(QIODevice::ReadOnly)) {
+            const QString s = QString::fromUtf8(f.readAll());
+            f.close();
+            if (s.contains(QStringLiteral("X-VeyAmux-Managed=true")) && !s.contains("TryExec=" + appMenuTarget() + "\n")) appMenuWrite();
+        }
+    }
     // the start music (8BiTw0LF, "Nexus 3"): while VeyAmux plays nothing else, when it is on (System, start screen).
     // Not in tests without a screen. A moment after the start, so a start straight into a source plays none.
     if ((QGuiApplication::platformName() != QLatin1String("offscreen") || qEnvironmentVariableIntValue("VEYAMUX_MUSIC") == 1) &&
@@ -807,6 +865,38 @@ QImage PlayerBridge::sdrCopy(QImage img) const {
         }
     }
     return img;
+}
+
+bool PlayerBridge::inAppMenu() const {
+    if (QFile::exists(appMenuFile())) return true;
+    // Gear Lever, appimaged and AppImageLauncher write their own entries, pointing at this AppImage
+    const QString target = appMenuTarget();
+    const QDir dir(appMenuDir());
+    for (const QFileInfo& fi : dir.entryInfoList({"*.desktop"}, QDir::Files)) {
+        if (fi.size() > 64 * 1024) continue;
+        QFile f(fi.absoluteFilePath());
+        if (!f.open(QIODevice::ReadOnly)) continue;
+        const QString s = QString::fromUtf8(f.readAll());
+        if (s.contains(target) && s.contains(QStringLiteral("Exec="))) return true;
+    }
+    return false;
+}
+
+void PlayerBridge::addToAppMenu() {
+    if (appMenuWrite())
+        showNotice(L("VeyAmux is in the application menu", "VeyAmux er i programmenuen"));
+    else
+        showNotice(L("The application menu entry could not be written", "Menupunktet kunne ikke skrives"));
+    emit appMenuChanged();
+}
+
+void PlayerBridge::removeFromAppMenu() {
+    QFile::remove(appMenuFile());
+    QFile::remove(appMenuIcon());
+    if (!QStandardPaths::findExecutable("update-desktop-database").isEmpty())
+        QProcess::startDetached("update-desktop-database", {appMenuDir()});
+    showNotice(L("VeyAmux was removed from the application menu", "VeyAmux er fjernet fra programmenuen"));
+    emit appMenuChanged();
 }
 
 void PlayerBridge::addToSteam() {
@@ -2094,7 +2184,8 @@ QString PlayerBridge::translateMessage(const QString& msg) const {
         "Wake-on-LAN: no network",
         "Wake-on-LAN: the packet could not be sent",
         "The PC did not wake up: is Wake-on-LAN on in its BIOS and network card?",
-        "Audio unavailable: ",
+        "VeyAmux is in the application menu", "The application menu entry could not be written", "VeyAmux was removed from the application menu",
+    "Audio unavailable: ",
         "Capture audio unavailable: ",
         "Audio output unavailable: ",
         "No signal from the capture card",

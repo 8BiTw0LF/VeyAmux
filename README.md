@@ -28,7 +28,7 @@
 
 ## New in 2.4
 
-**2.4.1:** a **Quit VeyAmux** button (start screen, menu, and the bottom bar next to home), the mouse pointer hides by itself while something plays, and the bottom bar follows the theme and is larger on handhelds.
+**2.4.1:** a **Quit VeyAmux** button (start screen, menu, and the bottom bar next to home), the mouse pointer hides by itself while something plays, the bottom bar follows the theme and is larger on handhelds, and *Add to the application menu* (*System*).
 
 **PlayStation Remote Play over the internet**, streaming services on the Media page, a lot more of the controller on
 the PlayStation, and a start screen that moves and plays music.
@@ -534,6 +534,9 @@ it is drawn 1:1 instead of being stretched bilinearly: sharper when enlarged, no
 - **Add to Steam**: VeyAmux becomes a non-Steam game that starts fullscreen on the last source, also from Big Picture
   and Bazzite's Game Mode. VeyAmux closes Steam by itself, adds the shortcut with cover art, a background and a logo
   for the library, and starts Steam again.
+- **Add to the application menu** (*System*): VeyAmux puts itself in the desktop's application menu (KDE, GNOME, the
+  Steam Deck's desktop mode) with the AppImage's own path, and the entry follows the AppImage if you move it. Gear
+  Lever does the same.
 - **Start when the capture card is plugged in**: a small background helper opens VeyAmux fullscreen as soon as the card
   appears.
 - **Game controller in the menu**: hold **Select + Start** (or the **Guide / PS** button for half a second) to open and
