@@ -1133,6 +1133,16 @@ void PlayerBridge::updatePixelGrid() {
     applyEnhance();
 }
 
+// frames shown per real one by frame generation inside VeyAmux right now: VeyAmux's 3x / 4x come down to what the
+// display shows (as LiveVulkan does it)
+int PlayerBridge::inAppMultNow() const {
+    const int want = s_.inAppMult();
+    if (want <= 2) return want;
+    const double base = frameGenBaseFps(), hz = displayHz();
+    if (base <= 1.0 || hz <= 1.0) return want;
+    return std::clamp(int(hz / base + 0.2), 2, want);
+}
+
 void PlayerBridge::checkHighRate() {
     const bool live = engine_.isOpen() && engine_.isLive();
     double rate = 0;
@@ -1141,8 +1151,13 @@ void PlayerBridge::checkHighRate() {
         // a shared window/screen announces the display's maximum rate (144, 240 ...): only its measured rate counts
         const bool share = engine_.info().videoCodec == "PipeWire";
         rate = std::max(share ? 0.0 : engine_.info().fps, c.staticPicture ? 0.0 : c.contentFps);
+        // frame generation inside VeyAmux makes its frames from the new pictures only (repeats are skipped): a 30 fps
+        // game on a 60 Hz capture is 30
+        if (s_.frameGen == veyamux::FrameGenMode::FsrFree || s_.frameGen == veyamux::FrameGenMode::VeyAmux)
+            if (!c.staticPicture && c.contentFps > 5.0) rate = share ? c.contentFps : std::min(rate, c.contentFps);
     }
-    const double mult = s_.frameGen == veyamux::FrameGenMode::LsfgFixed3 ? 3.0 : double(s_.inAppMult());
+    // (VeyAmux's 3x / 4x lower themselves to what the display shows, so only 2x can be too much)
+    const double mult = s_.frameGen == veyamux::FrameGenMode::LsfgFixed3 ? 3.0 : 2.0;
     const double hz = std::max(30.0, displayHz());
     const bool high = live && rate * mult > 1.5 * hz;
     const bool low = !live || rate * mult < 1.3 * hz;
@@ -1178,7 +1193,7 @@ void PlayerBridge::checkOverRefresh() {
     int mult = 1;
     if (engine_.isOpen() && engine_.isLive() && !fgPaused_) {
         if (s_.lsfgFg() && lsfgActive_) mult = lsfgMultiplier_;
-        else if (s_.fsrFg() && liveVulkanActive()) mult = s_.inAppMult();
+        else if (s_.fsrFg() && liveVulkanActive()) mult = inAppMultNow();
     }
     const double hz = displayHz();
     const double base = mult > 1 ? frameGenBaseFps() : 0.0;
@@ -1212,7 +1227,7 @@ QString PlayerBridge::outputFpsText(double srcFps) const {
     if (ls && lsfgActive_ && lsfgMultiplier_ > 1 && srcFps > 0)
         return QString(" → %1 fps (Lossless Scaling %2×)").arg(std::lround(frameGenBaseFps() * lsfgMultiplier_)).arg(lsfgMultiplier_);
     if (s_.fsrFg() && liveVulkanActive() && srcFps > 0) {
-        const int m = s_.inAppMult();
+        const int m = inAppMultNow();
         return s_.frameGen == veyamux::FrameGenMode::VeyAmux ? QString(" → %1 fps (VeyAmux %2×)").arg(std::lround(frameGenBaseFps() * m)).arg(m)
                                                              : QString(" → %1 fps (AMD FSR 3.1 2×)").arg(std::lround(frameGenBaseFps() * 2));
     }

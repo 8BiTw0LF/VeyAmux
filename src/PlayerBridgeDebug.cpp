@@ -456,7 +456,7 @@ void PlayerBridge::startBenchmark() {
         e.enabled = true; e.scale = 1.0f; e.upscaler = veyamux::Upscaler::Sgsr; e.fxaa = false; e.smaa = false;
         e.deflicker = false; e.denoise = veyamux::Denoise::Off; e.sharpen = 0; e.texture = e.clarity = e.dehaze = 0;
         e.retroTv = false; e.pixelPerfect = false; e.hudLock = false; e.fgInterp = 0; e.fgMult = 2;
-        if (e.frameGen == veyamux::FrameGenMode::FsrFree) e.frameGen = veyamux::FrameGenMode::Off;
+        if (e.frameGen == veyamux::FrameGenMode::FsrFree || e.frameGen == veyamux::FrameGenMode::VeyAmux) e.frameGen = veyamux::FrameGenMode::Off;
     };
     auto add = [&](const QString& section, const QString& name, std::function<void(EnhanceSettings&)> f, bool low = false, bool more = false) {
         bench_.steps.push_back({section, name, [base, f](EnhanceSettings& e) { base(e); if (f) f(e); }, low, more});

@@ -512,6 +512,7 @@ public:
     void setPixelPerfect(bool v) { s_.pixelPerfect = v; applyEnhance(); }
     void setPixelGrid(int v) { s_.pixelGrid = std::clamp(v, 0, 1); applyEnhance(); }
     void setFrameGenMode(int v);
+    int inAppMultNow() const;
     void setFxaaQuality(int v);
     void setSharpen(double v);
     void setExposure(double v);
