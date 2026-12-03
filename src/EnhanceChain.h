@@ -23,7 +23,7 @@ namespace veyamux {
 // in-app frame generation (AMD FSR 3.1, later RIFE) and are read as LsfgFixed.
 // Lossless Scaling 2x / 3x (lsfg-vk), or AMD FSR 3.1 frame generation inside VeyAmux (free, live capture only)
 // Afmf: the afmf-linux Vulkan layer (an open-source AFMF-like frame generation, installed by the user; test builds)
-enum class FrameGenMode { Off = 0, LsfgFixed = 2, LsfgFixed3 = 3, FsrFree = 5, Afmf = 6 };
+enum class FrameGenMode { Off = 0, LsfgFixed = 2, LsfgFixed3 = 3, FsrFree = 5, Afmf = 6, VeyAmux = 7 };   // 7: VeyAmux's own (2x-4x)
 // Denoisers (run first, on the source-size linear image, before FXAA/upscaling/sharpening).
 enum class Denoise { Off = 0, Spatial = 1, Temporal = 2, Both = 3 };
 // Upscaling method used when scale > 1. AmdFsr3 falls back to SGSR if FidelityFX cannot run.
@@ -83,7 +83,10 @@ struct EnhanceSettings {
     // Frame generation is independent of the "Enhance" switch (that one only covers upscale/AA/sharpen/grade).
     bool lsfgFg() const { return frameGen == FrameGenMode::LsfgFixed || frameGen == FrameGenMode::LsfgFixed3; }
     bool fgPaused = false;    // ~120 Hz capture: no generated frames
-    bool fsrFg() const { return frameGen == FrameGenMode::FsrFree && !fgPaused; }
+    // frame generation inside VeyAmux (FSR 3.1.6's, or VeyAmux's own: the same path, another interpolation)
+    bool fsrFg() const { return (frameGen == FrameGenMode::FsrFree || frameGen == FrameGenMode::VeyAmux) && !fgPaused; }
+    // frames shown per real one by it (VeyAmux's own: 2-4)
+    int inAppMult() const { return frameGen == FrameGenMode::VeyAmux ? fgMult : 2; }
 
     bool isIdentity() const {
         return !retroTv && !pixelPerfect && (!enabled || (scale <= 1.001f && !fxaa && !deflicker && upscaler != Upscaler::AmdFsr3 &&

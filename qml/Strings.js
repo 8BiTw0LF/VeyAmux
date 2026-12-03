@@ -8,6 +8,8 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "vxFg": "VeyAmux frame generation (test)",
+        "vxFgHint": "VeyAmux's own in-between frames, made from the pictures alone: 2× to 4× (60 → 120 to 240 fps), lighter on the GPU than FSR 3.1.6.",
         "fgMult": "Frames per real frame",
         "fgMultHint": "3× and 4× make two or three in-between frames. They only take effect when the screen's refresh rate has room for them (60 fps × 3 needs 180 Hz); otherwise VeyAmux stays at 2×.",
         "fgInterp": "In-between frames (test)",
@@ -507,6 +509,8 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "vxFg": "VeyAmux frame generation (test)",
+        "vxFgHint": "VeyAmux' egne mellembilleder, lavet ud fra billederne alene: 2× til 4× (60 → 120 til 240 fps), lettere for grafikkortet end FSR 3.1.6.",
         "fgMult": "Billeder pr. rigtigt billede",
         "fgMultHint": "3× og 4× laver to eller tre mellembilleder. De virker kun, når skærmens opdateringshastighed har plads til dem (60 fps × 3 kræver 180 Hz); ellers bliver VeyAmux ved 2×.",
         "fgInterp": "Mellembilleder (test)",
@@ -1006,6 +1010,8 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "vxFg": "VeyAmux-Frame-Generation (Test)",
+        "vxFgHint": "VeyAmux' eigene Zwischenbilder, allein aus den Bildern berechnet: 2× bis 4× (60 → 120 bis 240 fps), leichter für die GPU als FSR 3.1.6.",
         "fgMult": "Bilder pro echtem Bild",
         "fgMultHint": "3× und 4× erzeugen zwei oder drei Zwischenbilder. Sie greifen nur, wenn die Bildwiederholrate des Bildschirms dafür reicht (60 fps × 3 braucht 180 Hz); sonst bleibt VeyAmux bei 2×.",
         "fgInterp": "Zwischenbilder (Test)",
@@ -1481,6 +1487,8 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "vxFg": "Generación de fotogramas de VeyAmux (prueba)",
+        "vxFgHint": "Fotogramas intermedios propios de VeyAmux, calculados solo a partir de las imágenes: de 2× a 4× (60 → 120 a 240 fps), más ligeros para la GPU que FSR 3.1.6.",
         "fgMult": "Fotogramas por fotograma real",
         "fgMultHint": "3× y 4× crean dos o tres fotogramas intermedios. Solo se aplican cuando la frecuencia de la pantalla tiene margen (60 fps × 3 necesita 180 Hz); si no, VeyAmux se queda en 2×.",
         "fgInterp": "Fotogramas intermedios (prueba)",
@@ -1956,6 +1964,8 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "vxFg": "Génération d'images VeyAmux (test)",
+        "vxFgHint": "Les images intermédiaires propres à VeyAmux, calculées à partir des images seules : de 2× à 4× (60 → 120 à 240 fps), plus légères pour le GPU que FSR 3.1.6.",
         "fgMult": "Images par image réelle",
         "fgMultHint": "3× et 4× créent deux ou trois images intermédiaires. Ils ne s'appliquent que si la fréquence de l'écran le permet (60 fps × 3 demande 180 Hz) ; sinon VeyAmux reste en 2×.",
         "fgInterp": "Images intermédiaires (test)",
@@ -2431,6 +2441,8 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "vxFg": "VeyAmux bildgenerering (test)",
+        "vxFgHint": "VeyAmux egna mellanbilder, gjorda enbart från bilderna: 2× till 4× (60 → 120 till 240 fps), lättare för grafikkortet än FSR 3.1.6.",
         "fgMult": "Bilder per riktig bild",
         "fgMultHint": "3× och 4× gör två eller tre mellanbilder. De gäller bara när skärmens uppdateringsfrekvens räcker till (60 fps × 3 kräver 180 Hz); annars stannar VeyAmux på 2×.",
         "fgInterp": "Mellanbilder (test)",
@@ -2906,6 +2918,8 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "vxFg": "VeyAmux bildegenerering (test)",
+        "vxFgHint": "VeyAmux sine egne mellombilder, laget bare ut fra bildene: 2× til 4× (60 → 120 til 240 fps), lettere for grafikkortet enn FSR 3.1.6.",
         "fgMult": "Bilder per ekte bilde",
         "fgMultHint": "3× og 4× lager to eller tre mellombilder. De virker bare når skjermens oppdateringsfrekvens har plass til dem (60 fps × 3 krever 180 Hz); ellers blir VeyAmux på 2×.",
         "fgInterp": "Mellombilder (test)",
@@ -3381,6 +3395,8 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "vxFg": "Генерация кадров VeyAmux (тест)",
+        "vxFgHint": "Собственные промежуточные кадры VeyAmux, рассчитанные только по изображению: от 2× до 4× (60 → 120–240 fps), легче для видеокарты, чем FSR 3.1.6.",
         "fgMult": "Кадров на настоящий кадр",
         "fgMultHint": "3× и 4× создают два или три промежуточных кадра. Они работают, только если частоты экрана хватает (60 fps × 3 требует 180 Гц); иначе VeyAmux остаётся на 2×.",
         "fgInterp": "Промежуточные кадры (тест)",

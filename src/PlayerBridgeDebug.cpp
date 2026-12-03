@@ -510,10 +510,10 @@ void PlayerBridge::startBenchmark() {
         add(G, "FSR 3.1.6 frame generation + HUD lock", [](EnhanceSettings& e) { e.frameGen = veyamux::FrameGenMode::FsrFree; e.hudLock = true; }, false, true);
         // the same frame generation with the other in-between frames: afmf-linux's interpolation, VeyAmux's own
         add(G, "Frame generation: afmf-linux interpolation", [](EnhanceSettings& e) { e.frameGen = veyamux::FrameGenMode::FsrFree; e.fgInterp = 1; }, false, true);
-        add(G, "Frame generation: VeyAmux interpolation", [](EnhanceSettings& e) { e.frameGen = veyamux::FrameGenMode::FsrFree; e.fgInterp = 2; }, false, true);
+        add(G, "Frame generation: VeyAmux interpolation", [](EnhanceSettings& e) { e.frameGen = veyamux::FrameGenMode::VeyAmux; e.fgMult = 2; }, false, true);
         // (3x / 4x only where the display has the refresh rate for it: otherwise these run as 2x, as the fps shows)
-        add(G, "Frame generation: VeyAmux 3x", [](EnhanceSettings& e) { e.frameGen = veyamux::FrameGenMode::FsrFree; e.fgInterp = 2; e.fgMult = 3; }, false, true);
-        add(G, "Frame generation: VeyAmux 4x", [](EnhanceSettings& e) { e.frameGen = veyamux::FrameGenMode::FsrFree; e.fgInterp = 2; e.fgMult = 4; }, false, true);
+        add(G, "Frame generation: VeyAmux 3x", [](EnhanceSettings& e) { e.frameGen = veyamux::FrameGenMode::VeyAmux; e.fgMult = 3; }, false, true);
+        add(G, "Frame generation: VeyAmux 4x", [](EnhanceSettings& e) { e.frameGen = veyamux::FrameGenMode::VeyAmux; e.fgMult = 4; }, false, true);
     } else {
         bench_.notes << L("FSR 3.1.6 frame generation left out: Lossless Scaling is on (it needs a restart to switch). Set frame generation to Off to include it.",
                           "FSR 3.1.6 frame generation udeladt: Lossless Scaling er slået til (skift kræver genstart). Sæt frame generation til Fra for at få den med.");

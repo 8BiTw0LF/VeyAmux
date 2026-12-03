@@ -584,7 +584,7 @@ bool EnhanceChain::recordLive(VkCommandBuffer cb, int slot, const LiveInput& in,
     if (!ensureLive(in.w, in.h, ow, oh, error, dw, dh, in.reuse ? 0 : in.size)) return false;
     if (in.reuse && !uploadValid_) { error.clear(); return false; }   // the images were just made again
     hudLock_ = s.hudLock;
-    fgInterp_ = s.fgInterp;
+    fgInterp_ = s.frameGen == FrameGenMode::VeyAmux ? int(FsrFrameGen::kVeyAmux) : s.fgInterp;
     fgMult_ = std::clamp(s.fgMult, 2, 4);
     collectRetired();
     if (in.fmt == LiveInput::P010 && !rawY16_.image) {   // HDR capture: 16-bit planes, created on first use

@@ -1017,7 +1017,8 @@ void PlayerBridge::loadSettings() {
     s_.fgMult = veyamux::diag::kDebugBuild ? std::clamp(q.value("enh/fgMult", 2).toInt(), 2, 4) : 2;
     // Default: Lossless Scaling 2x. The old in-app modes (1 AMD FSR / RIFE, 4 RIFE + Lossless Scaling) become 2x.
     {
-        int fg = std::clamp(q.value("enh/frameGenMode", 2).toInt(), 0, 6);
+        int fg = std::clamp(q.value("enh/frameGenMode", 2).toInt(), 0, 7);
+        if (fg == 7 && !veyamux::diag::kDebugBuild) fg = 5;   // (VeyAmux's own: test builds for now)
         if (fg == 1 || fg == 4) fg = 2;   // 5 = AMD FSR 3.1 frame generation (free)
         s_.frameGen = veyamux::FrameGenMode(fg);
     }
@@ -1141,7 +1142,7 @@ void PlayerBridge::checkHighRate() {
         const bool share = engine_.info().videoCodec == "PipeWire";
         rate = std::max(share ? 0.0 : engine_.info().fps, c.staticPicture ? 0.0 : c.contentFps);
     }
-    const double mult = s_.frameGen == veyamux::FrameGenMode::LsfgFixed3 ? 3.0 : 2.0;
+    const double mult = s_.frameGen == veyamux::FrameGenMode::LsfgFixed3 ? 3.0 : double(s_.inAppMult());
     const double hz = std::max(30.0, displayHz());
     const bool high = live && rate * mult > 1.5 * hz;
     const bool low = !live || rate * mult < 1.3 * hz;
@@ -1160,7 +1161,7 @@ void PlayerBridge::checkHighRate() {
             showNotice(L("The game is already as fast as the screen: Lossless Scaling keeps generating frames. Set frame generation to Off to stop it",
                          "Spillet er allerede lige så hurtigt som skærmen: Lossless Scaling laver stadig billeder. Sæt frame generation til Fra for at stoppe den"));
         }
-    } else if (s_.frameGen == veyamux::FrameGenMode::FsrFree) {
+    } else if (s_.frameGen == veyamux::FrameGenMode::FsrFree || s_.frameGen == veyamux::FrameGenMode::VeyAmux) {
         showNotice(fgPaused_ ? L("The game is already as fast as the screen: frame generation paused",
                                  "Spillet er allerede lige så hurtigt som skærmen: frame generation sat på pause")
                              : L("Frame generation resumed", "Frame generation kører igen"));
@@ -1177,7 +1178,7 @@ void PlayerBridge::checkOverRefresh() {
     int mult = 1;
     if (engine_.isOpen() && engine_.isLive() && !fgPaused_) {
         if (s_.lsfgFg() && lsfgActive_) mult = lsfgMultiplier_;
-        else if (s_.fsrFg() && liveVulkanActive()) mult = 2;
+        else if (s_.fsrFg() && liveVulkanActive()) mult = s_.inAppMult();
     }
     const double hz = displayHz();
     const double base = mult > 1 ? frameGenBaseFps() : 0.0;
@@ -1210,8 +1211,11 @@ QString PlayerBridge::outputFpsText(double srcFps) const {
     const bool ls = s_.lsfgFg();
     if (ls && lsfgActive_ && lsfgMultiplier_ > 1 && srcFps > 0)
         return QString(" → %1 fps (Lossless Scaling %2×)").arg(std::lround(frameGenBaseFps() * lsfgMultiplier_)).arg(lsfgMultiplier_);
-    if (s_.fsrFg() && liveVulkanActive() && srcFps > 0)
-        return QString(" → %1 fps (AMD FSR 3.1 2×)").arg(std::lround(frameGenBaseFps() * 2));
+    if (s_.fsrFg() && liveVulkanActive() && srcFps > 0) {
+        const int m = s_.inAppMult();
+        return s_.frameGen == veyamux::FrameGenMode::VeyAmux ? QString(" → %1 fps (VeyAmux %2×)").arg(std::lround(frameGenBaseFps() * m)).arg(m)
+                                                             : QString(" → %1 fps (AMD FSR 3.1 2×)").arg(std::lround(frameGenBaseFps() * 2));
+    }
     return {};
 }
 
@@ -1381,8 +1385,9 @@ void PlayerBridge::setUpscaler(int v) {
 void PlayerBridge::setFxaa(bool v) { s_.fxaa = v; applyEnhance(); }
 void PlayerBridge::setDeflicker(bool v) { s_.deflicker = v; applyEnhance(); }
 void PlayerBridge::setFrameGenMode(int v) {
-    v = std::clamp(v, 0, 6);
+    v = std::clamp(v, 0, 7);
     if (v == 1 || v == 4) v = 2;
+    if (v == 7 && !veyamux::diag::kDebugBuild) v = 5;
     const bool wasLs = s_.lsfgFg();
     s_.frameGen = veyamux::FrameGenMode(v);
     const bool isLs = v == 2 || v == 3;

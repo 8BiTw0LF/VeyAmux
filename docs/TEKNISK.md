@@ -970,6 +970,8 @@ afmf-linux 3,35 ms, FSR 3.1.6 9,23 ms (2,75 / 2,78 / 3,40). Til skærm: VeyAmux 
 - Et lille netværk oven på mellembilledet (trænet på brugerens klip, testet på andre stykker) gav intet eller
   værre (skov −3,6 dB) og er droppet: det skal også køre på maskiner uden matrix-enheder.
 
+**VeyAmux som eget valg (Debug):** `FrameGenMode::VeyAmux` (7) i *Frame gen.*-menuen under "VeyAmux" — samme vej som FSR 3.1.6 (`fsrFg()`), med VeyAmux' egen interpolation og 2×–4× (`enh/fgMult`). I almindelige builds bliver 7 til 5 indtil videre. Mellembillede-valget under FSR 3.1.6 er tilbage som sammenligning.
+
 **3× og 4× (VeyAmux, Debug: *Billeder pr. rigtigt billede*, `enh/fgMult`):** `FsrFrameGen::setExtraOutputs` giver
 interpolationen to/tre udgange på samme felt og flow; shaderen har en tid `tf` (0 = forrige, 1 = nuværende;
 indhold ved p er til tiden tf ved p + (1 − tf)v, den nærmeste side vægtes mest). `EnhanceChain` viser det første

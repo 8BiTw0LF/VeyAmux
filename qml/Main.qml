@@ -1099,7 +1099,7 @@ Window {
         }
     }
     }   // hdrRoot
-    Timer { id: testMenuTimer; interval: testMenu; onTriggered: { win.panelOpen = true; panel.mapOpen = true } }
+    Timer { id: testMenuTimer; interval: testMenu; onTriggered: { win.panelOpen = true; if (testTab >= 0) { panel.tab = testTab; panel.testScroll(testScroll) } else panel.mapOpen = true } }
     // (VEYAMUX_TEST_MOONLIGHT=<address>: the Remote Play window on its PC tab, that PC added; "gfn": the GeForce NOW tab; "gfnplay": its first game started; "xc" / "xcplay" / "xcsignin": the Xbox Cloud tab / and Play / and Sign in)
     Timer { id: testGfnPlay; interval: 300; repeat: true
         onTriggered: {

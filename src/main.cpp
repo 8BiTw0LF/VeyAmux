@@ -497,6 +497,14 @@ int main(int argc, char** argv) {
     engine.rootContext()->setContextProperty("testPage", qEnvironmentVariable("VEYAMUX_TEST_PAGE"));
     // (VEYAMUX_TEST_MENU=<ms>: the menu opens then, with a game's controller layout shown - for screenshots)
     engine.rootContext()->setContextProperty("testMenu", qEnvironmentVariableIntValue("VEYAMUX_TEST_MENU"));
+    // (VEYAMUX_TEST_TAB=<n>[:<y>]: ... on that menu tab, scrolled to y, instead)
+    {
+        const QStringList tt = qEnvironmentVariable("VEYAMUX_TEST_TAB").split(':');
+        bool ok = false;
+        const int tab = tt.value(0).toInt(&ok);
+        engine.rootContext()->setContextProperty("testTab", ok ? tab : -1);
+        engine.rootContext()->setContextProperty("testScroll", tt.value(1).toInt());
+    }
     engine.rootContext()->setContextProperty("testMoonlight", qEnvironmentVariable("VEYAMUX_TEST_MOONLIGHT"));
     // the page to open on (System -> Start in), unless a capture card, a file or a dialog was asked for
     engine.rootContext()->setContextProperty("startPageNow", capturePath.isEmpty() && openFile.isEmpty() && grabPath.isEmpty()

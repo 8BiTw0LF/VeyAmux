@@ -7,6 +7,7 @@ import "Strings.js" as S
 // out at a fixed design width and scaled with the window height, so it reads the same from the couch on a TV.
 Rectangle {
     id: menu
+    function testScroll(y) { flickArea.contentY = y }   // (screenshots: VEYAMUX_TEST_TAB)
     property var tr: function (k) { return k }
     property bool open: false
     property bool compact: false
