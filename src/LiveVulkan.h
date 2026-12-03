@@ -33,6 +33,7 @@ public:
     // the benchmark: GPU time per frame, unsmoothed, since resetGpuSums()
     veyamux::GpuTimer::Sums gpuSums() const;
     void resetGpuSums();
+    veyamux::FsrFrameGen::Parts fgParts() const;
     // VeyAmux Debug: hardware counters around the live work (EnhanceChain / GpuCounters)
     bool countersAvailable() const;
     void setFsr4Dir(const QString& dir);

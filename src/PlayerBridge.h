@@ -1015,6 +1015,7 @@ private:
         std::array<double, veyamux::GpuTimer::kStages> stages{};
         int samples = 0, gpuFrames = 0;
         QString counters;           // hardware counters (when switched on): "name=value unit; .."
+        double fgFlow = -1, fgMotion = -1, fgInterp = -1;   // frame generation's parts, GPU ms (-1: not measured)
     };
     struct Bench {
         bool running = false;

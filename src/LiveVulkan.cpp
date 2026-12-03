@@ -170,6 +170,7 @@ void LiveVulkan::submit(RawFrame& frame) {
 // render loop draw at once. VEYAMUX_QT_UPDATE=1: the old way, to compare.
 veyamux::GpuTimer::Sums LiveVulkan::gpuSums() const { return chain_ ? chain_->gpuSums() : veyamux::GpuTimer::Sums{}; }
 void LiveVulkan::resetGpuSums() { if (chain_) chain_->resetGpuSums(); }
+veyamux::FsrFrameGen::Parts LiveVulkan::fgParts() const { return chain_ ? chain_->fgParts() : veyamux::FsrFrameGen::Parts{}; }
 
 void LiveVulkan::requestFrame() {
     if (!win_) return;

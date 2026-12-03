@@ -930,3 +930,23 @@ Catmull-Rom-sampling op til 8 px bevægelse (`VEYAMUX_FG_SHARP`, `VEYAMUX_FG_SHA
 | afmf-linux | 27,21 / 29,04 dB | 24,46 / 28,51 dB | 53,76 / 42,49 dB |
 | VeyAmux | 28,38 / 31,26 dB | 26,49 / 30,76 dB | 56,21 / 51,62 dB |
 | blend | 26,22 / 27,70 dB | 22,71 / 25,87 dB | 53,95 / 40,34 dB |
+
+**GPU-tid (RX 9070 XT, 4K, Debug 2.4.198):** FSR 3.1.6 9,29 ms, afmf-linux 3,51 ms, VeyAmux 9,28 ms pr. genereret
+billede. Fordelt (anti-flicker-rækken ≈ bevægelsesestimatet alene): optical flow ~3 ms, tæt felt ~3,9 ms, selve
+mellembilledet ~2,4 ms. Derfor:
+- Optical flow køres for VeyAmux på en halv-størrelse kopi over 1920 px bredde (eget `FfxOpticalflowContext`,
+  `LxDownscale` foran; blokkene bliver 16×16 billedpixels, vektorerne ×2): en fjerdedel af prisen
+  (`VEYAMUX_FG_OFHALF`: 1 standard, 0 aldrig, 2 altid).
+- Det tætte felt estimeres højst ned til ~1000 px bredde og opsamples derfra (`MotionEstimator::setFinestLevel`; 1080p
+  og 1440p i halv, 4K i kvart opløsning; `VEYAMUX_FG_FINEST`). Kandidatsøgningen retter pr. pixel bagefter.
+- Kandidaternes match måles med 5 samples (centrum + 4 diagonaler) i stedet for 3×3 (`VEYAMUX_FG_PATCH` 1), og en
+  pixel hvis feltvektor allerede matcher godt (sum ≤ 0,5, `VEYAMUX_FG_EARLY`) prøver ikke de andre: shaderen koster ca.
+  en tredjedel.
+- Benchmarket skriver nu frame generations tre dele hver for sig (optical flow / tæt felt / mellembillede) i rapporten
+  og som `fg_flow_ms`, `fg_motion_ms`, `fg_interp_ms` i CSV'en (`FsrFrameGen::partSums`, egen `GpuTimer`);
+  `veyamux-fg-test` viser det samme.
+
+Kvaliteten på klippene (24 billeder pr. stykke, med de billigere indstillinger tvunget på selv ved 960×540, dvs. hårdere
+end 4K får dem) falder højst ~0,2 dB; uden tvang er tallene uændrede. Forsøg der ikke gav noget: kandidater fra et
+groft niveau af det tætte felt i stedet for optical flow (variant 4: −0,3–0,6 dB på skydespillet), sidste billedes
+bevægelse som kandidat, flere/fjernere feltnaboer (mere støj i valget).

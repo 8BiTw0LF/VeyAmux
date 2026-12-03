@@ -660,6 +660,7 @@ void PlayerBridge::benchTick() {
         r.counters = cs.join("; ");
     }
     r.gpu = g.frames ? g.total / g.frames : -1;
+    if (const auto fp = liveVk_->fgParts(); fp.n > 0) { r.fgFlow = fp.flow; r.fgMotion = fp.motion; r.fgInterp = fp.interp; }
     for (size_t k = 0; k < r.stages.size() && k < g.stage.size(); ++k) r.stages[k] = g.ran[k] ? g.stage[k] / g.ran[k] : -1;
     std::vector<double> shown = liveVk_->shownTimes(), iv;
     for (size_t i = 1; i < shown.size(); ++i)
@@ -732,14 +733,16 @@ void PlayerBridge::finishBenchmark() {
           << (liveVk_ && liveVk_->context() ? vulkanDriver(liveVk_->context()) : QString()) << "\n";
         for (const QString& n : bench_.notes) o << "# " << n << "\n";
         o << "section,step,source,fps,frame_ms,jitter_ms,p99_ms,delay_ms,screen_ms,gpu_ms,gpu_input,gpu_denoise,gpu_aa,gpu_upscale,gpu_finish,gpu_output,gpu_framegen,"
-             "gpu_frames,cpu_pct,rss_mb,threads,flag,counters\n";
+             "gpu_frames,cpu_pct,rss_mb,threads,flag,counters,fg_flow_ms,fg_motion_ms,fg_interp_ms\n";
         for (const auto& b : bench_.rows) {
             o << '"' << b.section << "\",\"" << b.name << "\",\"" << b.source << '"';
             for (double v : {b.fps, b.frameMs, b.jitter, b.p99, b.delay}) o << ',' << QString::number(v, 'f', 3);
             o << ',' << (b.screen < 0 ? QString() : QString::number(b.screen, 'f', 3)) << ',' << QString::number(b.gpu, 'f', 3);
             for (double v : b.stages) o << ',' << (v < 0 ? QString() : QString::number(v, 'f', 3));
             o << ',' << b.gpuFrames << ',' << QString::number(b.cpu, 'f', 1) << ',' << QString::number(b.rssMb, 'f', 0)
-              << ",\"" << b.threads << "\"," << b.flag << ",\"" << b.counters << "\"\n";
+              << ",\"" << b.threads << "\"," << b.flag << ",\"" << b.counters << '"';
+            for (double v : {b.fgFlow, b.fgMotion, b.fgInterp}) o << ',' << (v < 0 ? QString() : QString::number(v, 'f', 3));
+            o << "\n";
         }
         bench_.csv = path;
     }
@@ -814,6 +817,13 @@ QString PlayerBridge::benchTable() const {
         for (double v : b.stages) line += v < 0 ? QStringLiteral(" | –") : QStringLiteral(" | %1").arg(v, 0, 'f', 2);
         line += QStringLiteral(" | %1 | %2 | %3 |").arg(b.cpu, 0, 'f', 0).arg(b.threads, b.flag == "uneven" ? "⚠ uneven" : b.flag);
         r << line;
+    }
+    // frame generation's parts, per step
+    bool partsHead = false;
+    for (const auto& b : bench_.rows) {
+        if (b.fgInterp < 0) continue;
+        if (!partsHead) { r << "" << "Frame generation, GPU ms per generated frame by part (optical flow / dense motion / in-between frame):" << ""; partsHead = true; }
+        r << QStringLiteral("- %1: %2 / %3 / %4").arg(b.name).arg(b.fgFlow, 0, 'f', 2).arg(b.fgMotion, 0, 'f', 2).arg(b.fgInterp, 0, 'f', 2);
     }
     // how much of a frame the heaviest step uses
     double worst = 0, frame = 0;

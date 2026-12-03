@@ -103,19 +103,20 @@ const ImageRes* MotionEstimator::record(VkCommandBuffer cb, const ImageRes& inpu
 }
 
 void MotionEstimator::levelsPass(VkCommandBuffer cb, ImageRes* a, ImageRes* b, ImageRes* f, ImageRes* ft) {
-    const bool halfRes = w_ > 2560 && levels_ > 1;
+    // the finest level actually estimated; finer ones are upsampled only
+    const int finest = std::min(levels_ - 1, std::max(finest_, w_ > 2560 ? 1 : 0));
     for (int i = levels_ - 1; i >= 0; --i) {
         const bool top = i == levels_ - 1;
-        const bool upsampleOnly = halfRes && i == 0;
+        const bool upsampleOnly = i < finest;
         struct { uint32_t w, h, cw, ch, hasCoarse, iterations, p0, p1; } kp{
             f[i].width, f[i].height, top ? 1u : f[i + 1].width, top ? 1u : f[i + 1].height,
             top ? 0u : 1u, upsampleOnly ? 0u : 3u, 0, 0};
         const ImageRes* in[] = {&a[i], &b[i], top ? nullptr : &f[i + 1]};
         if (upsampleOnly) {
-            const ImageRes* out[] = {&f[0]};
+            const ImageRes* out[] = {&f[i]};
             ctx_.dispatch(lk_, in, 3, out, 1, &kp, sizeof kp, (kp.w + 7) / 8, (kp.h + 7) / 8);
             ctx_.computeBarrier();
-            break;
+            continue;
         }
         const ImageRes* out[] = {&ft[i]};
         ctx_.dispatch(lk_, in, 3, out, 1, &kp, sizeof kp, (kp.w + 7) / 8, (kp.h + 7) / 8);
@@ -132,7 +133,7 @@ void MotionEstimator::levelsPass(VkCommandBuffer cb, ImageRes* a, ImageRes* b, I
             ctx_.computeBarrier();
         }
         // sharpen motion boundaries on the finest estimated level (select into fieldT, copy back into field)
-        if (i == (halfRes ? 1 : 0)) {
+        if (i == finest) {
             struct { uint32_t w, h, p0, p1; } sp{kp.w, kp.h, 0, 0};
             const ImageRes* sin[] = {&a[i], &b[i], &f[i]};
             const ImageRes* sout[] = {&ft[i]};

@@ -128,7 +128,9 @@ public:
     float gpuMs() const { return timer_.totalMs(); }
     std::array<float, GpuTimer::kStages> gpuStageMs() const { return timer_.stageMs(); }
     GpuTimer::Sums gpuSums() const { return timer_.sums(); }
-    void resetGpuSums() { timer_.resetSums(); counters_.reset(); }
+    void resetGpuSums() { timer_.resetSums(); counters_.reset(); if (fg_) fg_->resetPartSums(); }
+    // frame generation's parts (optical flow, motion, interpolation), ms per frame since resetGpuSums()
+    FsrFrameGen::Parts fgParts() const { return fg_ ? fg_->partSums() : FsrFrameGen::Parts{}; }
     // VeyAmux Debug: hardware counters (VK_KHR_performance_query)
     bool countersAvailable() const { return counters_.available(); }
     bool setCountersEnabled(bool on) { return counters_.setEnabled(on); }

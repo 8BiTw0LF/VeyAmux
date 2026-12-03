@@ -7,12 +7,13 @@
 // A side is trusted where its motion survives the round trip (B and F agree); content hidden in the other frame does
 // not, so at an occlusion the visible side wins instead of a ghost of both. Unchanged pixels on moving content (HUD)
 // are kept; content entering or leaving the picture exists on one side only.
-cbuffer InterpParams : register(b0) { uint width; uint height; float hudThreshold; uint iterations; uint variant; float sigma; float margin; uint sharp; float sharpMax; uint q0, q1, q2; };
+cbuffer InterpParams : register(b0) { uint width; uint height; float hudThreshold; uint iterations; uint variant; float sigma; float margin; uint sharp; float sharpMax; float coarseScale; float early; uint patch; float blockPx; float blockScale; float p0; float p1; };
 Texture2D<float4> cur : register(t0);
 Texture2D<float4> prev : register(t1);
 Texture2D<float4> back : register(t2);      // RGBA16F: mv.xy (pixels), confidence
 Texture2D<float4> fwd : register(t3);
 Texture2D<int2> blocks : register(t4);     // FidelityFX optical flow, one vector per 8x8 block (variant 3)
+Texture2D<float4> coarseF : register(t5);  // a coarse level of the dense field (variant 4), in its own pixels
 RWTexture2D<float4> outImg : register(u0);
 SamplerState linearClamp : register(s1);
 
@@ -31,9 +32,18 @@ float4 SampleSharp(Texture2D<float4> t, float2 p, float2 inv) {
 
 float Diff(float3 a, float3 b) { const float3 d = abs(a - b); return max(max(d.r, d.g), d.b); }
 
-// how well a motion c explains the pixel y half-way: both frames, moved half-way along c, compared over a 3x3 patch
+// how well a motion c explains the pixel y half-way: both frames, moved half-way along c, compared over a patch
+// (patch 0: 3x3, 1: the centre and 4 diagonals)
 float MatchCost(float2 y, float2 c, float2 inv) {
     float e = 0.0;
+    if ((patch & 1) != 0) {
+        [unroll] for (int k = 0; k < 5; ++k) {
+            const float2 o = k == 0 ? float2(0, 0) : float2((k & 1) ? 1.5 : -1.5, (k & 2) ? 1.5 : -1.5);
+            const float3 d = abs(cur.SampleLevel(linearClamp, (y - 0.5 * c + o) * inv, 0).rgb - prev.SampleLevel(linearClamp, (y + 0.5 * c + o) * inv, 0).rgb);
+            e += (d.r + d.g + d.b) * (k == 0 ? 2.0 : 1.75);   // (same scale as 9 taps)
+        }
+        return e;
+    }
     [unroll] for (int j = -1; j <= 1; ++j)
         [unroll] for (int i = -1; i <= 1; ++i) {
             const float2 o = float2(i, j) * 1.5;
@@ -52,10 +62,11 @@ void main(uint3 id : SV_DispatchThreadID) {
     const float2 inv = 1.0 / float2(width, height);
     const float2 y = float2(pix) + 0.5;
     float2 v = back.SampleLevel(linearClamp, y * inv, 0).xy;
-    float2 u = fwd.SampleLevel(linearClamp, y * inv, 0).xy;
+    const bool both = variant == 1 || variant == 2;   // (the forward field is only made for these)
+    float2 u = both ? fwd.SampleLevel(linearClamp, y * inv, 0).xy : v;
     [loop] for (uint i = 0; i < iterations; ++i) {
         v = back.SampleLevel(linearClamp, (y - 0.5 * v) * inv, 0).xy;
-        u = fwd.SampleLevel(linearClamp, (y - 0.5 * u) * inv, 0).xy;
+        if (both) u = fwd.SampleLevel(linearClamp, (y - 0.5 * u) * inv, 0).xy;
     }
     // static overlay (HUD): unchanged pixel on moving content
     if (hudThreshold > 0.0 && (dot(v, v) > 0.25 || dot(u, u) > 0.25) && Diff(cur[pix].rgb, prev[pix].rgb) <= hudThreshold) {
@@ -64,25 +75,52 @@ void main(uint3 id : SV_DispatchThreadID) {
     }
     float2 qc = y - 0.5 * v;   // where the content is in the current frame
     const float2 qp = y - 0.5 * u;   // ... and in the previous one
-    float4 a = cur.SampleLevel(linearClamp, qc * inv, 0);
-    const float4 b = prev.SampleLevel(linearClamp, qp * inv, 0);
-    // round trip: the current pixel's content in the previous frame (qc + v) should come back by -v, and vice versa
-    const float ec = length(fwd.SampleLevel(linearClamp, (qc + v) * inv, 0).xy + v);
-    const float ep = length(back.SampleLevel(linearClamp, (qp + u) * inv, 0).xy + u);
+    float4 a;
     const float2 lim = float2(width, height);
-    const bool cIn = all(qc >= 0.0) && all(qc <= lim) && all(qc + v >= 0.0) && all(qc + v <= lim);
-    const bool pIn = all(qp >= 0.0) && all(qp <= lim) && all(qp + u >= 0.0) && all(qp + u <= lim);
+    if (variant == 4) {
+        // as 3, without the block flow: the candidates are the dense field's vector, its neighbours' 6 px away and a
+        // coarse level of the same field (own cell and 4 neighbours). Most pixels stop at the first: when the dense
+        // vector already matches both frames well, nothing else is tried.
+        float2 best = v; float bestE = MatchCost(y, v, inv);
+        if (bestE > early) {
+            bestE *= sigma;
+            uint cw, ch; coarseF.GetDimensions(cw, ch);
+            const float2 cinv = 1.0 / float2(cw, ch);
+            const float2 cy = y / coarseScale;   // in coarse pixels
+            const int nk = (patch & 2) ? 13 : 9;
+            [loop] for (int k = 0; k < nk; ++k) {
+                float2 cnd;
+                if (k >= 9) {   // (test) farther neighbours of the dense field
+                    const float r = (patch & 4) ? 24.0 : 12.0;
+                    cnd = back.SampleLevel(linearClamp, (y + float2((k & 1) ? r : -r, (k & 2) ? r : -r)) * inv, 0).xy;
+                } else if (k < 5) {
+                    const float2 o = k == 0 ? float2(0, 0) : (k == 1 ? float2(1, 0) : (k == 2 ? float2(-1, 0) : (k == 3 ? float2(0, 1) : float2(0, -1))));
+                    cnd = coarseF.SampleLevel(linearClamp, (floor(cy + o) + 0.5) * cinv, 0).xy * coarseScale;
+                } else {
+                    const float2 o = k == 5 ? float2(6, 0) : (k == 6 ? float2(-6, 0) : (k == 7 ? float2(0, 6) : float2(0, -6)));
+                    cnd = back.SampleLevel(linearClamp, (y + o) * inv, 0).xy;
+                }
+                const float e = MatchCost(y, cnd, inv) + margin;
+                if (e < bestE) { bestE = e; best = cnd; }
+            }
+        }
+        v = best;
+        qc = y - 0.5 * v;
+        a = (sharp != 0 && dot(v, v) < sharpMax) ? SampleSharp(cur, qc, inv) : cur.SampleLevel(linearClamp, qc * inv, 0);
+    } else a = cur.SampleLevel(linearClamp, qc * inv, 0);
     if (variant == 3) {
         // bilateral selection: the dense field's vector, its neighbours' and the block flow's compete on how well they
         // match both frames half-way; then as variant 0 with the winner
-        float2 best = v; float bestE = MatchCost(y, v, inv) * sigma;   // (sigma < 1: a preference for the dense field)
+        float2 best = v; float bestE = MatchCost(y, v, inv);
+        if (bestE > early) {   // (a dense vector that already matches this well is kept)
+        bestE *= sigma;   // (sigma < 1: a preference for the dense field)
         uint bw, bh; blocks.GetDimensions(bw, bh);
-        const int2 bb = clamp(int2(y / 8.0), int2(0, 0), int2(bw, bh) - 1);
+        const int2 bb = clamp(int2(y / blockPx), int2(0, 0), int2(bw, bh) - 1);
         [unroll] for (int k = 0; k < 9; ++k) {
             float2 cnd;
             if (k < 5) {
                 const int2 o = k == 0 ? int2(0, 0) : (k == 1 ? int2(1, 0) : (k == 2 ? int2(-1, 0) : (k == 3 ? int2(0, 1) : int2(0, -1))));
-                cnd = float2(blocks.Load(int3(clamp(bb + o, int2(0, 0), int2(bw, bh) - 1), 0)));
+                cnd = float2(blocks.Load(int3(clamp(bb + o, int2(0, 0), int2(bw, bh) - 1), 0))) * blockScale;
             } else {
                 const float2 o = k == 5 ? float2(6, 0) : (k == 6 ? float2(-6, 0) : (k == 7 ? float2(0, 6) : float2(0, -6)));
                 cnd = back.SampleLevel(linearClamp, (y + o) * inv, 0).xy;
@@ -90,11 +128,12 @@ void main(uint3 id : SV_DispatchThreadID) {
             const float e = MatchCost(y, cnd, inv) + margin;   // (another candidate must be clearly better: no noise)
             if (e < bestE) { bestE = e; best = cnd; }
         }
+        }
         v = best;
         qc = y - 0.5 * v;
         a = (sharp != 0 && dot(v, v) < sharpMax) ? SampleSharp(cur, qc, inv) : cur.SampleLevel(linearClamp, qc * inv, 0);
     }
-    if (variant == 0 || variant == 3) {
+    if (variant == 0 || variant == 3 || variant == 4) {
         // one field only (back): average, and where the two samples disagree the side whose field fits
         float4 c;
         const float4 b0 = (sharp != 0 && dot(v, v) < sharpMax) ? SampleSharp(prev, y + 0.5 * v, inv) : prev.SampleLevel(linearClamp, (y + 0.5 * v) * inv, 0);
@@ -112,6 +151,12 @@ void main(uint3 id : SV_DispatchThreadID) {
         outImg[pix] = c;
         return;
     }
+    const float4 b = prev.SampleLevel(linearClamp, qp * inv, 0);
+    // round trip: the current pixel's content in the previous frame (qc + v) should come back by -v, and vice versa
+    const float ec = length(fwd.SampleLevel(linearClamp, (qc + v) * inv, 0).xy + v);
+    const float ep = length(back.SampleLevel(linearClamp, (qp + u) * inv, 0).xy + u);
+    const bool cIn = all(qc >= 0.0) && all(qc <= lim) && all(qc + v >= 0.0) && all(qc + v <= lim);
+    const bool pIn = all(qp >= 0.0) && all(qp <= lim) && all(qp + u >= 0.0) && all(qp + u <= lim);
     float wc = cIn ? exp(-ec * ec / (sigma + 0.02 * dot(v, v))) : 0.0;
     float wp = pIn ? exp(-ep * ep / (sigma + 0.02 * dot(u, u))) : 0.0;
     if (variant == 2) {

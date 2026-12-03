@@ -137,7 +137,7 @@ int main(int argc, char** argv) {
     struct Method { const char* name; const char* key; int interp; };   // interp -1 / -2: blend / repeat references
     const Method methods[] = {{"FSR 3.1.6", "fsr", FsrFrameGen::kFsr}, {"afmf-linux", "afmf", FsrFrameGen::kAfmf},
                               {"VeyAmux", "veyamux", FsrFrameGen::kVeyAmux}, {"blend", "blend", -1}, {"repeat", "repeat", -2}};
-    std::printf("%-12s %10s %12s %10s\n", "method", "PSNR dB", "moving dB", "GPU ms");
+    std::printf("%-12s %10s %12s %10s\n", "method", "PSNR dB", "moving dB", "GPU ms");   // (then flow / motion / interpolation ms)
     for (const Method& m : methods) {
         if (!only.empty() && only.find(std::string(",") + m.key + ",") == std::string::npos) continue;
         Score s;
@@ -185,8 +185,15 @@ int main(int argc, char** argv) {
                 if (m.interp == FsrFrameGen::kFsr) writePpm(dump + "/truth.ppm", seq[k + 1].data(), W, H);
             }
         }
-        std::printf("%-12s %10.2f %12.2f %10s\n", m.name, psnr(s.se, s.n), psnr(s.seMove, s.nMove),
-                    s.gpuN ? (std::to_string(s.gpuMs / s.gpuN).substr(0, 5)).c_str() : "-");
+        std::string parts;
+        if (fg) {   // flow / motion / in-between frame
+            ctx.beginFrame(); fg->record(ctx.cmd(), in, out, false, 33.3f, err); ctx.submitAndWait(err);   // (collects the last)
+            const auto p = fg->partSums();
+            char b[96];
+            if (p.n) { std::snprintf(b, sizeof b, "   %.1f / %.1f / %.1f", p.flow, p.motion, p.interp); parts = b; }
+        }
+        std::printf("%-12s %10.2f %12.2f %10s%s\n", m.name, psnr(s.se, s.n), psnr(s.seMove, s.nMove),
+                    s.gpuN ? (std::to_string(s.gpuMs / s.gpuN).substr(0, 5)).c_str() : "-", parts.c_str());
         std::fflush(stdout);
     }
     vkDestroyQueryPool(ctx.device(), qp, nullptr);

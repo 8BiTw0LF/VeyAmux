@@ -51,6 +51,12 @@ public:
     void setInterpolator(int i) { interp_ = i; }
     int interpolator() const { return interp_; }
     void release();
+    // GPU time of the three parts of a generated frame (the benchmark): optical flow, dense motion, the in-between
+    // frame itself (FSR's prepare + interpolation, or afmf-linux's / VeyAmux's interpolation), ms per frame since
+    // resetPartSums(); n = frames measured
+    struct Parts { int n = 0; double flow = 0, motion = 0, interp = 0; };
+    Parts partSums() const;
+    void resetPartSums();
     // Test hook: copies the latest optical-flow vectors (int16x2 per 8x8 block) into a host buffer.
     bool debugCopyFlow(VkCommandBuffer cb, VkBuffer dst, uint32_t& w, uint32_t& h);
     static const char* versionString();
