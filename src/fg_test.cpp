@@ -142,7 +142,7 @@ int main(int argc, char** argv) {
     const int warm = 4;   // in-between frames left out of the score while the motion estimates settle
     struct Method { const char* name; const char* key; int interp; };   // interp -1 / -2: blend / repeat references
     const Method methods[] = {{"FSR 3.1.6", "fsr", FsrFrameGen::kFsr}, {"afmf-linux", "afmf", FsrFrameGen::kAfmf},
-                              {"VeyAmux", "veyamux", FsrFrameGen::kVeyAmux}, {"blend", "blend", -1}, {"repeat", "repeat", -2}};
+                              {"VeyAmux", "veyamux", FsrFrameGen::kVeyAmux}, {"MihawkGen", "mihawk", FsrFrameGen::kMihawk}, {"blend", "blend", -1}, {"repeat", "repeat", -2}};
     std::printf("%-12s %10s %12s %10s\n", "method", "PSNR dB", "moving dB", "GPU ms");   // (then flow / motion / interpolation ms)
     for (const Method& m : methods) {
         if (!only.empty() && only.find(std::string(",") + m.key + ",") == std::string::npos) continue;
@@ -151,7 +151,7 @@ int main(int argc, char** argv) {
         if (m.interp >= 0) { fg = std::make_unique<FsrFrameGen>(ctx, shaderDir); fg->setInterpolator(m.interp); }
         int pair = 0;
         FILE* genOut = genFile.empty() ? nullptr : std::fopen(genFile.c_str(), "wb");
-        if (mult > 2 && m.interp >= 0 && m.interp != FsrFrameGen::kVeyAmux) continue;   // (only VeyAmux makes 3x / 4x)
+        if (mult > 2 && m.interp >= 0 && m.interp != FsrFrameGen::kVeyAmux && m.interp != FsrFrameGen::kMihawk) continue;   // (only VeyAmux makes 3x / 4x)
         const size_t N = size_t(mult);
         for (size_t k = 0; k + N < seq.size(); k += N, ++pair) {
             // the game shows frame k+N; the in-between frames should look like k+1 .. k+N-1

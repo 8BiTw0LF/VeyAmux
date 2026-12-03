@@ -8,7 +8,7 @@
 // not, so at an occlusion the visible side wins instead of a ghost of both. Unchanged pixels on moving content (HUD)
 // are kept; content entering or leaving the picture exists on one side only.
 cbuffer InterpParams : register(b0) { uint width; uint height; float hudThreshold; uint iterations; uint variant; float sigma; float margin; uint sharp; float sharpMax; float coarseScale; float early; uint patch; float blockPx; float blockScale; float p0; float p1;
-                                         float tf; float q0; float q1; float q2; };
+                                         float tf; float q0; float q1; float q2; };   // q0 > 0: MihawkGen's flow is a candidate; q1, q2: its scale to pixels
 // tf: the in-between frame's time, 0 = the previous frame, 1 = the current one (0.5 for 2x; 1/3 and 2/3 for 3x ...).
 // Content at p in the current frame was at p + v in the previous one, so at time tf it is at p + (1 - tf) v.
 #define tc (1.0 - tf)   // (how far back from the current frame)
@@ -18,6 +18,8 @@ Texture2D<float4> back : register(t2);      // RGBA16F: mv.xy (pixels), confiden
 Texture2D<float4> fwd : register(t3);
 Texture2D<int2> blocks : register(t4);     // FidelityFX optical flow, one vector per 8x8 block (variant 3)
 Texture2D<float4> coarseF : register(t5);  // a coarse level of the dense field (variant 4), in its own pixels
+Texture2D<float4> mhFlow : register(t6);   // MihawkGen's flow at tf (xy: to the previous frame, zw: to the current), q0 > 0
+Texture2D<float4> mhMask : register(t7);   // ... and its mask (x: a logit, sigmoid = the previous frame's weight)
 RWTexture2D<float4> outImg : register(u0);
 SamplerState linearClamp : register(s1);
 
@@ -141,13 +143,16 @@ void main(uint3 id : SV_DispatchThreadID) {
         // bilateral selection: the dense field's vector, its neighbours' and the block flow's compete on how well they
         // match both frames half-way; then as variant 0 with the winner
         float2 best = v; float bestE = MatchCost(y, v, inv);
-        if (bestE > early) {   // (a dense vector that already matches this well is kept)
+        if (bestE > early || q0 == 2.0) {   // (a dense vector that already matches this well is kept)
         bestE *= sigma;   // (sigma < 1: a preference for the dense field)
         uint bw, bh; blocks.GetDimensions(bw, bh);
         const int2 bb = clamp(int2(y / blockPx), int2(0, 0), int2(bw, bh) - 1);
-        [unroll] for (int k = 0; k < 9; ++k) {
+        [loop] for (int k = 0; k < (q0 > 0.0 ? 10 : 9); ++k) {
             float2 cnd;
-            if (k < 5) {
+            if (k == 9) {   // MihawkGen's: the previous frame at y + f0, the current at y + f1, so v = f0 - f1
+                const float4 f = mhFlow.SampleLevel(linearClamp, y * inv, 0) * float4(q1, q2, q1, q2);
+                cnd = f.xy - f.zw;
+            } else if (k < 5) {
                 const int2 o = k == 0 ? int2(0, 0) : (k == 1 ? int2(1, 0) : (k == 2 ? int2(-1, 0) : (k == 3 ? int2(0, 1) : int2(0, -1))));
                 cnd = float2(blocks.Load(int3(clamp(bb + o, int2(0, 0), int2(bw, bh) - 1), 0))) * blockScale;
             } else {
@@ -179,6 +184,27 @@ void main(uint3 id : SV_DispatchThreadID) {
         const bool aIn = all(qc >= 0.0) && all(qc <= lim), bIn = all(y + tf * v >= 0.0) && all(y + tf * v <= lim);
         if (aIn != bIn) c = aIn ? a : b0;
         if (p1 == 1.0) c = a; else if (p1 == 2.0) c = b0; else if (p1 == 3.0) c = lerp(b0, a, tf);   // (tests: one side, plain average)
+        if (q0 >= 3.0) {
+            // MihawkGen's own picture here: both frames read along its flow, mixed by its mask
+            const float4 f = mhFlow.SampleLevel(linearClamp, y * inv, 0) * float4(q1, q2, q1, q2);
+            const float m = 1.0 / (1.0 + exp(-mhMask.SampleLevel(linearClamp, y * inv, 0).x));
+            const float4 mp = SampleBest(prev, y + f.xy, inv), mc = SampleBest(cur, y + f.zw, inv);
+            const float4 mhC = lerp(mc, mp, m);
+            if (q0 == 3.0) c = 0.5 * (c + mhC);   // (ensemble: the mean of the two pictures)
+            else {
+                // ensemble weighted by how well each one's motion explains the pixel (both frames over a patch)
+                float eV = 0.0, eM = 0.0;
+                [unroll] for (int k = 0; k < 5; ++k) {
+                    const float2 o = k == 0 ? float2(0, 0) : float2((k & 1) ? 1.5 : -1.5, (k & 2) ? 1.5 : -1.5);
+                    const float3 dv = abs(cur.SampleLevel(linearClamp, (qc + o) * inv, 0).rgb - prev.SampleLevel(linearClamp, (y + tf * v + o) * inv, 0).rgb);
+                    const float3 dm = abs(cur.SampleLevel(linearClamp, (y + f.zw + o) * inv, 0).rgb - prev.SampleLevel(linearClamp, (y + f.xy + o) * inv, 0).rgb);
+                    eV += dv.r + dv.g + dv.b; eM += dm.r + dm.g + dm.b;
+                }
+                const float sc = q0 == 4.0 ? 0.05 : (q0 == 5.0 ? 0.15 : q0 - 5.0);   // (how sharply the better one wins)
+                const float wM = 1.0 / (1.0 + exp(clamp((eM - eV) / (sc * (0.2 + 0.5 * (eV + eM))), -30.0, 30.0)));
+                c = lerp(c, mhC, wM);
+            }
+        }
         outImg[pix] = c;
         return;
     }

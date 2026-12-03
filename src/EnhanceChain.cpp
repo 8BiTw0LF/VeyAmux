@@ -584,7 +584,8 @@ bool EnhanceChain::recordLive(VkCommandBuffer cb, int slot, const LiveInput& in,
     if (!ensureLive(in.w, in.h, ow, oh, error, dw, dh, in.reuse ? 0 : in.size)) return false;
     if (in.reuse && !uploadValid_) { error.clear(); return false; }   // the images were just made again
     hudLock_ = s.hudLock;
-    fgInterp_ = s.frameGen == FrameGenMode::VeyAmux ? int(FsrFrameGen::kVeyAmux) : s.fgInterp;
+    fgInterp_ = s.frameGen == FrameGenMode::VeyAmux ? int(s.fgNeural == 2 ? FsrFrameGen::kMihawk : FsrFrameGen::kVeyAmux) : s.fgInterp;
+    fgNeural_ = s.fgNeural;
     fgMult_ = std::clamp(s.fgMult, 2, 4);
     collectRetired();
     if (in.fmt == LiveInput::P010 && !rawY16_.image) {   // HDR capture: 16-bit planes, created on first use
@@ -800,7 +801,8 @@ bool EnhanceChain::recordFg(VkCommandBuffer cb) {
     if (!fg_) fg_ = std::make_unique<FsrFrameGen>(ctx_, dir_);
     if (fg_->interpolator() != fgInterp_) { fg_->setInterpolator(fgInterp_); fgReset_ = true; }
     // 3x / 4x (VeyAmux's own interpolation): more in-between frames from the same motion
-    int extraN = fgInterp_ == FsrFrameGen::kVeyAmux ? std::min(fgMult_, fgMultLimit_) - 2 : 0;
+    fg_->setNeuralAssist(fgNeural_ == 1);
+    int extraN = (fgInterp_ == FsrFrameGen::kVeyAmux || fgInterp_ == FsrFrameGen::kMihawk) ? std::min(fgMult_, fgMultLimit_) - 2 : 0;
     if (extraN > 0 && !fgExtra_[extraN - 1].image) {
         const VkImageUsageFlags u = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
         for (int i = 0; i < extraN; ++i) if (!fgExtra_[i].image) {

@@ -970,6 +970,27 @@ afmf-linux 3,35 ms, FSR 3.1.6 9,23 ms (2,75 / 2,78 / 3,40). Til skærm: VeyAmux 
 - Et lille netværk oven på mellembilledet (trænet på brugerens klip, testet på andre stykker) gav intet eller
   værre (skov −3,6 dB) og er droppet: det skal også køre på maskiner uden matrix-enheder.
 
+**MihawkGen (Debug, `third_party/mihawkgen`):** PS5 MihawkGen af Mihawk (GPL-3.0-or-later): et lille netværk (432.308
+parametre, 1,7 MB) der fra to billeder alene giver et flow til hvert billede ved tiden t og en blandingsmaske, i 288 linjer
+(512×288 ved 16:9); kun sidste trin kører i fuld opløsning. Almindelige Vulkan compute-shadere (ingen matrix-enheder).
+Shaderne er oversat fra deres GLSL med glslangValidator. Ændringer for VeyAmux: `FG_INPUT_LAYOUT` (GENERAL) og
+`fg_frame_pair::field_only` + `fg_context_neural_field()` (flow og maske uden sidste trin). Valg under VeyAmux:
+*Mellembilleder* (`enh/fgNeural`): 0 VeyAmux alene, 1 VeyAmux + MihawkGen (netværket kører pr. mellembillede; i
+`LxInterp` vægtes MihawkGen's billede — begge billeder læst langs dets flow, blandet med dets maske — ind efter hvor godt
+hver af de to bevægelser forklarer pixlen over 5 punkter, blødhed 0,4; `VEYAMUX_FG_MHMODE`), 2 MihawkGen alene
+(`FsrFrameGen::kMihawk`). Målt på brugerens klip (960×540, PSNR):
+
+| 2× | VeyAmux | MihawkGen | VeyAmux + MihawkGen |
+|---|---|---|---|
+| Gran Turismo | 32,06 / 32,47 | 30,63 / 31,27 | 32,24 / 32,67 |
+| Skydespil | 26,77 / 31,57 | 26,78 / 31,31 | 27,13 / 31,78 |
+| Skov | 58,11 / 52,05 | 57,96 / 50,98 | 58,25 / 52,07 |
+
+3× (`--mult 3`, andet stykke): Gran Turismo 29,91 / 28,75 / 30,03, skydespil 28,71 / 28,70 / 29,02, skov 49,69 / 45,27 /
+49,23. Andre forsøg: MihawkGen's flow som kandidat i søgningen alene gav +0,06 dB (søgningen vælger det sjældent);
+et rent gennemsnit af de to billeder +0,6 dB på skydespillet men −0,4 på Gran Turismo (og blødere). Netværket alene
+taber, fordi det finder bevægelsen i 288 linjer; VeyAmux' felt er finere. GPU-tiden skal måles på rigtigt kort.
+
 **VeyAmux som eget valg (Debug):** `FrameGenMode::VeyAmux` (7) i *Frame gen.*-menuen under "VeyAmux" — samme vej som FSR 3.1.6 (`fsrFg()`), med VeyAmux' egen interpolation og 2×–4× (`enh/fgMult`). I almindelige builds bliver 7 til 5 indtil videre. Mellembillede-valget under FSR 3.1.6 er tilbage som sammenligning.
 
 **3× og 4× (VeyAmux, Debug: *Billeder pr. rigtigt billede*, `enh/fgMult`):** `FsrFrameGen::setExtraOutputs` giver

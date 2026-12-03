@@ -8,6 +8,8 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "fgNeural": "In-between frames",
+        "fgNeuralHint": "VeyAmux: its own motion search (lightest). VeyAmux + MihawkGen: MihawkGen's small neural network (GPL, by Mihawk) runs beside it, and its picture is mixed in where its motion fits better. MihawkGen: the network alone. Both run on any Vulkan graphics card.",
         "vxFg": "VeyAmux frame generation (test)",
         "vxFgHint": "VeyAmux's own in-between frames, made from the pictures alone: 2× to 4× (60 → 120 to 240 fps), lighter on the GPU than FSR 3.1.6.",
         "fgMult": "Frames per real frame",
@@ -509,6 +511,8 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "fgNeural": "Mellembilleder",
+        "fgNeuralHint": "VeyAmux: dens egen bevægelsessøgning (lettest). VeyAmux + MihawkGen: MihawkGen's lille neurale netværk (GPL, af Mihawk) kører ved siden af, og dets billede blandes ind, hvor dets bevægelse passer bedre. MihawkGen: netværket alene. Begge kører på alle Vulkan-grafikkort.",
         "vxFg": "VeyAmux frame generation (test)",
         "vxFgHint": "VeyAmux' egne mellembilleder, lavet ud fra billederne alene: 2× til 4× (60 → 120 til 240 fps), lettere for grafikkortet end FSR 3.1.6.",
         "fgMult": "Billeder pr. rigtigt billede",
@@ -1010,6 +1014,8 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "fgNeural": "Zwischenbilder",
+        "fgNeuralHint": "VeyAmux: die eigene Bewegungssuche (am leichtesten). VeyAmux + MihawkGen: das kleine neuronale Netz von MihawkGen (GPL, von Mihawk) läuft daneben, und sein Bild wird eingemischt, wo seine Bewegung besser passt. MihawkGen: nur das Netz. Beide laufen auf jeder Vulkan-Grafikkarte.",
         "vxFg": "VeyAmux-Frame-Generation (Test)",
         "vxFgHint": "VeyAmux' eigene Zwischenbilder, allein aus den Bildern berechnet: 2× bis 4× (60 → 120 bis 240 fps), leichter für die GPU als FSR 3.1.6.",
         "fgMult": "Bilder pro echtem Bild",
@@ -1487,6 +1493,8 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "fgNeural": "Fotogramas intermedios",
+        "fgNeuralHint": "VeyAmux: su propia búsqueda de movimiento (la más ligera). VeyAmux + MihawkGen: la pequeña red neuronal de MihawkGen (GPL, de Mihawk) funciona al lado y su imagen se mezcla donde su movimiento encaja mejor. MihawkGen: solo la red. Ambas funcionan en cualquier tarjeta gráfica Vulkan.",
         "vxFg": "Generación de fotogramas de VeyAmux (prueba)",
         "vxFgHint": "Fotogramas intermedios propios de VeyAmux, calculados solo a partir de las imágenes: de 2× a 4× (60 → 120 a 240 fps), más ligeros para la GPU que FSR 3.1.6.",
         "fgMult": "Fotogramas por fotograma real",
@@ -1964,6 +1972,8 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "fgNeural": "Images intermédiaires",
+        "fgNeuralHint": "VeyAmux : sa propre recherche de mouvement (la plus légère). VeyAmux + MihawkGen : le petit réseau neuronal de MihawkGen (GPL, par Mihawk) tourne à côté et son image est mêlée là où son mouvement colle mieux. MihawkGen : le réseau seul. Les deux fonctionnent sur toute carte graphique Vulkan.",
         "vxFg": "Génération d'images VeyAmux (test)",
         "vxFgHint": "Les images intermédiaires propres à VeyAmux, calculées à partir des images seules : de 2× à 4× (60 → 120 à 240 fps), plus légères pour le GPU que FSR 3.1.6.",
         "fgMult": "Images par image réelle",
@@ -2441,6 +2451,8 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "fgNeural": "Mellanbilder",
+        "fgNeuralHint": "VeyAmux: egen rörelsesökning (lättast). VeyAmux + MihawkGen: MihawkGens lilla neurala nätverk (GPL, av Mihawk) körs bredvid och dess bild blandas in där dess rörelse passar bättre. MihawkGen: bara nätverket. Båda körs på alla Vulkan-grafikkort.",
         "vxFg": "VeyAmux bildgenerering (test)",
         "vxFgHint": "VeyAmux egna mellanbilder, gjorda enbart från bilderna: 2× till 4× (60 → 120 till 240 fps), lättare för grafikkortet än FSR 3.1.6.",
         "fgMult": "Bilder per riktig bild",
@@ -2918,6 +2930,8 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "fgNeural": "Mellombilder",
+        "fgNeuralHint": "VeyAmux: egen bevegelsessøk (lettest). VeyAmux + MihawkGen: MihawkGens lille nevrale nettverk (GPL, av Mihawk) kjører ved siden av, og bildet blandes inn der bevegelsen passer bedre. MihawkGen: bare nettverket. Begge kjører på alle Vulkan-grafikkort.",
         "vxFg": "VeyAmux bildegenerering (test)",
         "vxFgHint": "VeyAmux sine egne mellombilder, laget bare ut fra bildene: 2× til 4× (60 → 120 til 240 fps), lettere for grafikkortet enn FSR 3.1.6.",
         "fgMult": "Bilder per ekte bilde",
@@ -3395,6 +3409,8 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "fgNeural": "Промежуточные кадры",
+        "fgNeuralHint": "VeyAmux: собственный поиск движения (самый лёгкий). VeyAmux + MihawkGen: небольшая нейросеть MihawkGen (GPL, автор Mihawk) работает рядом, и её изображение подмешивается там, где её движение подходит лучше. MihawkGen: только нейросеть. Обе работают на любой видеокарте с Vulkan.",
         "vxFg": "Генерация кадров VeyAmux (тест)",
         "vxFgHint": "Собственные промежуточные кадры VeyAmux, рассчитанные только по изображению: от 2× до 4× (60 → 120–240 fps), легче для видеокарты, чем FSR 3.1.6.",
         "fgMult": "Кадров на настоящий кадр",

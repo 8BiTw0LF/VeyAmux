@@ -455,7 +455,7 @@ void PlayerBridge::startBenchmark() {
     auto base = [](EnhanceSettings& e) {
         e.enabled = true; e.scale = 1.0f; e.upscaler = veyamux::Upscaler::Sgsr; e.fxaa = false; e.smaa = false;
         e.deflicker = false; e.denoise = veyamux::Denoise::Off; e.sharpen = 0; e.texture = e.clarity = e.dehaze = 0;
-        e.retroTv = false; e.pixelPerfect = false; e.hudLock = false; e.fgInterp = 0; e.fgMult = 2;
+        e.retroTv = false; e.pixelPerfect = false; e.hudLock = false; e.fgInterp = 0; e.fgMult = 2; e.fgNeural = 0;
         if (e.frameGen == veyamux::FrameGenMode::FsrFree || e.frameGen == veyamux::FrameGenMode::VeyAmux) e.frameGen = veyamux::FrameGenMode::Off;
     };
     auto add = [&](const QString& section, const QString& name, std::function<void(EnhanceSettings&)> f, bool low = false, bool more = false) {
@@ -514,6 +514,9 @@ void PlayerBridge::startBenchmark() {
         // (3x / 4x only where the display has the refresh rate for it: otherwise these run as 2x, as the fps shows)
         add(G, "Frame generation: VeyAmux 3x", [](EnhanceSettings& e) { e.frameGen = veyamux::FrameGenMode::VeyAmux; e.fgMult = 3; }, false, true);
         add(G, "Frame generation: VeyAmux 4x", [](EnhanceSettings& e) { e.frameGen = veyamux::FrameGenMode::VeyAmux; e.fgMult = 4; }, false, true);
+        add(G, "Frame generation: VeyAmux + MihawkGen", [](EnhanceSettings& e) { e.frameGen = veyamux::FrameGenMode::VeyAmux; e.fgNeural = 1; }, false, true);
+        add(G, "Frame generation: MihawkGen alone", [](EnhanceSettings& e) { e.frameGen = veyamux::FrameGenMode::VeyAmux; e.fgNeural = 2; }, false, true);
+        add(G, "Frame generation: MihawkGen alone 4x", [](EnhanceSettings& e) { e.frameGen = veyamux::FrameGenMode::VeyAmux; e.fgNeural = 2; e.fgMult = 4; }, false, true);
     } else {
         bench_.notes << L("FSR 3.1.6 frame generation left out: Lossless Scaling is on (it needs a restart to switch). Set frame generation to Off to include it.",
                           "FSR 3.1.6 frame generation udeladt: Lossless Scaling er slået til (skift kræver genstart). Sæt frame generation til Fra for at få den med.");

@@ -39,6 +39,8 @@ public:
     // VeyAmux's own interpolation only: more in-between frames per real one (3x, 4x). With n extra outputs, record()
     // fills `output` at 1/(n+2) of the way from the previous frame to the current one and extra[k] at (k+2)/(n+2).
     // Set before each record(); n = 0 (the default) is 2x. The other interpolators ignore it.
+    // VeyAmux's own interpolation with MihawkGen's network beside it (its picture weighted in where its motion fits better)
+    void setNeuralAssist(bool on) { mhAssist_ = on; }
     void setExtraOutputs(const ImageRes* const* extra, int n) { extraN_ = n; for (int i = 0; i < n && i < 2; ++i) extra_[i] = extra[i]; }
 
     // Motion source for FSR's "game motion vector" input: +1 / -1 = optical flow (sign), 0 = none.
@@ -52,7 +54,7 @@ public:
     static constexpr float kStaticFrames = 6.0f;
     // Which interpolation makes the in-between frame (the optical flow runs for all of them):
     //   0 AMD FSR 3.1.6 frame interpolation, 1 afmf-linux's (block flow, ported), 2 VeyAmux's own (dense field)
-    enum Interp { kFsr = 0, kAfmf = 1, kVeyAmux = 2 };
+    enum Interp { kFsr = 0, kAfmf = 1, kVeyAmux = 2, kMihawk = 3 };   // 3: MihawkGen's network alone (Debug)
     void setInterpolator(int i) { interp_ = i; }
     int interpolator() const { return interp_; }
     void release();
@@ -68,6 +70,7 @@ public:
 
 private:
     const ImageRes* extra_[2] = {};
+    bool mhAssist_ = false;
     int extraN_ = 0;
     struct Impl;
     VkContext& ctx_;

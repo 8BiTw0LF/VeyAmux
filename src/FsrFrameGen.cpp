@@ -3,6 +3,9 @@
 #include "FsrUpscaler.h"
 #include "MotionEstimator.h"
 #include "GpuTimer.h"
+#include "framegen.h"   // MihawkGen (third_party/mihawkgen)
+#include <fstream>
+#include <iterator>
 #include <cstdlib>
 
 #include <FidelityFX/host/backends/vk/ffx_vk.h>
@@ -71,6 +74,12 @@ struct FsrFrameGen::Impl {
     FfxResourceInternal ofLoVector{}, ofLoScd{};
     ImageRes half, ofLoView;
     VkPipeline downPipe = VK_NULL_HANDLE;
+    // MihawkGen's network (third_party/mihawkgen): its flow and mask as candidates for VeyAmux's own interpolation,
+    // or its in-between frames alone (kMihawk)
+    fg_context* mh = nullptr;
+    bool mhFailed = false;
+    uint32_t mhW = 0, mhH = 0;
+    static constexpr uint32_t kMhSlots = 4;
     // the parts' GPU time: a GpuTimer of its own, its first three stages standing for flow, motion and interpolation
     GpuTimer parts;
     bool partsInit = false;
@@ -81,6 +90,7 @@ struct FsrFrameGen::Impl {
     ~Impl() {
         destroyAll();
         parts.destroy();
+        if (mh) fg_context_destroy(mh);
         for (VkPipeline p : {staticPipe, detailPipe, afmfPipe, interpPipe, downPipe}) if (p) ctx.destroy(p);
     }
 
@@ -301,15 +311,52 @@ bool FsrFrameGen::record(VkCommandBuffer cb, const ImageRes& current, const Imag
         ld.reset = reset;
         if (FfxErrorCode e = ffxOpticalflowContextDispatch(&s.ofLo, &ld); e != FFX_OK) { error = ffxErr("ffxOpticalflowContextDispatch (half)", e); return false; }
         ctx_.computeBarrier();
-    } else if (interp_ != kVeyAmux || vxBlocks) {   // (VeyAmux's own interpolation uses its dense field, and the blocks in variant 3)
+    } else if (interp_ != kMihawk && (interp_ != kVeyAmux || vxBlocks)) {   // (VeyAmux's own interpolation uses its dense field, and the blocks in variant 3)
         if (FfxErrorCode e = ffxOpticalflowContextDispatch(&s.of, &od); e != FFX_OK) { error = ffxErr("ffxOpticalflowContextDispatch", e); return false; }
         ctx_.computeBarrier();
     }
     s.parts.mark(cb, Impl::kFlow);
 
+    // MihawkGen: made when first wanted (its network alone, or its flow for VeyAmux's own; VEYAMUX_FG_MH=0 leaves it out)
+    static const int mhEnv = std::getenv("VEYAMUX_FG_MH") ? std::atoi(std::getenv("VEYAMUX_FG_MH")) : -1;   // (tests: 0 / 1 force)
+    const bool mhHybrid = mhEnv >= 0 ? mhEnv != 0 : mhAssist_;
+    const bool wantMh = interp_ == kMihawk || (interp_ == kVeyAmux && vxBlocks && mhHybrid);
+    if (wantMh && s.mh && (s.mhW != s.w || s.mhH != s.h)) { vkDeviceWaitIdle(ctx_.device()); fg_context_destroy(s.mh); s.mh = nullptr; }
+    if (wantMh && !s.mh && !s.mhFailed) {
+        char e[256] = "";
+        fg_create_info ci{};
+        ci.device = ctx_.device(); ci.physical_device = ctx_.physical(); ci.width = s.w; ci.height = s.h;
+        ci.slots = Impl::kMhSlots; ci.output_format = VK_FORMAT_R8G8B8A8_UNORM;
+        std::ifstream f(shaderDir_ + "/mihawkgen.fgw", std::ios::binary);
+        const std::vector<char> blob((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        if (blob.empty()) std::snprintf(e, sizeof e, "%s/mihawkgen.fgw not found", shaderDir_.c_str());
+        else if (fg_context_create(&ci, &s.mh, e, sizeof e) == VK_SUCCESS && fg_context_load_network(s.mh, blob.data(), blob.size(), e, sizeof e) != VK_SUCCESS) {
+            fg_context_destroy(s.mh); s.mh = nullptr;
+        }
+        if (!s.mh) { s.mhFailed = true; std::fprintf(stderr, "FG: MihawkGen unavailable: %s\n", e); }
+        s.mhW = s.w; s.mhH = s.h;
+    }
+    const uint32_t mhSlot = uint32_t(s.frameId % Impl::kMhSlots);
+    // one MihawkGen call for the in-between frame at t (field only: the flow and mask, for VeyAmux's own)
+    auto recordMh = [&](float t, const ImageRes* out) {
+        fg_frame_pair pr{};
+        pr.prev_color = s.prevImg.view; pr.next_color = current.view; pr.t = t;
+        pr.field_only = out ? 0u : 1u;
+        ctx_.computeBarrier();
+        fg_record_generate(s.mh, cb, mhSlot, FG_METHOD_NEURAL, &pr, out ? out->view : current.view);
+        ctx_.computeBarrier();
+    };
+
     if (interp_ != kFsr) {
         // afmf-linux's interpolation (block flow) or VeyAmux's own (dense field); the previous real frame is ours
-        if (interp_ == kVeyAmux) {
+        if (interp_ == kMihawk) {
+            if (!s.mh) { error = "MihawkGen is unavailable (see the log)"; return false; }
+            s.parts.mark(cb, Impl::kMotion);
+            if (s.havePrevImg && !reset) {
+                const int n = std::clamp(extraN_, 0, 2);
+                for (int k = 0; k <= n; ++k) recordMh(float(k + 1) / float(n + 2), k == 0 ? &output : extra_[k - 1]);
+            }
+        } else if (interp_ == kVeyAmux) {
             if (!s.estimator) s.estimator = std::make_unique<MotionEstimator>(ctx_, shaderDir_);
             // the dense field is estimated coarser than the picture: the candidate search below refines it per pixel
             // (by default as fine as ~1000 pixels wide: 1080p and 1440p at half size, 4K at a quarter)
@@ -340,13 +387,25 @@ bool FsrFrameGen::record(VkCommandBuffer cb, const ImageRes& current, const Imag
                     s.w, s.h, protectStatic_ ? 1.0f / 255.0f : 0.0f, iters, variant, sigma, margin, sharp, sharpMax, float(1 << lvl), early, patch,
                     ofHalf ? 16.0f : 8.0f, ofHalf ? 2.0f : 1.0f, std::getenv("VEYAMUX_FG_FLOOR") ? float(std::atof(std::getenv("VEYAMUX_FG_FLOOR"))) : 1.0f, std::getenv("VEYAMUX_FG_OUT") ? float(std::atof(std::getenv("VEYAMUX_FG_OUT"))) : 0.0f,
                     0.5f, 0, 0, 0};
-                const ImageRes* in[] = {&current, &s.prevImg, mv, mvR, ofHalf ? &s.ofLoView : &s.ofView, &s.estimator->levelField(lvl)};
                 // 2x: one frame half-way; 3x / 4x: two / three, evenly spaced (the field and flow are shared)
                 const int n = std::clamp(extraN_, 0, 2);
+                ImageRes mhFlow, mhMask;   // (views of MihawkGen's images, in GENERAL)
                 for (int k = 0; k <= n; ++k) {
                     ip.tf = float(k + 1) / float(n + 2);
+                    ip.q0 = 0.0f;
+                    if (s.mh && wantMh) {   // its flow and mask at this t as candidates
+                        recordMh(ip.tf, nullptr);
+                        float sx = 0, sy = 0;
+                        // VEYAMUX_FG_MHMODE (tests): 1 its flow as a candidate, 2 the same tried at every pixel, 3 the mean of the two
+                        // pictures, 4 / 5 / 5.x (default 5.4) the two pictures weighted by how well each one's motion fits, the
+                        // weight's softness 0.05 / 0.15 / x - 5
+                        static const float mhMode = std::getenv("VEYAMUX_FG_MHMODE") ? float(std::atof(std::getenv("VEYAMUX_FG_MHMODE"))) : 5.4f;
+                        if (fg_context_neural_field(s.mh, mhSlot, &mhFlow.view, &mhMask.view, &sx, &sy)) { ip.q0 = mhMode; ip.q1 = sx; ip.q2 = sy; }
+                    }
+                    const ImageRes* in2[] = {&current, &s.prevImg, mv, mvR, ofHalf ? &s.ofLoView : &s.ofView, &s.estimator->levelField(lvl),
+                                             ip.q0 > 0.0f ? &mhFlow : mv, ip.q0 > 0.0f ? &mhMask : mv};
                     const ImageRes* out[] = {k == 0 ? &output : extra_[k - 1]};
-                    ctx_.dispatch(s.interpPipe, in, 6, out, 1, &ip, sizeof ip, (s.w + 7) / 8, (s.h + 7) / 8);
+                    ctx_.dispatch(s.interpPipe, in2, 8, out, 1, &ip, sizeof ip, (s.w + 7) / 8, (s.h + 7) / 8);
                 }
             }
         } else if (s.havePrevImg && !reset && s.scdView.view) {
