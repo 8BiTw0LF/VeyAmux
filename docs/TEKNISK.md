@@ -970,6 +970,14 @@ afmf-linux 3,35 ms, FSR 3.1.6 9,23 ms (2,75 / 2,78 / 3,40). Til skærm: VeyAmux 
 - Et lille netværk oven på mellembilledet (trænet på brugerens klip, testet på andre stykker) gav intet eller
   værre (skov −3,6 dB) og er droppet: det skal også køre på maskiner uden matrix-enheder.
 
+**2.5: VeyAmux' egen frame generation er standard, FSR 3.1.6 frame generation fjernet.** `FrameGenMode::VeyAmux` (7) er
+standard (også for brugere uden indstilling) og findes i alle builds; mode 5 (FSR 3.1.6 2×) bliver til 7 ved indlæsning
+og i `setFrameGenMode`. FSR-vejen (`FsrFrameGen::kFsr`) er kun tilbage som reference i Debug-benchmarket. 2×–4×
+(`enh/fgMult`) i alle builds; MihawkGen-valget (`enh/fgNeural`), afmf-linux og mellembillede-sammenligningen kun i
+Debug. Begrundelse (Debug 2.4.203, RX 9070 XT, 4K, spil 30 fps): FSR 7,07 ms / 26,8 ms til skærm / jitter 3,39 ms mod
+VeyAmux 2× 2,86 ms / 22,5 ms / 2,38 ms; 3× 3,71 ms, 4× 4,57 ms. Ved 4K60 (2.4.199) brugte FSR 9,2 ms pr. billede (mere
+end 120 fps' 8,3 ms). Kvalitet: se tabellerne ovenfor (VeyAmux foran i fem af seks klip).
+
 **MihawkGen (Debug, `third_party/mihawkgen`):** PS5 MihawkGen af Mihawk (GPL-3.0-or-later): et lille netværk (432.308
 parametre, 1,7 MB) der fra to billeder alene giver et flow til hvert billede ved tiden t og en blandingsmaske, i 288 linjer
 (512×288 ved 16:9); kun sidste trin kører i fuld opløsning. Almindelige Vulkan compute-shadere (ingen matrix-enheder).

@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  Upscaling (NIS · SGSR · FSR&nbsp;3.1.6 · <b>FSR&nbsp;4</b> AI upscaling) · AMD Anti-Lag / NVIDIA Reflex · noise reduction · anti-flicker · FSR&nbsp;3.1.6 TAA · frame generation (Lossless Scaling or free FSR&nbsp;3.1.6) ·
+  Upscaling (NIS · SGSR · FSR&nbsp;3.1.6 · <b>FSR&nbsp;4</b> AI upscaling) · AMD Anti-Lag / NVIDIA Reflex · noise reduction · anti-flicker · FSR&nbsp;3.1.6 TAA · <b>VeyAmux frame generation</b> 2× to 4× (free) or Lossless Scaling ·
   HDR · <b>Remote Play</b>: PlayStation (PS5 / PS4, at home or over the internet), your PC (Sunshine), GeForce NOW and Xbox Cloud · <b>Media</b>: your folders, Jellyfin, Plex and streaming services, with subtitles ·
   <b>Games</b>: 30 retro consoles up to N64, Dreamcast and PSP, from your own folder, with box art and RetroAchievements · Retro TV (CRT) and pixel-perfect scaling · replay, recording and
   live streaming · window or screen as a source · built-in 3D demo · controller support · Steam Deck · one-click Steam
@@ -25,6 +25,65 @@
 </p>
 
 ---
+
+## New in 2.5
+
+**VeyAmux's own frame generation replaces AMD FSR 3.1.6 frame generation.** It is free, runs on any Vulkan graphics
+card, needs nothing from the game (it works from the captured pictures alone) and is now the default. It makes
+**2×, 3× or 4×** the frames (30 → 60 / 90 / 120 fps, 60 → 120 / 180 / 240 fps), as many as your screen can show.
+
+<p align="center">
+  <img src="docs/images/menu-tabs.jpg" width="900" alt="Three tabs of VeyAmux 2.5's menu: Frame generation (Off, Lossless Scaling Fixed 2× and 3×, VeyAmux 2× to 4× with the frames per real frame, Lock the HUD and Even out frame pacing), Record and System">
+</p>
+
+### Why FSR 3.1.6 frame generation was removed
+
+Measured with VeyAmux's built-in benchmark on a Radeon RX 9070 XT (RADV, Mesa 26.3.1) with a 4K capture card, and
+with a hold-out test on 60 fps recordings of three games (every second frame is left out, each method makes it, and
+the result is compared with the real frame).
+
+**GPU time and latency, 4K, game at 30 fps (VeyAmux Debug 2.4.203):**
+
+| | GPU per generated frame | Capture → screen | Frame-to-frame jitter | Frames per real frame |
+|---|---|---|---|---|
+| AMD FSR 3.1.6 | 7.07 ms | 26.8 ms | 3.39 ms | 2 |
+| **VeyAmux 2×** | **2.86 ms** (2.5× less) | **22.5 ms** (4.3 ms sooner) | **2.38 ms** | 2 |
+| VeyAmux 3× | 3.71 ms | 23.3 ms | 2.72 ms | 3 |
+| VeyAmux 4× | 4.57 ms | 24.2 ms | 2.74 ms | 4 |
+
+With a 4K **60 fps** game (2.4.199), FSR 3.1.6 needed 9.2 ms per generated frame, more than the 8.3 ms a frame has at
+120 fps (with the rest of the picture processing, **127 %** of it), so it could not keep up. VeyAmux needed 3.3 ms there,
+and its 4× costs less than FSR's 2×.
+
+**Picture quality (PSNR in dB, higher is better; two clips per game, 960×540):**
+
+| | Racing (Gran Turismo) | Third-person shooter | Dark 2D game |
+|---|---|---|---|
+| AMD FSR 3.1.6 | 31.52 / 32.15 | 25.51 / 31.12 | 57.84 / **52.37** |
+| **VeyAmux** | **32.06 / 32.47** | **26.77 / 31.57** | **58.11** / 52.05 |
+| Blend of the two frames (reference) | 28.21 / 28.19 | 21.89 / 25.59 | 56.43 / 40.51 |
+
+VeyAmux is ahead in five of the six clips. In the sixth, FSR's lead comes from the parts of the picture that stand still:
+its in-between frames are softer than the real ones there, which happens to match the video's compression noise
+better, while VeyAmux keeps the real frames' detail.
+
+### How it works
+
+- **Motion from the pictures:** a dense, sub-pixel motion field (VeyAmux's own coarse-to-fine estimator, at up to
+  ~1000 pixels wide and refined per pixel) plus AMD FidelityFX optical flow (MIT) on a half-size copy at 4K.
+- **A choice per pixel:** for every pixel of the in-between frame, the field's vector, its neighbours' and the block
+  flow's compete on how well they explain both real frames; most pixels stop at the first. Both frames are then read
+  along the winner with a sharp (Lanczos) filter and mixed, the nearer frame counting more; where they disagree strongly
+  (something appears or disappears), the side whose motion fits is taken.
+- **3× and 4×** share one motion estimate: each extra frame costs about 0.85 ms at 4K. VeyAmux lowers the multiplier
+  by itself to what the screen shows (30 fps × 4 needs 120 Hz), and spaces the frames evenly.
+- **Lock the HUD** and **Even out frame pacing** work as before. The fps line shows e.g. *→ 120 fps (VeyAmux 4×)*.
+
+**Upgrading:** if you used *AMD FSR 3.1.6 2×*, VeyAmux 2× is chosen for you. Lossless Scaling (Fixed 2× / 3×) is
+unchanged for those who own it. FSR 3.1.6 *upscaling* and *TAA* stay.
+
+**Also new:** the performance report and benchmark show frame generation's GPU time per part (optical flow / motion /
+in-between frame), and `veyamux-fg-test` measures frame-generation quality on any recording (`--mult 3|4` too).
 
 ## New in 2.4
 
@@ -269,7 +328,7 @@ folder, and makes it look better on your graphics card. It can:
 
 - **upscale and sharpen** the picture with NVIDIA Image Scaling (NIS), Snapdragon Game Super Resolution (SGSR), AMD FSR 3.1.6 or AMD FSR 4 (AI upscaling, a free add-on);
 - **remove noise**, grain and compression blocks, **calm flickering** detail, and smooth edges with FXAA, SMAA or FSR 3.1.6 TAA;
-- **double or triple the frame rate** with Lossless Scaling, or double it for free with AMD FSR 3.1.6 frame generation (switch between them in the menu);
+- **double, triple or quadruple the frame rate** for free with VeyAmux's own frame generation, or with Lossless Scaling (switch between them in the menu);
 - **handle HDR**: tone-map HDR games for an SDR screen, or send real HDR to an HDR screen;
 - **look like an old TV** with *Retro TV* (curved CRT glass, scanlines and phosphor stripes), or show retro games with
   **pixel-perfect** sharp, square pixels;
@@ -290,7 +349,7 @@ Developed and tested on **Bazzite** (KDE Plasma) with an **AMD RX 9070 XT** and 
 </p>
 
 <p align="center">
-  <img src="docs/images/menu-tabs.jpg" width="900" alt="Three tabs of VeyAmux's menu: Frame generation (Lossless Scaling and AMD FSR 3.1.6, even out frame pacing), Record (instant replay, recording, live stream, comparison clips) and System (Check my setup, updates, performance report)">
+  <img src="docs/images/menu-tabs.jpg" width="900" alt="Three tabs of VeyAmux's menu: Frame generation (Lossless Scaling and VeyAmux 2× to 4×, even out frame pacing), Record (instant replay, recording, live stream, comparison clips) and System (Check my setup, updates, performance report)">
   <br><sub>The Frame generation, Record and System tabs. The findings under <i>Check my setup</i> are from a test PC without a graphics card.</sub>
 </p>
 
@@ -314,7 +373,7 @@ needed for its own frame generation**, and everything else works without it:
 | Built-in demo scene, controller in the menu | ✅ | ✅ |
 | Instant replay, recording, screenshots, live streaming, OBS | ✅ | ✅ |
 | Sound output choice, sound meter, audio delay, profiles | ✅ | ✅ |
-| **Frame generation 2×**: AMD FSR 3.1.6 (free, inside VeyAmux) | ✅ | ✅ |
+| **Frame generation 2× / 3× / 4×**: VeyAmux (free, inside VeyAmux) | ✅ | ✅ |
 | **Frame generation 2× / 3×**: Lossless Scaling (best quality) | – | ✅ |
 
 > Lossless Scaling is a paid application on Steam (by THS). lsfg-vk (CC BY-NC-ND 4.0) is a separate open-source project
@@ -479,10 +538,12 @@ needed for its own frame generation**, and everything else works without it:
   Scaling in all Steam libraries (Flatpak included), writes its own lsfg-vk profile and leaves your other lsfg-vk
   settings alone. It has a *performance mode* and an automatic flow scale. If VRR (Adaptive Sync) is on in KDE,
   VeyAmux warns you: lsfg-vk 2 needs a fixed refresh to space its frames evenly.
-- **AMD FSR 3.1.6 2× (free)**: frame generation inside VeyAmux (open source, any GPU, capture cards). It sits next to
-  the Lossless Scaling modes, so you can switch between them. The motion is estimated from the pictures, so the quality is below Lossless Scaling, and the real
-  frame is shown half a frame later. *Lock the HUD* keeps still text, maps and gauges from warping in the generated
-  frames.
+- **VeyAmux 2× to 4× (free, the default)**: VeyAmux's own frame generation (open source, any Vulkan GPU, capture
+  cards and every other source). The motion is found from the pictures alone, per pixel; 3× and 4× share one motion
+  estimate and come down by themselves to what the screen shows. About 3 ms per generated 4K frame on an RX 9070 XT,
+  2.5× less than the AMD FSR 3.1.6 frame generation it replaced in 2.5 (see [New in 2.5](#new-in-25)). The real frame is
+  shown half a frame later (a third / a quarter at 3× / 4×). *Lock the HUD* keeps still text, maps and gauges from
+  warping in the generated frames. It sits next to the Lossless Scaling modes, so you can switch between them.
 - **Smarter input**: a 30 fps game in a 60 Hz signal repeats every picture. VeyAmux drops the repeats, so frame
   generation turns 30 distinct frames into smooth 60. Every pixel of the picture is compared, so even a small movement
   seen from a still camera counts as a new frame and is not thrown away.
@@ -491,7 +552,7 @@ needed for its own frame generation**, and everything else works without it:
 - **Even out frame pacing** (optional): many games locked to 30 fps show their pictures 17/50 ms apart instead of 33/33,
   and frame generation keeps that judder. VeyAmux moves each picture to an even rhythm first. It holds a picture only
   as long as the rhythm needs (about half a refresh plus decoding), and F3 shows the hold.
-- **Screen-aware pause**: when the game is already about as fast as the screen (120 fps on a 120 Hz screen), AMD FSR
+- **Screen-aware pause**: when the game is already about as fast as the screen (120 fps on a 120 Hz screen), VeyAmux's
   frame generation pauses, since the extra frames could not be shown and would only add latency. On a 240 Hz screen a
   120 fps signal is doubled to 240 fps.
 - **VRR mode**: with frame generation off, VeyAmux shows the game's own frames at an even pace (e.g. 45 fps), so a VRR
@@ -665,7 +726,8 @@ an old lsfg-vk 1.x first.
 
 ### 4. Turn on frame generation
 
-Open the menu (**P**). Under *Frame generation*, choose **Fixed 2×** (Lossless Scaling) or **2× (free)** under *AMD FSR 3.1.6*. If
+VeyAmux's own frame generation (**2× to 4×** under *VeyAmux*) is on from the start. To use Lossless Scaling instead, open
+the menu (**P**) and under *Frame generation* choose **Fixed 2×** or **Fixed 3×**. If
 the menu shows *Restart now*, press it. With Lossless Scaling, the status box should say **"Active through lsfg-vk"**.
 
 **Refresh rate:** lsfg-vk has no frame pacing, so set the display to the result. 60 fps × 2 = 120 fps needs a 120 Hz
@@ -759,8 +821,8 @@ Veyra's original HLSL shaders are reused, compiled to SPIR-V. Built for Linux:
 - **Capture:** the low-latency capture path (V4L2 straight into the UI's Vulkan frame, with format conversion on the
   GPU), the content measurement (real frame rate and rendering resolution), and the window and screen source (portal
   and PipeWire).
-- **Processing:** NIS, FSR 3.1.6 and FSR 4 upscaling with VeyAmux's own motion estimation, noise reduction, FSR 3.1.6 frame
-  generation, HDR output and Retro TV.
+- **Processing:** NIS, FSR 3.1.6 and FSR 4 upscaling with VeyAmux's own motion estimation, noise reduction, VeyAmux's
+  own frame generation (2× to 4×), HDR output and Retro TV.
 - **Output:** recording, replay and streaming, and the Lossless Scaling integration.
 
 Not possible on Linux: DLSS and other NVIDIA-only features, and Veyra's "AMD NR" (it
@@ -795,7 +857,10 @@ sudo apt install cmake ninja-build g++ pkg-config patchelf file python3 glslang-
   VeyAmux downloads its official portable build when you ask for it. GeForce NOW is NVIDIA's and Xbox Cloud Gaming is
   Microsoft's; VeyAmux is not made or endorsed by Sony, Microsoft or NVIDIA.
 - **Third-party code:**
-  - AMD FidelityFX SDK 1.1.4 + FSR 3.1.6 effect code from SDK 2.4.0 (MIT)
+  - AMD FidelityFX SDK 1.1.4 + FSR 3.1.6 effect code from SDK 2.4.0 (MIT): FSR 3.1.6 upscaling and TAA, and the
+    optical flow VeyAmux's frame generation uses
+  - [PS5 MihawkGen](https://github.com/mihawk-99/PS5_MihawkGen) by Mihawk (GPL-3.0-or-later): its small neural frame
+    generation network, built in for VeyAmux Debug's comparisons
   - NVIDIA Image Scaling SDK (MIT)
   - CRT-Geom by cgwg, Themaister and DOLLS (GPL-2.0+), as used in [ShaderGlass](https://github.com/mausimus/ShaderGlass)
   - Qt 6 and FFmpeg (LGPL)

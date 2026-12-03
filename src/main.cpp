@@ -143,7 +143,7 @@ int main(int argc, char** argv) {
     QCoreApplication::setOrganizationName("VeyAmux");
     // VeyAmux Debug runs next to VeyAmux with its own settings (~/.config/VeyAmux/VeyAmux-Debug.conf) and data folder
     QCoreApplication::setApplicationName(veyamux::diag::kDebugBuild ? "VeyAmux-Debug" : "VeyAmux");
-    QCoreApplication::setApplicationVersion(veyamux::diag::buildVersion("2.4.2"));
+    QCoreApplication::setApplicationVersion(veyamux::diag::buildVersion("2.5"));
     {
         // the UI probe and the card watcher are helper processes: no log file of their own
         bool helper = false;
@@ -198,7 +198,7 @@ int main(int argc, char** argv) {
     bool vrrAtStart = false;
     {
         QSettings q;
-        vrrAtStart = q.value("enh/vrr", false).toBool() && q.value("enh/frameGenMode", 2).toInt() == 0;
+        vrrAtStart = q.value("enh/vrr", false).toBool() && q.value("enh/frameGenMode", 7).toInt() == 0;
         if (qEnvironmentVariable("VEYAMUX_VSYNC") == "1" || vrrAtStart) qunsetenv("QSG_NO_VSYNC");
         else qputenv("QSG_NO_VSYNC", "1");
     }
@@ -296,7 +296,7 @@ int main(int argc, char** argv) {
     QString afmfBundled;   // the afmf-linux layer folder shipped with VeyAmux, when that one is used
     if (!probing) {
         QSettings q;
-        const int fgMode = q.value("enh/frameGenMode", 2).toInt();   // default Lossless Scaling 2x; 1/4 (old in-app modes) = 2x
+        const int fgMode = q.value("enh/frameGenMode", 7).toInt();   // default VeyAmux's own (7); 1/4 (old in-app modes) = Lossless Scaling 2x
         const bool wantLs = fgMode >= 1 && fgMode <= 4 && qEnvironmentVariable("VEYAMUX_LSFG") != "0";
         // Crash guard: if the previous start with lsfg-vk never reached the "running fine" mark, keep Lossless Scaling
         // off until the user presses "Try again" (otherwise a broken layer would make every start crash).

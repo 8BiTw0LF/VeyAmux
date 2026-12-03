@@ -1,6 +1,6 @@
 import QtQuick
 
-// Frame generation: Off (optionally VRR pacing) / Lossless Scaling (Fixed 2x = default, Fixed 3x) / AMD FSR 3.1.6 2x (free).
+// Frame generation: Off (optionally VRR pacing) / Lossless Scaling (Fixed 2x, Fixed 3x) / VeyAmux's own 2x-4x (free, the default since 2.5).
 Column {
     id: root
     property var tr: function (k) { return k }
@@ -108,35 +108,19 @@ Column {
         text: player.fgOverRefresh
     }
 
-    // AMD FSR 3.1.6 frame generation inside VeyAmux (free, open source); can be chosen next to Lossless Scaling
-    Text { font.family: Theme.font; text: "AMD FSR 3.1.6"; color: Theme.label; font.pixelSize: 16; font.weight: Font.Medium; topPadding: 4 }
-    Option { mode: 5; title: tr("fsrFg"); detail: tr("fsrFgHint") }
-    // VeyAmux Debug: which in-between frames (FSR 3.1.6 / afmf-linux's interpolation / VeyAmux's own), for comparing
+    // VeyAmux's own frame generation (free, the default since 2.5): its own motion and in-between frames, 2x to 4x
+    Text { font.family: Theme.font; text: "VeyAmux"; color: Theme.label; font.pixelSize: 16; font.weight: Font.Medium; topPadding: 4 }
+    Option { mode: 7; title: tr("vxFg"); detail: tr("vxFgHint") }
     Column {
-        visible: player.debugBuild && player.frameGenMode === 5
-        x: 34; width: root.width - 34; spacing: 4
-        Text { font.family: Theme.font; text: tr("fgInterp"); color: Theme.text; font.pixelSize: 16; font.weight: Font.Medium }
-        Segmented { width: parent.width; model: ["FSR 3.1.6", "afmf-linux", "VeyAmux"]; current: player.fgInterp; onPicked: (i) => player.fgInterp = i }
-        Text { font.family: Theme.font; width: parent.width; wrapMode: Text.Wrap; text: tr("fgInterpHint"); color: Theme.muted; font.pixelSize: 15 }
-    }
-    SubToggle {   // still HUD pixels (text, map, gauges) come from the real frame in generated frames
-        visible: player.frameGenMode === 5
-        title: tr("hudLock"); detail: tr("hudLockHint")
-        checked: player.hudLock; onToggled: (v) => player.hudLock = v
-    }
-
-    // VeyAmux's own frame generation (test builds for now): its own motion and in-between frames, 2x to 4x
-    Text { visible: player.debugBuild; font.family: Theme.font; text: "VeyAmux"; color: Theme.label; font.pixelSize: 16; font.weight: Font.Medium; topPadding: 4 }
-    Option { visible: player.debugBuild; mode: 7; title: tr("vxFg"); detail: tr("vxFgHint") }
-    Column {
-        visible: player.debugBuild && player.frameGenMode === 7
+        visible: player.frameGenMode === 7
         x: 34; width: root.width - 34; spacing: 4
         Text { font.family: Theme.font; text: tr("fgMult"); color: Theme.text; font.pixelSize: 16; font.weight: Font.Medium }
         Segmented { width: parent.width; model: ["2×", "3×", "4×"]; current: player.fgMult - 2; onPicked: (i) => player.fgMult = i + 2 }
         Text { font.family: Theme.font; width: parent.width; wrapMode: Text.Wrap; text: tr("fgMultHint"); color: Theme.muted; font.pixelSize: 15 }
-        Text { font.family: Theme.font; text: tr("fgNeural"); color: Theme.text; font.pixelSize: 16; font.weight: Font.Medium; topPadding: 6 }
-        Segmented { width: parent.width; model: ["VeyAmux", "VeyAmux + MihawkGen", "MihawkGen"]; current: player.fgNeural; onPicked: (i) => player.fgNeural = i }
-        Text { font.family: Theme.font; width: parent.width; wrapMode: Text.Wrap; text: tr("fgNeuralHint"); color: Theme.muted; font.pixelSize: 15 }
+        // (test builds: MihawkGen's network beside VeyAmux's own, or alone)
+        Text { visible: player.debugBuild; font.family: Theme.font; text: tr("fgNeural"); color: Theme.text; font.pixelSize: 16; font.weight: Font.Medium; topPadding: 6 }
+        Segmented { visible: player.debugBuild; width: parent.width; model: ["VeyAmux", "VeyAmux + MihawkGen", "MihawkGen"]; current: player.fgNeural; onPicked: (i) => player.fgNeural = i }
+        Text { visible: player.debugBuild; font.family: Theme.font; width: parent.width; wrapMode: Text.Wrap; text: tr("fgNeuralHint"); color: Theme.muted; font.pixelSize: 15 }
     }
     SubToggle {
         visible: player.frameGenMode === 7
@@ -166,7 +150,7 @@ Column {
     }
 
     Text { font.family: Theme.font;
-        visible: player.fgPaused && (player.frameGenMode === 5 || player.frameGenMode === 7)   // lsfg-vk cannot pause (a notice says so)
+        visible: player.fgPaused && player.frameGenMode === 7   // lsfg-vk cannot pause (a notice says so)
         width: root.width; wrapMode: Text.Wrap; lineHeight: 1.15; font.pixelSize: 15; color: Theme.accent3
         text: tr("fgPaused")
     }

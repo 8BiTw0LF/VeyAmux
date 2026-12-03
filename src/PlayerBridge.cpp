@@ -1014,13 +1014,14 @@ void PlayerBridge::loadSettings() {
     s_.pacingRepair = q.value("enh/pacingRepair", false).toBool();
     s_.hudLock = q.value("enh/hudLock", false).toBool();
     s_.fgInterp = veyamux::diag::kDebugBuild ? std::clamp(q.value("enh/fgInterp", 0).toInt(), 0, 2) : 0;   // (test builds only)
-    s_.fgMult = veyamux::diag::kDebugBuild ? std::clamp(q.value("enh/fgMult", 2).toInt(), 2, 4) : 2;
+    s_.fgMult = std::clamp(q.value("enh/fgMult", 2).toInt(), 2, 4);
     s_.fgNeural = veyamux::diag::kDebugBuild ? std::clamp(q.value("enh/fgNeural", 0).toInt(), 0, 2) : 0;
-    // Default: Lossless Scaling 2x. The old in-app modes (1 AMD FSR / RIFE, 4 RIFE + Lossless Scaling) become 2x.
+    // Default since 2.5: VeyAmux's own frame generation (7). The old in-app modes (1 AMD FSR / RIFE, 4 RIFE + Lossless
+    // Scaling) become Lossless Scaling 2x; AMD FSR 3.1.6 frame generation (5, removed in 2.5) becomes VeyAmux's own.
     {
-        int fg = std::clamp(q.value("enh/frameGenMode", 2).toInt(), 0, 7);
-        if (fg == 7 && !veyamux::diag::kDebugBuild) fg = 5;   // (VeyAmux's own: test builds for now)
-        if (fg == 1 || fg == 4) fg = 2;   // 5 = AMD FSR 3.1 frame generation (free)
+        int fg = std::clamp(q.value("enh/frameGenMode", 7).toInt(), 0, 7);
+        if (fg == 1 || fg == 4) fg = 2;
+        if (fg == 5) fg = 7;
         s_.frameGen = veyamux::FrameGenMode(fg);
     }
     lsfgPerformance_ = q.value("lsfg/performance", false).toBool();
@@ -1403,7 +1404,7 @@ void PlayerBridge::setDeflicker(bool v) { s_.deflicker = v; applyEnhance(); }
 void PlayerBridge::setFrameGenMode(int v) {
     v = std::clamp(v, 0, 7);
     if (v == 1 || v == 4) v = 2;
-    if (v == 7 && !veyamux::diag::kDebugBuild) v = 5;
+    if (v == 5) v = 7;   // (AMD FSR 3.1.6 frame generation was removed in 2.5)
     const bool wasLs = s_.lsfgFg();
     s_.frameGen = veyamux::FrameGenMode(v);
     const bool isLs = v == 2 || v == 3;

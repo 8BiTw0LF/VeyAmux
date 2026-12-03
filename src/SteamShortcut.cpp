@@ -283,7 +283,7 @@ void wordmark(QPainter& p, const QRectF& r, int px, Qt::Alignment align, const Q
 void features(QPainter& p, const QRectF& r) {
     struct Line { QString big, small; };
     const Line lines[] = {
-        {"Lossless Scaling", "or free FSR 3.1 frame generation"},
+        {"Frame generation", "VeyAmux 2× to 4× or Lossless Scaling"},
         {"Remote Play", "PlayStation · Xbox Cloud · GeForce NOW · PC"},
         {"Media", "Jellyfin · Plex · streaming services"},
         {"Retro games", "30 consoles, RetroAchievements"},
