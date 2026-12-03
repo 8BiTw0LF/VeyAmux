@@ -328,7 +328,7 @@ bool FsrFrameGen::record(VkCommandBuffer cb, const ImageRes& current, const Imag
                 // variant 3: how much the dense field is preferred over the other candidates; 1, 2: round-trip tolerance
                 static const float sigma = std::getenv("VEYAMUX_FG_SIGMA") ? float(std::atof(std::getenv("VEYAMUX_FG_SIGMA"))) : (variant >= 3 ? 0.9f : 1.0f);
                 static const float margin = std::getenv("VEYAMUX_FG_MARGIN") ? float(std::atof(std::getenv("VEYAMUX_FG_MARGIN"))) : 0.0f;
-                static const uint32_t sharp = std::getenv("VEYAMUX_FG_SHARP") ? uint32_t(std::atoi(std::getenv("VEYAMUX_FG_SHARP"))) : 1u;
+                static const uint32_t sharp = std::getenv("VEYAMUX_FG_SHARP") ? uint32_t(std::atoi(std::getenv("VEYAMUX_FG_SHARP"))) : 2u;   // 1 Catmull-Rom, 2/3 Lanczos-2/3
                 static const float sharpMax = std::getenv("VEYAMUX_FG_SHARPMAX") ? float(std::atof(std::getenv("VEYAMUX_FG_SHARPMAX"))) : 64.0f;   // (Catmull-Rom up to 8 px of motion: beyond, the motion error matters more than the softening)
                 // variant 4: the coarse candidates come from this level of the dense field (3: cells of 8 pixels)
                 static const int coarseLevel = std::getenv("VEYAMUX_FG_LEVEL") ? std::atoi(std::getenv("VEYAMUX_FG_LEVEL")) : 3;
@@ -336,12 +336,18 @@ bool FsrFrameGen::record(VkCommandBuffer cb, const ImageRes& current, const Imag
                 static const float early = std::getenv("VEYAMUX_FG_EARLY") ? float(std::atof(std::getenv("VEYAMUX_FG_EARLY"))) : 0.5f;
                 static const uint32_t patch = std::getenv("VEYAMUX_FG_PATCH") ? uint32_t(std::atoi(std::getenv("VEYAMUX_FG_PATCH"))) : 1u;   // 1: 5 taps per candidate (as good as 9 on the test clips)
                 const int lvl = std::clamp(coarseLevel, 0, s.estimator->levelCount() - 1);
-                struct { uint32_t w, h; float hud; uint32_t iters, variant; float sigma, margin; uint32_t sharp; float sharpMax; float coarseScale, early; uint32_t patch; float blockPx, blockScale, p0, p1; } ip{
+                struct { uint32_t w, h; float hud; uint32_t iters, variant; float sigma, margin; uint32_t sharp; float sharpMax; float coarseScale, early; uint32_t patch; float blockPx, blockScale, p0, p1, tf, q0, q1, q2; } ip{
                     s.w, s.h, protectStatic_ ? 1.0f / 255.0f : 0.0f, iters, variant, sigma, margin, sharp, sharpMax, float(1 << lvl), early, patch,
-                    ofHalf ? 16.0f : 8.0f, ofHalf ? 2.0f : 1.0f, 0, 0};
+                    ofHalf ? 16.0f : 8.0f, ofHalf ? 2.0f : 1.0f, std::getenv("VEYAMUX_FG_FLOOR") ? float(std::atof(std::getenv("VEYAMUX_FG_FLOOR"))) : 1.0f, std::getenv("VEYAMUX_FG_OUT") ? float(std::atof(std::getenv("VEYAMUX_FG_OUT"))) : 0.0f,
+                    0.5f, 0, 0, 0};
                 const ImageRes* in[] = {&current, &s.prevImg, mv, mvR, ofHalf ? &s.ofLoView : &s.ofView, &s.estimator->levelField(lvl)};
-                const ImageRes* out[] = {&output};
-                ctx_.dispatch(s.interpPipe, in, 6, out, 1, &ip, sizeof ip, (s.w + 7) / 8, (s.h + 7) / 8);
+                // 2x: one frame half-way; 3x / 4x: two / three, evenly spaced (the field and flow are shared)
+                const int n = std::clamp(extraN_, 0, 2);
+                for (int k = 0; k <= n; ++k) {
+                    ip.tf = float(k + 1) / float(n + 2);
+                    const ImageRes* out[] = {k == 0 ? &output : extra_[k - 1]};
+                    ctx_.dispatch(s.interpPipe, in, 6, out, 1, &ip, sizeof ip, (s.w + 7) / 8, (s.h + 7) / 8);
+                }
             }
         } else if (s.havePrevImg && !reset && s.scdView.view) {
             struct { uint32_t w, h; float maxMotion, hud; } ap{s.w, s.h, 128.0f, protectStatic_ ? 1.0f / 255.0f : 0.0f};

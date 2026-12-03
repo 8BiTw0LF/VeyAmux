@@ -8,6 +8,8 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "fgMult": "Frames per real frame",
+        "fgMultHint": "3× and 4× make two or three in-between frames. They only take effect when the screen's refresh rate has room for them (60 fps × 3 needs 180 Hz); otherwise VeyAmux stays at 2×.",
         "fgInterp": "In-between frames (test)",
         "fgInterpHint": "Who makes the generated frames: AMD FSR 3.1.6, afmf-linux's interpolation (ported into VeyAmux) or VeyAmux's own (experimental). The benchmark measures all three.",
         "afmf": "AFMF 2× (afmf-linux, test)",
@@ -505,6 +507,8 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "fgMult": "Billeder pr. rigtigt billede",
+        "fgMultHint": "3× og 4× laver to eller tre mellembilleder. De virker kun, når skærmens opdateringshastighed har plads til dem (60 fps × 3 kræver 180 Hz); ellers bliver VeyAmux ved 2×.",
         "fgInterp": "Mellembilleder (test)",
         "fgInterpHint": "Hvem laver de genererede billeder: AMD FSR 3.1.6, afmf-linux' interpolering (porteret ind i VeyAmux) eller VeyAmux' egen (eksperimentel). Benchmarket måler alle tre.",
         "afmf": "AFMF 2× (afmf-linux, test)",
@@ -1002,6 +1006,8 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "fgMult": "Bilder pro echtem Bild",
+        "fgMultHint": "3× und 4× erzeugen zwei oder drei Zwischenbilder. Sie greifen nur, wenn die Bildwiederholrate des Bildschirms dafür reicht (60 fps × 3 braucht 180 Hz); sonst bleibt VeyAmux bei 2×.",
         "fgInterp": "Zwischenbilder (Test)",
         "fgInterpHint": "Wer die erzeugten Bilder macht: AMD FSR 3.1.6, die Interpolation von afmf-linux (in VeyAmux portiert) oder die eigene von VeyAmux (experimentell). Der Benchmark misst alle drei.",
         "afmf": "AFMF 2× (afmf-linux, Test)",
@@ -1475,6 +1481,8 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "fgMult": "Fotogramas por fotograma real",
+        "fgMultHint": "3× y 4× crean dos o tres fotogramas intermedios. Solo se aplican cuando la frecuencia de la pantalla tiene margen (60 fps × 3 necesita 180 Hz); si no, VeyAmux se queda en 2×.",
         "fgInterp": "Fotogramas intermedios (prueba)",
         "fgInterpHint": "Quién crea los fotogramas generados: AMD FSR 3.1.6, la interpolación de afmf-linux (portada a VeyAmux) o la propia de VeyAmux (experimental). El benchmark mide las tres.",
         "afmf": "AFMF 2× (afmf-linux, prueba)",
@@ -1948,6 +1956,8 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "fgMult": "Images par image réelle",
+        "fgMultHint": "3× et 4× créent deux ou trois images intermédiaires. Ils ne s'appliquent que si la fréquence de l'écran le permet (60 fps × 3 demande 180 Hz) ; sinon VeyAmux reste en 2×.",
         "fgInterp": "Images intermédiaires (test)",
         "fgInterpHint": "Qui crée les images générées : AMD FSR 3.1.6, l'interpolation d'afmf-linux (portée dans VeyAmux) ou celle de VeyAmux (expérimentale). Le benchmark mesure les trois.",
         "afmf": "AFMF 2× (afmf-linux, test)",
@@ -2421,6 +2431,8 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "fgMult": "Bilder per riktig bild",
+        "fgMultHint": "3× och 4× gör två eller tre mellanbilder. De gäller bara när skärmens uppdateringsfrekvens räcker till (60 fps × 3 kräver 180 Hz); annars stannar VeyAmux på 2×.",
         "fgInterp": "Mellanbilder (test)",
         "fgInterpHint": "Vem som gör de genererade bilderna: AMD FSR 3.1.6, afmf-linux interpolering (porterad till VeyAmux) eller VeyAmux egen (experimentell). Benchmarken mäter alla tre.",
         "afmf": "AFMF 2× (afmf-linux, test)",
@@ -2894,6 +2906,8 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "fgMult": "Bilder per ekte bilde",
+        "fgMultHint": "3× og 4× lager to eller tre mellombilder. De virker bare når skjermens oppdateringsfrekvens har plass til dem (60 fps × 3 krever 180 Hz); ellers blir VeyAmux på 2×.",
         "fgInterp": "Mellombilder (test)",
         "fgInterpHint": "Hvem som lager de genererte bildene: AMD FSR 3.1.6, afmf-linux' interpolering (portert inn i VeyAmux) eller VeyAmux' egen (eksperimentell). Benchmarken måler alle tre.",
         "afmf": "AFMF 2× (afmf-linux, test)",
@@ -3367,6 +3381,8 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "fgMult": "Кадров на настоящий кадр",
+        "fgMultHint": "3× и 4× создают два или три промежуточных кадра. Они работают, только если частоты экрана хватает (60 fps × 3 требует 180 Гц); иначе VeyAmux остаётся на 2×.",
         "fgInterp": "Промежуточные кадры (тест)",
         "fgInterpHint": "Кто создаёт сгенерированные кадры: AMD FSR 3.1.6, интерполяция afmf-linux (перенесённая в VeyAmux) или собственная VeyAmux (экспериментальная). Бенчмарк измеряет все три.",
         "afmf": "AFMF 2× (afmf-linux, тест)",

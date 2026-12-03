@@ -1,4 +1,5 @@
 #include "LiveVulkan.h"
+#include <QScreen>
 #include <pthread.h>
 #include <QCoreApplication>
 #include <QEvent>
@@ -208,6 +209,13 @@ void LiveVulkan::onBeforeRendering() {
             if (cb && *cb) chain_->recordShowReal(*cb);
             win_->endExternalCommands();
             noteShown();
+            if (chain_->fgShowRealPending()) {   // 3x / 4x: one more after this
+                realDue_ += std::chrono::microseconds(fgStepUs_);
+                const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(realDue_ - std::chrono::steady_clock::now()).count();
+                QMetaObject::invokeMethod(win_, [w = win_, ms = int(std::max<long long>(1, left - 1))] {
+                    QTimer::singleShot(ms, Qt::PreciseTimer, w, [w] { w->update(); });
+                }, Qt::QueuedConnection);
+            }
         }
         return;
     }
@@ -256,6 +264,10 @@ void LiveVulkan::onBeforeRendering() {
     std::string err;
     double frameMs;
     { std::lock_guard l(m_); frameMs = frameMs_; }
+    {   // 3x / 4x only when the display can show them all: 60 fps x 3 needs 180 Hz
+        const double hz = (win_->screen() && win_->screen()->refreshRate() > 20.0) ? win_->screen()->refreshRate() : 60.0;
+        chain_->setFgMultLimit(std::clamp(int(hz * frameMs / 1000.0 + 0.2), 2, 4));
+    }
     s.fitW = fitW_.load(); s.fitH = fitH_.load();   // the window's pixel size for the picture (VideoItem)
     bool ok = cb && *cb && chain_->recordLive(*cb, win_->graphicsStateInfo().currentFrameSlot, in, s, err, float(frameMs));
     win_->endExternalCommands();
@@ -307,8 +319,11 @@ void LiveVulkan::onBeforeRendering() {
     }
     publish(realHandle, int(real.width), int(real.height), recreated, isNew);
     if (chain_->fgShowRealPending()) {
-        // show the real frame half a capture interval after the generated one
-        const int halfUs = int(std::clamp(frameMs * 500.0, 3000.0, 30000.0));
+        // show the real frame half a capture interval after the generated one (3x / 4x: the in-between frames and then
+        // the real one a third / quarter apart)
+        const int n = chain_->fgFramesPerReal();
+        const int halfUs = int(std::clamp(frameMs * 1000.0 / n, 3000.0, 30000.0));
+        fgStepUs_ = halfUs;
         realDue_ = tEnd + std::chrono::microseconds(halfUs);
         QMetaObject::invokeMethod(win_, [w = win_, ms = std::max(1, halfUs / 1000 - 1)] {
             QTimer::singleShot(ms, Qt::PreciseTimer, w, [w] { w->update(); });

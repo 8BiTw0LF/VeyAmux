@@ -68,6 +68,7 @@ struct EnhanceSettings {
     // The in-between frames of FSR frame generation (FsrFrameGen::Interp): 0 FSR 3.1.6, 1 afmf-linux's interpolation,
     // 2 VeyAmux's own (VeyAmux Debug; the benchmark measures each)
     int fgInterp = 0;
+    int fgMult = 2;   // frames shown per real one with VeyAmux's own interpolation: 2, 3, 4 (test builds)
     // "Retro TV": CRT-Geom (curved CRT, scanlines, aperture grille) as the last picture stage, at the output size.
     // Like frame generation it does not depend on the "Enhance" switch. retroLines: simulated lines (0 = the source's).
     bool retroTv = false;
@@ -122,7 +123,12 @@ public:
     // and the real one half a frame later (recordShowReal).
     const ImageRes& liveDisplay() const { return fgActive_ ? disp_ : out8_; }
     bool fgShowRealPending() const { return fgActive_ && fgRealPending_; }
-    void recordShowReal(VkCommandBuffer cb);
+    // frames shown per real one now (2 = one generated; 3, 4 with VeyAmux's own); the caller spaces them evenly and
+    // calls recordShowReal() for each after the first, the last being the real frame
+    int fgFramesPerReal() const { return fgActive_ ? 2 + fgExtraN_ : 2; }
+    // at most this many frames per real one (the display's refresh over the source's frame rate)
+    void setFgMultLimit(int n) { fgMultLimit_ = n; }
+    void recordShowReal(VkCommandBuffer cb);   // (3x / 4x: the next in-between frame, then the real one)
     const std::string& fgError() const { return fgError_; }
     // Measured GPU time (Vulkan timestamps), smoothed: total and per stage; -1 when not available.
     float gpuMs() const { return timer_.totalMs(); }
@@ -247,6 +253,8 @@ private:
     BufferRes nisStaging_;
     bool recordNis(const ImageRes& src, int w, int h, int ow, int oh);
     ImageRes fgOut_, disp_;
+    ImageRes fgExtra_[2];   // 3x / 4x: the later in-between frames
+    int fgExtraN_ = 0, fgNextExtra_ = 0, fgMult_ = 2, fgMultLimit_ = 4;
     // HUD lock (LxHudUpdate / LxHudCompose): per-pixel state, the previous real frame (ping-pong), the composed frame
     ImageRes hudState_, hudPrev_[2], hudOut_;
     int hudCur_ = 0;
@@ -254,6 +262,7 @@ private:
     int fgInterp_ = 0;
     bool fgActive_ = false, fgRealPending_ = false, fgReset_ = true;
     std::string fgError_;
+    const ImageRes& hudFor(const ImageRes& gen);
     bool recordFg(VkCommandBuffer cb);
     void copyToDisplay(VkCommandBuffer cb, const ImageRes& src);
     // denoisers

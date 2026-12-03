@@ -122,6 +122,7 @@ private:
     std::function<void(QImage, int)> sink_;
     std::function<void(veyamux::EnhanceChain::RecFrame&&)> recSink_;
     std::function<void(QImage)> shotCb_;
+    int fgStepUs_ = 8000;   // 3x / 4x: between the frames shown
     std::chrono::steady_clock::time_point realDue_{};   // FSR frame generation: when the real frame is shown
     std::thread streamThread_;
     std::atomic<bool> streamQuit_{false};

@@ -9,7 +9,7 @@
 // source:  abyssal[:pose]          frames rendered by the built-in demo, the camera swimming and turning (default)
 //          raw:<file>:<w>x<h>      tightly packed RGBA frames (e.g. ffmpeg -i clip.mkv -f rawvideo -pix_fmt rgba out.rgba)
 // options: --frames N (rendered / read, default 64)   --size WxH (demo size, default 1280x720)   --dump DIR (PPM of
-//          one generated frame per method, and the truth)   --save FILE (the sequence as raw RGBA, to test again
+//          one generated frame per method, and the truth)   --gen FILE (all generated frames of one method, raw RGBA)   --save FILE (the sequence as raw RGBA, to test again
 //          quickly with raw:FILE:WxH)   --methods fsr,afmf,veyamux,blend,repeat (which to run)
 // Scores: PSNR over the whole frame (dB, higher is better), and over the moving part only (pixels where the truth
 // differs from both neighbours by more than 4/255): static areas say little about interpolation.
@@ -45,7 +45,8 @@ void writePpm(const std::string& path, const uint8_t* rgba, int w, int h) {
 int main(int argc, char** argv) {
     if (argc < 2) { std::fprintf(stderr, "usage: %s <shaderDir> [abyssal[:pose] | raw:<file>:<w>x<h>] [--frames N] [--size WxH] [--dump DIR]\n", argv[0]); return 2; }
     const std::string shaderDir = argv[1];
-    std::string source = "abyssal", dump, save, only;
+    int mult = 2;   // --mult 3|4: the game shows every 3rd / 4th frame, the methods make the 2 / 3 between (VeyAmux, blend)
+    std::string source = "abyssal", dump, save, only, genFile;   // --gen FILE: every generated frame, raw RGBA (one method)
     int frames = 64, W = 1280, H = 720;
     for (int i = 2; i < argc; ++i) {
         const std::string a = argv[i];
@@ -53,6 +54,8 @@ int main(int argc, char** argv) {
         else if (a == "--size" && i + 1 < argc) std::sscanf(argv[++i], "%dx%d", &W, &H);
         else if (a == "--dump" && i + 1 < argc) dump = argv[++i];
         else if (a == "--save" && i + 1 < argc) save = argv[++i];
+        else if (a == "--gen" && i + 1 < argc) genFile = argv[++i];
+        else if (a == "--mult" && i + 1 < argc) mult = std::clamp(std::atoi(argv[++i]), 2, 4);
         else if (a == "--methods" && i + 1 < argc) only = std::string(",") + argv[++i] + ",";
         else source = a;
     }
@@ -105,6 +108,9 @@ int main(int argc, char** argv) {
     const VkImageUsageFlags u = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
     ImageRes in = ctx.createImage(uint32_t(W), uint32_t(H), VK_FORMAT_R8G8B8A8_UNORM, u);
     ImageRes out = ctx.createImage(uint32_t(W), uint32_t(H), VK_FORMAT_R8G8B8A8_UNORM, u);
+    ImageRes extra[2] = {ctx.createImage(uint32_t(W), uint32_t(H), VK_FORMAT_R8G8B8A8_UNORM, u),
+                         ctx.createImage(uint32_t(W), uint32_t(H), VK_FORMAT_R8G8B8A8_UNORM, u)};
+    const ImageRes* extraP[2] = {&extra[0], &extra[1]};
     BufferRes rb = ctx.createBuffer(VkDeviceSize(W) * H * 4, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true);
     VkQueryPool qp = VK_NULL_HANDLE;
     {
@@ -144,47 +150,59 @@ int main(int argc, char** argv) {
         std::unique_ptr<FsrFrameGen> fg;
         if (m.interp >= 0) { fg = std::make_unique<FsrFrameGen>(ctx, shaderDir); fg->setInterpolator(m.interp); }
         int pair = 0;
-        for (size_t k = 0; k + 2 < seq.size(); k += 2, ++pair) {
-            // the game shows frame k+2; the in-between frame should look like k+1
-            Frame gen(seq[k].size());
+        FILE* genOut = genFile.empty() ? nullptr : std::fopen(genFile.c_str(), "wb");
+        if (mult > 2 && m.interp >= 0 && m.interp != FsrFrameGen::kVeyAmux) continue;   // (only VeyAmux makes 3x / 4x)
+        const size_t N = size_t(mult);
+        for (size_t k = 0; k + N < seq.size(); k += N, ++pair) {
+            // the game shows frame k+N; the in-between frames should look like k+1 .. k+N-1
+            std::vector<Frame> gens(N - 1, Frame(seq[k].size()));
             if (fg) {
-                if (!ctx.uploadImage(in, seq[k + 2].data(), uint32_t(W) * 4)) { std::fprintf(stderr, "upload failed\n"); return 1; }
+                fg->setExtraOutputs(extraP, int(N) - 2);
+                if (!ctx.uploadImage(in, seq[k + N].data(), uint32_t(W) * 4)) { std::fprintf(stderr, "upload failed\n"); return 1; }
                 if (pair == 0) {   // the first frame of the run
                     if (!ctx.uploadImage(in, seq[k].data(), uint32_t(W) * 4)) return 1;
                     ctx.beginFrame();
                     if (!fg->record(ctx.cmd(), in, out, true, 33.3f, err)) { std::fprintf(stderr, "%s: %s\n", m.name, err.c_str()); return 1; }
                     if (!ctx.submitAndWait(err)) return 1;
-                    if (!ctx.uploadImage(in, seq[k + 2].data(), uint32_t(W) * 4)) return 1;
+                    if (!ctx.uploadImage(in, seq[k + N].data(), uint32_t(W) * 4)) return 1;
                 }
                 ctx.beginFrame();
                 vkCmdResetQueryPool(ctx.cmd(), qp, 0, 2);
                 vkCmdWriteTimestamp(ctx.cmd(), VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, qp, 0);
                 if (!fg->record(ctx.cmd(), in, out, false, 33.3f, err)) { std::fprintf(stderr, "%s: %s\n", m.name, err.c_str()); return 1; }
                 vkCmdWriteTimestamp(ctx.cmd(), VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, qp, 1);
-                ctx.computeBarrier();
-                VkBufferImageCopy bc{};
-                bc.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-                bc.imageExtent = {uint32_t(W), uint32_t(H), 1};
-                vkCmdCopyImageToBuffer(ctx.cmd(), out.image, VK_IMAGE_LAYOUT_GENERAL, rb.buffer, 1, &bc);
                 if (!ctx.submitAndWait(err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
-                std::memcpy(gen.data(), rb.mapped, gen.size());
                 uint64_t ts[2] = {};
                 if (vkGetQueryPoolResults(ctx.device(), qp, 0, 2, sizeof ts, ts, sizeof(uint64_t), VK_QUERY_RESULT_64_BIT) == VK_SUCCESS && pair >= warm) {
                     s.gpuMs += double(ts[1] - ts[0]) * tickMs; ++s.gpuN;
                 }
+                for (size_t g = 0; g + 1 < N; ++g) {   // read back each in-between frame
+                    ctx.beginFrame();
+                    VkBufferImageCopy bc{};
+                    bc.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+                    bc.imageExtent = {uint32_t(W), uint32_t(H), 1};
+                    vkCmdCopyImageToBuffer(ctx.cmd(), (g == 0 ? out : extra[g - 1]).image, VK_IMAGE_LAYOUT_GENERAL, rb.buffer, 1, &bc);
+                    if (!ctx.submitAndWait(err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
+                    std::memcpy(gens[g].data(), rb.mapped, gens[g].size());
+                }
             } else if (m.interp == -1) {
-                for (size_t i = 0; i < gen.size(); ++i) gen[i] = uint8_t((int(seq[k][i]) + int(seq[k + 2][i]) + 1) / 2);
+                for (size_t g = 0; g + 1 < N; ++g) {
+                    const int wb = int(g + 1), wa = int(N) - wb;   // (weights of frame k+N and k)
+                    for (size_t i = 0; i < gens[g].size(); ++i) gens[g][i] = uint8_t((int(seq[k][i]) * wa + int(seq[k + N][i]) * wb + int(N) / 2) / int(N));
+                }
             } else {
-                gen = seq[k];
+                for (auto& g : gens) g = seq[k];
             }
+            if (genOut) for (auto& g : gens) std::fwrite(g.data(), 1, g.size(), genOut);   // (pair p: between frames Np and Np+N)
             if (pair < warm) continue;
-            score(s, k + 1, gen.data());
+            for (size_t g = 0; g + 1 < N; ++g) score(s, k + 1 + g, gens[g].data());
             if (!dump.empty() && pair == warm + 4) {
                 std::string n = m.name; for (char& c : n) if (c == ' ' || c == '.') c = '_';
-                writePpm(dump + "/gen_" + n + ".ppm", gen.data(), W, H);
-                if (m.interp == FsrFrameGen::kFsr) writePpm(dump + "/truth.ppm", seq[k + 1].data(), W, H);
+                writePpm(dump + "/gen_" + n + ".ppm", gens[0].data(), W, H);
+                if (m.interp == FsrFrameGen::kFsr || (mult > 2 && m.interp == FsrFrameGen::kVeyAmux)) writePpm(dump + "/truth.ppm", seq[k + 1].data(), W, H);
             }
         }
+        if (genOut) std::fclose(genOut);
         std::string parts;
         if (fg) {   // flow / motion / in-between frame
             ctx.beginFrame(); fg->record(ctx.cmd(), in, out, false, 33.3f, err); ctx.submitAndWait(err);   // (collects the last)

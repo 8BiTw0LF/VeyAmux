@@ -198,6 +198,7 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(bool hudLock READ hudLock WRITE setHudLock NOTIFY enhanceChanged)
     // VeyAmux Debug: which in-between frames FSR frame generation makes (0 FSR 3.1.6, 1 afmf-linux's, 2 VeyAmux's own)
     Q_PROPERTY(int fgInterp READ fgInterp WRITE setFgInterp NOTIFY enhanceChanged)
+    Q_PROPERTY(int fgMult READ fgMult WRITE setFgMult NOTIFY enhanceChanged)
     // the desktop has VRR on for a screen while Lossless Scaling is chosen: lsfg-vk 2 cannot pace its frames then
     Q_PROPERTY(bool lsfgVrrWarning READ lsfgVrrWarning NOTIFY lsfgChanged)
     // frame generation asks for more pictures than the screen shows (30 fps x 3 on a 60 Hz screen): its text, or empty
@@ -393,6 +394,8 @@ public:
     void setHudLock(bool v) { s_.hudLock = v; QSettings().setValue("enh/hudLock", v); applyEnhance(); }
     int fgInterp() const { return s_.fgInterp; }
     void setFgInterp(int v) { s_.fgInterp = std::clamp(v, 0, 2); QSettings().setValue("enh/fgInterp", s_.fgInterp); applyEnhance(); }
+    int fgMult() const { return s_.fgMult; }
+    void setFgMult(int v) { s_.fgMult = std::clamp(v, 2, 4); QSettings().setValue("enh/fgMult", s_.fgMult); applyEnhance(); }
     void setPacingRepair(bool v) { s_.pacingRepair = v; QSettings().setValue("enh/pacingRepair", v); applyEnhance(); }
     bool lsfgVrrWarning() const { return desktopVrr_ && s_.lsfgFg(); }
     QString vrrScreens() const { return vrrScreens_; }

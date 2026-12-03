@@ -36,6 +36,11 @@ public:
     bool record(VkCommandBuffer cb, const ImageRes& current, const ImageRes& output, bool reset, float frameTimeMs,
                 std::string& error, bool pq = false, float peakNits = 1000.0f);
 
+    // VeyAmux's own interpolation only: more in-between frames per real one (3x, 4x). With n extra outputs, record()
+    // fills `output` at 1/(n+2) of the way from the previous frame to the current one and extra[k] at (k+2)/(n+2).
+    // Set before each record(); n = 0 (the default) is 2x. The other interpolators ignore it.
+    void setExtraOutputs(const ImageRes* const* extra, int n) { extraN_ = n; for (int i = 0; i < n && i < 2; ++i) extra_[i] = extra[i]; }
+
     // Motion source for FSR's "game motion vector" input: +1 / -1 = optical flow (sign), 0 = none.
     void setMotionSign(float s) { motionSign_ = s; }
     // Keep static on-screen elements (HUD, text, logos) sharp in generated frames: pixels unchanged for
@@ -62,6 +67,8 @@ public:
     static const char* versionString();
 
 private:
+    const ImageRes* extra_[2] = {};
+    int extraN_ = 0;
     struct Impl;
     VkContext& ctx_;
     std::string shaderDir_;

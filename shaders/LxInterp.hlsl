@@ -7,7 +7,11 @@
 // A side is trusted where its motion survives the round trip (B and F agree); content hidden in the other frame does
 // not, so at an occlusion the visible side wins instead of a ghost of both. Unchanged pixels on moving content (HUD)
 // are kept; content entering or leaving the picture exists on one side only.
-cbuffer InterpParams : register(b0) { uint width; uint height; float hudThreshold; uint iterations; uint variant; float sigma; float margin; uint sharp; float sharpMax; float coarseScale; float early; uint patch; float blockPx; float blockScale; float p0; float p1; };
+cbuffer InterpParams : register(b0) { uint width; uint height; float hudThreshold; uint iterations; uint variant; float sigma; float margin; uint sharp; float sharpMax; float coarseScale; float early; uint patch; float blockPx; float blockScale; float p0; float p1;
+                                         float tf; float q0; float q1; float q2; };
+// tf: the in-between frame's time, 0 = the previous frame, 1 = the current one (0.5 for 2x; 1/3 and 2/3 for 3x ...).
+// Content at p in the current frame was at p + v in the previous one, so at time tf it is at p + (1 - tf) v.
+#define tc (1.0 - tf)   // (how far back from the current frame)
 Texture2D<float4> cur : register(t0);
 Texture2D<float4> prev : register(t1);
 Texture2D<float4> back : register(t2);      // RGBA16F: mv.xy (pixels), confidence
@@ -30,6 +34,31 @@ float4 SampleSharp(Texture2D<float4> t, float2 p, float2 inv) {
     return max(r, 0.0);
 }
 
+// Lanczos (radius 2 or 3) with exact loads: sharper than Catmull-Rom for fine texture moving by sub-pixels
+float Lz(float x, float r) { x = abs(x); if (x < 1e-4) return 1.0; if (x >= r) return 0.0; const float px = 3.14159265 * x; return r * sin(px) * sin(px / r) / (px * px); }
+float4 SampleLanczos(Texture2D<float4> t, float2 p, int R) {
+    const float2 c = floor(p - 0.5) + 0.5;   // the texel centre left of / above p
+    const int2 ci = int2(c - 0.5);
+    float wx[6], wy[6];
+    float sx = 0, sy = 0;
+    [unroll] for (int i = 0; i < 6; ++i) {
+        wx[i] = (i >= 3 - R && i < 3 + R) ? Lz(p.x - (c.x + float(i - 2)), float(R)) : 0.0; sx += wx[i];
+        wy[i] = (i >= 3 - R && i < 3 + R) ? Lz(p.y - (c.y + float(i - 2)), float(R)) : 0.0; sy += wy[i];
+    }
+    const int2 hi = int2(width, height) - 1;
+    float4 r = 0;
+    [unroll] for (int j = 0; j < 6; ++j) {
+        if (wy[j] == 0.0) continue;
+        float4 row = 0;
+        [unroll] for (int i = 0; i < 6; ++i) if (wx[i] != 0.0) row += t.Load(int3(clamp(ci + int2(i - 2, j - 2), int2(0, 0), hi), 0)) * wx[i];
+        r += row * wy[j];
+    }
+    return max(r / (sx * sy), 0.0);
+}
+float4 SampleBest(Texture2D<float4> t, float2 p, float2 inv) {
+    return sharp >= 2 ? SampleLanczos(t, p, int(sharp)) : SampleSharp(t, p, inv);
+}
+
 float Diff(float3 a, float3 b) { const float3 d = abs(a - b); return max(max(d.r, d.g), d.b); }
 
 // how well a motion c explains the pixel y half-way: both frames, moved half-way along c, compared over a patch
@@ -39,7 +68,7 @@ float MatchCost(float2 y, float2 c, float2 inv) {
     if ((patch & 1) != 0) {
         [unroll] for (int k = 0; k < 5; ++k) {
             const float2 o = k == 0 ? float2(0, 0) : float2((k & 1) ? 1.5 : -1.5, (k & 2) ? 1.5 : -1.5);
-            const float3 d = abs(cur.SampleLevel(linearClamp, (y - 0.5 * c + o) * inv, 0).rgb - prev.SampleLevel(linearClamp, (y + 0.5 * c + o) * inv, 0).rgb);
+            const float3 d = abs(cur.SampleLevel(linearClamp, (y - tc * c + o) * inv, 0).rgb - prev.SampleLevel(linearClamp, (y + tf * c + o) * inv, 0).rgb);
             e += (d.r + d.g + d.b) * (k == 0 ? 2.0 : 1.75);   // (same scale as 9 taps)
         }
         return e;
@@ -47,8 +76,8 @@ float MatchCost(float2 y, float2 c, float2 inv) {
     [unroll] for (int j = -1; j <= 1; ++j)
         [unroll] for (int i = -1; i <= 1; ++i) {
             const float2 o = float2(i, j) * 1.5;
-            const float3 a = cur.SampleLevel(linearClamp, (y - 0.5 * c + o) * inv, 0).rgb;
-            const float3 b = prev.SampleLevel(linearClamp, (y + 0.5 * c + o) * inv, 0).rgb;
+            const float3 a = cur.SampleLevel(linearClamp, (y - tc * c + o) * inv, 0).rgb;
+            const float3 b = prev.SampleLevel(linearClamp, (y + tf * c + o) * inv, 0).rgb;
             const float3 d = abs(a - b);
             e += d.r + d.g + d.b;
         }
@@ -65,7 +94,7 @@ void main(uint3 id : SV_DispatchThreadID) {
     const bool both = variant == 1 || variant == 2;   // (the forward field is only made for these)
     float2 u = both ? fwd.SampleLevel(linearClamp, y * inv, 0).xy : v;
     [loop] for (uint i = 0; i < iterations; ++i) {
-        v = back.SampleLevel(linearClamp, (y - 0.5 * v) * inv, 0).xy;
+        v = back.SampleLevel(linearClamp, (y - tc * v) * inv, 0).xy;
         if (both) u = fwd.SampleLevel(linearClamp, (y - 0.5 * u) * inv, 0).xy;
     }
     // static overlay (HUD): unchanged pixel on moving content
@@ -73,7 +102,7 @@ void main(uint3 id : SV_DispatchThreadID) {
         outImg[pix] = cur[pix];
         return;
     }
-    float2 qc = y - 0.5 * v;   // where the content is in the current frame
+    float2 qc = y - tc * v;   // where the content is in the current frame
     const float2 qp = y - 0.5 * u;   // ... and in the previous one
     float4 a;
     const float2 lim = float2(width, height);
@@ -105,8 +134,8 @@ void main(uint3 id : SV_DispatchThreadID) {
             }
         }
         v = best;
-        qc = y - 0.5 * v;
-        a = (sharp != 0 && dot(v, v) < sharpMax) ? SampleSharp(cur, qc, inv) : cur.SampleLevel(linearClamp, qc * inv, 0);
+        qc = y - tc * v;
+        a = (sharp != 0 && dot(v, v) < sharpMax) ? SampleBest(cur, qc, inv) : cur.SampleLevel(linearClamp, qc * inv, 0);
     } else a = cur.SampleLevel(linearClamp, qc * inv, 0);
     if (variant == 3) {
         // bilateral selection: the dense field's vector, its neighbours' and the block flow's compete on how well they
@@ -130,24 +159,26 @@ void main(uint3 id : SV_DispatchThreadID) {
         }
         }
         v = best;
-        qc = y - 0.5 * v;
-        a = (sharp != 0 && dot(v, v) < sharpMax) ? SampleSharp(cur, qc, inv) : cur.SampleLevel(linearClamp, qc * inv, 0);
+        qc = y - tc * v;
+        a = (sharp != 0 && dot(v, v) < sharpMax) ? SampleBest(cur, qc, inv) : cur.SampleLevel(linearClamp, qc * inv, 0);
     }
     if (variant == 0 || variant == 3 || variant == 4) {
         // one field only (back): average, and where the two samples disagree the side whose field fits
         float4 c;
-        const float4 b0 = (sharp != 0 && dot(v, v) < sharpMax) ? SampleSharp(prev, y + 0.5 * v, inv) : prev.SampleLevel(linearClamp, (y + 0.5 * v) * inv, 0);
+        const float4 b0 = (sharp != 0 && dot(v, v) < sharpMax) ? SampleBest(prev, y + tf * v, inv) : prev.SampleLevel(linearClamp, (y + tf * v) * inv, 0);
         const float d = Diff(a.rgb, b0.rgb);
         const float level = 0.5 * (dot(a.rgb, 1.0 / 3.0) + dot(b0.rgb, 1.0 / 3.0));
-        const float dis = smoothstep(0.12, 0.45, d / (level + 0.05));
-        c = 0.5 * (a + b0);
+        const float dis = smoothstep(0.12, 0.45, d / (level + (p0 > 0.0 ? p0 : 0.05)));
+        c = lerp(b0, a, tf);   // (the nearer frame counts more)
         if (dis > 0.0) {
             const float ea = length(back.SampleLevel(linearClamp, qc * inv, 0).xy - v);
-            const float eb = length(back.SampleLevel(linearClamp, (y + 0.5 * v) * inv, 0).xy - v);
-            c = lerp(c, ea <= eb ? a : b0, dis);
+            const float eb = length(back.SampleLevel(linearClamp, (y + tf * v) * inv, 0).xy - v);
+            const bool useA = p1 == 4.0 ? ea < 0.5 + 0.1 * length(v) : ea <= eb;
+            c = lerp(c, useA ? a : b0, dis);
         }
-        const bool aIn = all(qc >= 0.0) && all(qc <= lim), bIn = all(y + 0.5 * v >= 0.0) && all(y + 0.5 * v <= lim);
+        const bool aIn = all(qc >= 0.0) && all(qc <= lim), bIn = all(y + tf * v >= 0.0) && all(y + tf * v <= lim);
         if (aIn != bIn) c = aIn ? a : b0;
+        if (p1 == 1.0) c = a; else if (p1 == 2.0) c = b0; else if (p1 == 3.0) c = lerp(b0, a, tf);   // (tests: one side, plain average)
         outImg[pix] = c;
         return;
     }

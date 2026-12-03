@@ -950,3 +950,35 @@ Kvaliteten på klippene (24 billeder pr. stykke, med de billigere indstillinger 
 end 4K får dem) falder højst ~0,2 dB; uden tvang er tallene uændrede. Forsøg der ikke gav noget: kandidater fra et
 groft niveau af det tætte felt i stedet for optical flow (variant 4: −0,3–0,6 dB på skydespillet), sidste billedes
 bevægelse som kandidat, flere/fjernere feltnaboer (mere støj i valget).
+
+**Debug 2.4.199 på RX 9070 XT (4K):** VeyAmux 3,28 ms (optical flow 0,87 / tæt felt 1,24 / mellembillede 0,88),
+afmf-linux 3,35 ms, FSR 3.1.6 9,23 ms (2,75 / 2,78 / 3,40). Til skærm: VeyAmux og afmf 22,7 ms, FSR 29,0 ms. FSR bruger
+127 % af en 120 fps-frame ved 4K, VeyAmux 39 %.
+
+**Kvalitet efter 2.4.199:**
+- Blanding: de to sider midles nu, medmindre de er meget uenige (absolut gulv 1,0 i uenighedsmålet,
+  `VEYAMUX_FG_FLOOR`; før 0,05, som i mørke scener fik næsten alt til at vælge én side). En per-pixel-orakeltest
+  (bedste af nuværende / forrige / gennemsnit mod facit) viste, at gennemsnittet er tæt på det bedste, der kan nås
+  med det felt; valget af side ved uenighed betyder næsten intet for PSNR, men holder dobbeltkonturer væk ved store
+  forskelle.
+- Lanczos-2 med præcise loads (`VEYAMUX_FG_SHARP` 2; 3 = Lanczos-3, 1 = Catmull-Rom) for bevægelse under 8 px.
+- Resultat (24 billeder pr. stykke, PSNR): Gran Turismo 32,06 / 32,47 (FSR 31,52 / 32,15), skydespil 26,77 / 31,57
+  (FSR 25,51 / 31,12), skov 58,11 / 52,05 (FSR 57,84 / 52,37).
+- Skovspillets ene stykke: FSR's forspring kommer fra pixels der står stille (58 % af billedet), hvor FSR's billede er
+  blødere end det rigtige (Laplace-energi 1,2 mod facit 1,8; VeyAmux 2,1). Det blødere billede rammer videoens
+  komprimeringsstøj bedre i PSNR, men er ikke mere korrekt; VeyAmux holder detaljen.
+- Et lille netværk oven på mellembilledet (trænet på brugerens klip, testet på andre stykker) gav intet eller
+  værre (skov −3,6 dB) og er droppet: det skal også køre på maskiner uden matrix-enheder.
+
+**3× og 4× (VeyAmux, Debug: *Billeder pr. rigtigt billede*, `enh/fgMult`):** `FsrFrameGen::setExtraOutputs` giver
+interpolationen to/tre udgange på samme felt og flow; shaderen har en tid `tf` (0 = forrige, 1 = nuværende;
+indhold ved p er til tiden tf ved p + (1 − tf)v, den nærmeste side vægtes mest). `EnhanceChain` viser det første
+mellembillede straks, de næste via `recordShowReal` (HUD lock lægges på, når de vises) og det rigtige til sidst;
+`LiveVulkan` fordeler dem jævnt over billedintervallet. Antallet begrænses til skærmens opdatering
+(`setFgMultLimit`: 60 fps × 3 kræver 180 Hz). Benchmarket har trin for 3× og 4×. `veyamux-fg-test --mult 3|4` tester
+med hvert 3./4. billede (dvs. et spil på 20/15 fps, sværere end 60 → 180):
+
+| `--mult` | Gran Turismo | Skydespil | Skov |
+|---|---|---|---|
+| 3 VeyAmux / blend | 26,98 / 29,91 mod 25,41 / 26,92 | 23,01 / 28,71 mod 21,81 / 25,23 | 55,53 / 49,69 mod 52,30 / 38,24 |
+| 4 VeyAmux / blend | 25,75 / 28,71 mod 24,69 / 26,23 | 21,65 / 27,86 mod 21,49 / 24,80 | 54,08 / 47,45 mod 50,64 / 36,77 |
