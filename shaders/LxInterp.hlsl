@@ -7,7 +7,7 @@
 // A side is trusted where its motion survives the round trip (B and F agree); content hidden in the other frame does
 // not, so at an occlusion the visible side wins instead of a ghost of both. Unchanged pixels on moving content (HUD)
 // are kept; content entering or leaving the picture exists on one side only.
-cbuffer InterpParams : register(b0) { uint width; uint height; float hudThreshold; uint iterations; uint variant; float sigma; uint p1, p2; };
+cbuffer InterpParams : register(b0) { uint width; uint height; float hudThreshold; uint iterations; uint variant; float sigma; float margin; uint sharp; float sharpMax; uint q0, q1, q2; };
 Texture2D<float4> cur : register(t0);
 Texture2D<float4> prev : register(t1);
 Texture2D<float4> back : register(t2);      // RGBA16F: mv.xy (pixels), confidence
@@ -15,6 +15,19 @@ Texture2D<float4> fwd : register(t3);
 Texture2D<int2> blocks : register(t4);     // FidelityFX optical flow, one vector per 8x8 block (variant 3)
 RWTexture2D<float4> outImg : register(u0);
 SamplerState linearClamp : register(s1);
+
+// Catmull-Rom (9 bilinear taps): moving a picture by a fraction of a pixel without the softening of bilinear
+float4 SampleSharp(Texture2D<float4> t, float2 p, float2 inv) {
+    const float2 c = floor(p - 0.5) + 0.5, f = p - c;
+    const float2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
+    const float2 w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f);
+    const float2 w12 = w1 + w2, o12 = w2 / w12;
+    const float2 t0 = (c - 1.0) * inv, t3 = (c + 2.0) * inv, t12 = (c + o12) * inv;
+    float4 r = t.SampleLevel(linearClamp, float2(t0.x, t0.y), 0) * w0.x * w0.y + t.SampleLevel(linearClamp, float2(t12.x, t0.y), 0) * w12.x * w0.y + t.SampleLevel(linearClamp, float2(t3.x, t0.y), 0) * w3.x * w0.y
+             + t.SampleLevel(linearClamp, float2(t0.x, t12.y), 0) * w0.x * w12.y + t.SampleLevel(linearClamp, float2(t12.x, t12.y), 0) * w12.x * w12.y + t.SampleLevel(linearClamp, float2(t3.x, t12.y), 0) * w3.x * w12.y
+             + t.SampleLevel(linearClamp, float2(t0.x, t3.y), 0) * w0.x * w3.y + t.SampleLevel(linearClamp, float2(t12.x, t3.y), 0) * w12.x * w3.y + t.SampleLevel(linearClamp, float2(t3.x, t3.y), 0) * w3.x * w3.y;
+    return max(r, 0.0);
+}
 
 float Diff(float3 a, float3 b) { const float3 d = abs(a - b); return max(max(d.r, d.g), d.b); }
 
@@ -74,17 +87,17 @@ void main(uint3 id : SV_DispatchThreadID) {
                 const float2 o = k == 5 ? float2(6, 0) : (k == 6 ? float2(-6, 0) : (k == 7 ? float2(0, 6) : float2(0, -6)));
                 cnd = back.SampleLevel(linearClamp, (y + o) * inv, 0).xy;
             }
-            const float e = MatchCost(y, cnd, inv);
+            const float e = MatchCost(y, cnd, inv) + margin;   // (another candidate must be clearly better: no noise)
             if (e < bestE) { bestE = e; best = cnd; }
         }
         v = best;
         qc = y - 0.5 * v;
-        a = cur.SampleLevel(linearClamp, qc * inv, 0);
+        a = (sharp != 0 && dot(v, v) < sharpMax) ? SampleSharp(cur, qc, inv) : cur.SampleLevel(linearClamp, qc * inv, 0);
     }
     if (variant == 0 || variant == 3) {
         // one field only (back): average, and where the two samples disagree the side whose field fits
         float4 c;
-        const float4 b0 = prev.SampleLevel(linearClamp, (y + 0.5 * v) * inv, 0);
+        const float4 b0 = (sharp != 0 && dot(v, v) < sharpMax) ? SampleSharp(prev, y + 0.5 * v, inv) : prev.SampleLevel(linearClamp, (y + 0.5 * v) * inv, 0);
         const float d = Diff(a.rgb, b0.rgb);
         const float level = 0.5 * (dot(a.rgb, 1.0 / 3.0) + dot(b0.rgb, 1.0 / 3.0));
         const float dis = smoothstep(0.12, 0.45, d / (level + 0.05));

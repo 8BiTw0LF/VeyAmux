@@ -253,8 +253,11 @@ bool FsrFrameGen::record(VkCommandBuffer cb, const ImageRes& current, const Imag
                 static const uint32_t iters = std::getenv("VEYAMUX_FG_ITERS") ? uint32_t(std::atoi(std::getenv("VEYAMUX_FG_ITERS"))) : 3u;
                 // variant 3: how much the dense field is preferred over the other candidates; 1, 2: round-trip tolerance
                 static const float sigma = std::getenv("VEYAMUX_FG_SIGMA") ? float(std::atof(std::getenv("VEYAMUX_FG_SIGMA"))) : (variant == 3 ? 0.9f : 1.0f);
-                struct { uint32_t w, h; float hud; uint32_t iters, variant; float sigma; uint32_t p1, p2; } ip{
-                    s.w, s.h, protectStatic_ ? 1.0f / 255.0f : 0.0f, iters, variant, sigma, 0, 0};
+                static const float margin = std::getenv("VEYAMUX_FG_MARGIN") ? float(std::atof(std::getenv("VEYAMUX_FG_MARGIN"))) : 0.0f;
+                static const uint32_t sharp = std::getenv("VEYAMUX_FG_SHARP") ? uint32_t(std::atoi(std::getenv("VEYAMUX_FG_SHARP"))) : 1u;
+                static const float sharpMax = std::getenv("VEYAMUX_FG_SHARPMAX") ? float(std::atof(std::getenv("VEYAMUX_FG_SHARPMAX"))) : 64.0f;   // (Catmull-Rom up to 8 px of motion: beyond, the motion error matters more than the softening)
+                struct { uint32_t w, h; float hud; uint32_t iters, variant; float sigma, margin; uint32_t sharp; float sharpMax; uint32_t q0, q1, q2; } ip{
+                    s.w, s.h, protectStatic_ ? 1.0f / 255.0f : 0.0f, iters, variant, sigma, margin, sharp, sharpMax, 0, 0, 0};
                 const ImageRes* in[] = {&current, &s.prevImg, mv, mvR, &s.ofView};
                 const ImageRes* out[] = {&output};
                 ctx_.dispatch(s.interpPipe, in, 5, out, 1, &ip, sizeof ip, (s.w + 7) / 8, (s.h + 7) / 8);

@@ -920,3 +920,13 @@ vælger metoder, `--dump` gemmer et billede pr. metode. Første tal (640×360, s
 | afmf-linux | 29,43 / 26,47 dB | 21,83 / 20,00 dB |
 | VeyAmux (variant 3) | 32,22 / 29,20 dB | 26,52 / 25,20 dB |
 | blend / repeat | 23,70 / 21,69 dB | 18,06 / 15,95 dB |
+
+Med brugerens egne 60 fps-optagelser (960×540, to stykker á 48 billeder pr. spil, PSNR over hele billedet) efter
+Catmull-Rom-sampling op til 8 px bevægelse (`VEYAMUX_FG_SHARP`, `VEYAMUX_FG_SHARPMAX`):
+
+| | Gran Turismo | Tredjepersons-skydespil | Mørkt 2D-spil (skov) |
+|---|---|---|---|
+| FSR 3.1.6 | 28,11 / 31,12 dB | 25,92 / 30,68 dB | 56,29 / 52,24 dB |
+| afmf-linux | 27,21 / 29,04 dB | 24,46 / 28,51 dB | 53,76 / 42,49 dB |
+| VeyAmux | 28,38 / 31,26 dB | 26,49 / 30,76 dB | 56,21 / 51,62 dB |
+| blend | 26,22 / 27,70 dB | 22,71 / 25,87 dB | 53,95 / 40,34 dB |
