@@ -384,9 +384,19 @@ bool FsrFrameGen::record(VkCommandBuffer cb, const ImageRes& current, const Imag
                 static const uint32_t patch = std::getenv("VEYAMUX_FG_PATCH") ? uint32_t(std::atoi(std::getenv("VEYAMUX_FG_PATCH"))) : 1u;   // 1: 5 taps per candidate (as good as 9 on the test clips)
                 const int lvl = std::clamp(coarseLevel, 0, s.estimator->levelCount() - 1);
                 struct { uint32_t w, h; float hud; uint32_t iters, variant; float sigma, margin; uint32_t sharp; float sharpMax; float coarseScale, early; uint32_t patch; float blockPx, blockScale, p0, p1, tf, q0, q1, q2; } ip{
-                    s.w, s.h, protectStatic_ ? 1.0f / 255.0f : 0.0f, iters, variant, sigma, margin, sharp, sharpMax, float(1 << lvl), early, patch,
+                    s.w, s.h, protectStatic_ ? kStaticFrames : 0.0f, iters, variant, sigma, margin, sharp, sharpMax, float(1 << lvl), early, patch,
                     ofHalf ? 16.0f : 8.0f, ofHalf ? 2.0f : 1.0f, std::getenv("VEYAMUX_FG_FLOOR") ? float(std::atof(std::getenv("VEYAMUX_FG_FLOOR"))) : 1.0f, std::getenv("VEYAMUX_FG_OUT") ? float(std::atof(std::getenv("VEYAMUX_FG_OUT"))) : 0.0f,
                     0.5f, 0, 0, 0};
+                // HUD lock: per pixel, how many frames in a row it has not changed (only textured pixels count). One
+                // unchanged pixel is not enough: on fast-moving fine detail single pixels match by chance in both frames,
+                // and keeping those showed as dark or bright specks.
+                if (protectStatic_) {
+                    struct { uint32_t w, h, mode; float need; } sp{s.w, s.h, 0, kStaticFrames};
+                    const ImageRes* sin[] = {&current, &s.prevImg};
+                    const ImageRes* sout[] = {&s.stable, &s.motion, &output};
+                    ctx_.dispatch(s.staticPipe, sin, 2, sout, 3, &sp, sizeof sp, (s.w + 15) / 16, (s.h + 15) / 16);
+                    ctx_.computeBarrier();
+                }
                 // 2x: one frame half-way; 3x / 4x: two / three, evenly spaced (the field and flow are shared)
                 const int n = std::clamp(extraN_, 0, 2);
                 ImageRes mhFlow, mhMask;   // (views of MihawkGen's images, in GENERAL)
@@ -403,10 +413,15 @@ bool FsrFrameGen::record(VkCommandBuffer cb, const ImageRes& current, const Imag
                         if (fg_context_neural_field(s.mh, mhSlot, &mhFlow.view, &mhMask.view, &sx, &sy)) { ip.q0 = mhMode; ip.q1 = sx; ip.q2 = sy; }
                     }
                     const ImageRes* in2[] = {&current, &s.prevImg, mv, mvR, ofHalf ? &s.ofLoView : &s.ofView, &s.estimator->levelField(lvl),
-                                             ip.q0 > 0.0f ? &mhFlow : mv, ip.q0 > 0.0f ? &mhMask : mv};
+                                             ip.q0 > 0.0f ? &mhFlow : mv, ip.q0 > 0.0f ? &mhMask : mv, &s.stable};
                     const ImageRes* out[] = {k == 0 ? &output : extra_[k - 1]};
-                    ctx_.dispatch(s.interpPipe, in2, 8, out, 1, &ip, sizeof ip, (s.w + 7) / 8, (s.h + 7) / 8);
+                    ctx_.dispatch(s.interpPipe, in2, 9, out, 1, &ip, sizeof ip, (s.w + 7) / 8, (s.h + 7) / 8);
                 }
+            } else {   // (a new start: no pixel is known to be static)
+                VkClearColorValue zero{};
+                VkImageSubresourceRange rng{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+                vkCmdClearColorImage(cb, s.stable.image, VK_IMAGE_LAYOUT_GENERAL, &zero, 1, &rng);
+                ctx_.computeBarrier();
             }
         } else if (s.havePrevImg && !reset && s.scdView.view) {
             struct { uint32_t w, h; float maxMotion, hud; } ap{s.w, s.h, 128.0f, protectStatic_ ? 1.0f / 255.0f : 0.0f};

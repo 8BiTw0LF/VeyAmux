@@ -20,6 +20,7 @@ Texture2D<int2> blocks : register(t4);     // FidelityFX optical flow, one vecto
 Texture2D<float4> coarseF : register(t5);  // a coarse level of the dense field (variant 4), in its own pixels
 Texture2D<float4> mhFlow : register(t6);   // MihawkGen's flow at tf (xy: to the previous frame, zw: to the current), q0 > 0
 Texture2D<float4> mhMask : register(t7);   // ... and its mask (x: a logit, sigmoid = the previous frame's weight)
+Texture2D<float> stable : register(t8);    // HUD lock: frames in a row each pixel has not changed (LxStatic mode 0)
 RWTexture2D<float4> outImg : register(u0);
 SamplerState linearClamp : register(s1);
 
@@ -63,6 +64,20 @@ float4 SampleBest(Texture2D<float4> t, float2 p, float2 inv) {
 
 float Diff(float3 a, float3 b) { const float3 d = abs(a - b); return max(max(d.r, d.g), d.b); }
 
+// a static overlay (HUD) pixel: unchanged for hudThreshold frames in a row (a textured one, see LxStatic). One frame
+// is not enough: on fast-moving fine detail (wallpaper lines, foliage) single pixels match by chance in both frames,
+// and keeping those showed as dark or bright specks. The inside of a thick stroke is flat (not counted): unchanged now,
+// with a counted pixel up to 4 px away, is enough.
+bool HudStatic(int2 pix) {
+    if (stable[pix] >= hudThreshold) return true;
+    if (Diff(cur[pix].rgb, prev[pix].rgb) > 2.5 / 255.0) return false;
+    const int2 lim = int2(width, height) - 1;
+    [unroll] for (int j = -4; j <= 4; j += 2)
+        [unroll] for (int i = -4; i <= 4; i += 2)
+            if (stable[clamp(pix + int2(i, j), int2(0, 0), lim)] >= hudThreshold) return true;
+    return false;
+}
+
 // how well a motion c explains the pixel y half-way: both frames, moved half-way along c, compared over a patch
 // (patch 0: 3x3, 1: the centre and 4 diagonals)
 float MatchCost(float2 y, float2 c, float2 inv) {
@@ -100,7 +115,7 @@ void main(uint3 id : SV_DispatchThreadID) {
         if (both) u = fwd.SampleLevel(linearClamp, (y - 0.5 * u) * inv, 0).xy;
     }
     // static overlay (HUD): unchanged pixel on moving content
-    if (hudThreshold > 0.0 && (dot(v, v) > 0.25 || dot(u, u) > 0.25) && Diff(cur[pix].rgb, prev[pix].rgb) <= hudThreshold) {
+    if (hudThreshold > 0.0 && (dot(v, v) > 0.25 || dot(u, u) > 0.25) && HudStatic(pix)) {
         outImg[pix] = cur[pix];
         return;
     }
