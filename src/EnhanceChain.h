@@ -69,7 +69,7 @@ struct EnhanceSettings {
     // 2 VeyAmux's own (VeyAmux Debug; the benchmark measures each)
     int fgInterp = 0;
     int fgMult = 2;
-    int fgNeural = 0;   // VeyAmux's own: 0 alone, 1 with MihawkGen's network beside it, 2 MihawkGen's network alone (test builds)   // frames shown per real one with VeyAmux's own interpolation: 2, 3, 4 (test builds)
+    int fgNeural = 1;   // VeyAmux's own: 0 alone, 1 with MihawkGen's network beside it, 2 MihawkGen's network alone (default 1 since 2.5.1)   // frames shown per real one with VeyAmux's own interpolation: 2, 3, 4 (test builds)
     // "Retro TV": CRT-Geom (curved CRT, scanlines, aperture grille) as the last picture stage, at the output size.
     // Like frame generation it does not depend on the "Enhance" switch. retroLines: simulated lines (0 = the source's).
     bool retroTv = false;
@@ -258,7 +258,7 @@ private:
     bool recordNis(const ImageRes& src, int w, int h, int ow, int oh);
     ImageRes fgOut_, disp_;
     ImageRes fgExtra_[2];   // 3x / 4x: the later in-between frames
-    int fgNeural_ = 0;
+    int fgNeural_ = 1;
     int fgExtraN_ = 0, fgNextExtra_ = 0, fgMult_ = 2, fgMultLimit_ = 4;
     // HUD lock (LxHudUpdate / LxHudCompose): per-pixel state, the previous real frame (ping-pong), the composed frame
     ImageRes hudState_, hudPrev_[2], hudOut_;

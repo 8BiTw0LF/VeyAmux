@@ -28,6 +28,9 @@
 
 ## New in 2.5
 
+**2.5.1:** frame generation is cleaner: *VeyAmux + MihawkGen* is now the default (the least noise on fine detail), and
+*Lock the HUD* no longer leaves specks on fast-moving fine patterns.
+
 **VeyAmux's own frame generation replaces AMD FSR 3.1.6 frame generation.** It is free, runs on any Vulkan graphics
 card, needs nothing from the game (it works from the captured pictures alone) and is now the default. It makes
 **2×, 3× or 4×** the frames (30 → 60 / 90 / 120 fps, 60 → 120 / 180 / 240 fps), as many as your screen can show.
@@ -860,7 +863,7 @@ sudo apt install cmake ninja-build g++ pkg-config patchelf file python3 glslang-
   - AMD FidelityFX SDK 1.1.4 + FSR 3.1.6 effect code from SDK 2.4.0 (MIT): FSR 3.1.6 upscaling and TAA, and the
     optical flow VeyAmux's frame generation uses
   - [PS5 MihawkGen](https://github.com/mihawk-99/PS5_MihawkGen) by Mihawk (GPL-3.0-or-later): its small neural frame
-    generation network, built in for VeyAmux Debug's comparisons
+    generation network, which runs beside VeyAmux's own frame generation (the default since 2.5.1)
   - NVIDIA Image Scaling SDK (MIT)
   - CRT-Geom by cgwg, Themaister and DOLLS (GPL-2.0+), as used in [ShaderGlass](https://github.com/mausimus/ShaderGlass)
   - Qt 6 and FFmpeg (LGPL)

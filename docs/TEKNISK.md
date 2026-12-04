@@ -973,12 +973,12 @@ afmf-linux 3,35 ms, FSR 3.1.6 9,23 ms (2,75 / 2,78 / 3,40). Til skærm: VeyAmux 
 **2.5: VeyAmux' egen frame generation er standard, FSR 3.1.6 frame generation fjernet.** `FrameGenMode::VeyAmux` (7) er
 standard (også for brugere uden indstilling) og findes i alle builds; mode 5 (FSR 3.1.6 2×) bliver til 7 ved indlæsning
 og i `setFrameGenMode`. FSR-vejen (`FsrFrameGen::kFsr`) er kun tilbage som reference i Debug-benchmarket. 2×–4×
-(`enh/fgMult`) i alle builds; MihawkGen-valget (`enh/fgNeural`), afmf-linux og mellembillede-sammenligningen kun i
-Debug. Begrundelse (Debug 2.4.203, RX 9070 XT, 4K, spil 30 fps): FSR 7,07 ms / 26,8 ms til skærm / jitter 3,39 ms mod
+(`enh/fgMult`) i alle builds; afmf-linux og mellembillede-sammenligningen kun i Debug. MihawkGen-valget (`enh/fgNeural`)
+findes i alle builds siden 2.5.1, med 1 (VeyAmux + MihawkGen) som standard: brugeren fandt det mindst støjende. Begrundelse (Debug 2.4.203, RX 9070 XT, 4K, spil 30 fps): FSR 7,07 ms / 26,8 ms til skærm / jitter 3,39 ms mod
 VeyAmux 2× 2,86 ms / 22,5 ms / 2,38 ms; 3× 3,71 ms, 4× 4,57 ms. Ved 4K60 (2.4.199) brugte FSR 9,2 ms pr. billede (mere
 end 120 fps' 8,3 ms). Kvalitet: se tabellerne ovenfor (VeyAmux foran i fem af seks klip).
 
-**MihawkGen (Debug, `third_party/mihawkgen`):** PS5 MihawkGen af Mihawk (GPL-3.0-or-later): et lille netværk (432.308
+**MihawkGen (`third_party/mihawkgen`; standard som *VeyAmux + MihawkGen* siden 2.5.1):** PS5 MihawkGen af Mihawk (GPL-3.0-or-later): et lille netværk (432.308
 parametre, 1,7 MB) der fra to billeder alene giver et flow til hvert billede ved tiden t og en blandingsmaske, i 288 linjer
 (512×288 ved 16:9); kun sidste trin kører i fuld opløsning. Almindelige Vulkan compute-shadere (ingen matrix-enheder).
 Shaderne er oversat fra deres GLSL med glslangValidator. Ændringer for VeyAmux: `FG_INPUT_LAYOUT` (GENERAL) og
@@ -1013,3 +1013,12 @@ med hvert 3./4. billede (dvs. et spil på 20/15 fps, sværere end 60 → 180):
 |---|---|---|---|
 | 3 VeyAmux / blend | 26,98 / 29,91 mod 25,41 / 26,92 | 23,01 / 28,71 mod 21,81 / 25,23 | 55,53 / 49,69 mod 52,30 / 38,24 |
 | 4 VeyAmux / blend | 25,75 / 28,71 mod 24,69 / 26,23 | 21,65 / 27,86 mod 21,49 / 24,80 | 54,08 / 47,45 mod 50,64 / 36,77 |
+
+**2.5.1: HUD-låsen i VeyAmux' egen interpolation.** Før holdt `LxInterp` enhver pixel fast, der var uændret (≤ 1/255)
+mellem de to rigtige billeder. På hurtig bevægelse over fine mønstre (tapetstreger, løv) er mange enkeltpixels
+tilfældigt ens i begge billeder, og de blev vist som mørke/lyse prikker. Nu kører `LxStatic` mode 0 også på VeyAmux-vejen
+(tæller pr. pixel hvor mange billeder i træk den er uændret, kun pixels med tekstur), og `LxInterp` (t8 `stable`) låser en
+pixel når tælleren ≥ `kStaticFrames` (6), eller når den er uændret nu og en talt pixel ligger højst 4 px væk (det flade
+indre af tykke HUD-streger). Tælleren nulstilles ved reset. Brugerens klip (1080p-udsnit): prikker 639/729/983/816 →
+117/217/425/85; en fast tekst over billedet står stille når den er lært; PSNR på de seks klip uændret eller bedre
+(skov 52,0 → 53,3 dB).

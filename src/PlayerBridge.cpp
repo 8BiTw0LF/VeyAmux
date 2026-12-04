@@ -1015,7 +1015,7 @@ void PlayerBridge::loadSettings() {
     s_.hudLock = q.value("enh/hudLock", false).toBool();
     s_.fgInterp = veyamux::diag::kDebugBuild ? std::clamp(q.value("enh/fgInterp", 0).toInt(), 0, 2) : 0;   // (test builds only)
     s_.fgMult = std::clamp(q.value("enh/fgMult", 2).toInt(), 2, 4);
-    s_.fgNeural = veyamux::diag::kDebugBuild ? std::clamp(q.value("enh/fgNeural", 0).toInt(), 0, 2) : 0;
+    s_.fgNeural = std::clamp(q.value("enh/fgNeural", 1).toInt(), 0, 2);   // (2.5.1: VeyAmux + MihawkGen by default, the least noise)
     // Default since 2.5: VeyAmux's own frame generation (7). The old in-app modes (1 AMD FSR / RIFE, 4 RIFE + Lossless
     // Scaling) become Lossless Scaling 2x; AMD FSR 3.1.6 frame generation (5, removed in 2.5) becomes VeyAmux's own.
     {

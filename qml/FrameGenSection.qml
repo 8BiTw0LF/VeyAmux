@@ -117,10 +117,10 @@ Column {
         Text { font.family: Theme.font; text: tr("fgMult"); color: Theme.text; font.pixelSize: 16; font.weight: Font.Medium }
         Segmented { width: parent.width; model: ["2×", "3×", "4×"]; current: player.fgMult - 2; onPicked: (i) => player.fgMult = i + 2 }
         Text { font.family: Theme.font; width: parent.width; wrapMode: Text.Wrap; text: tr("fgMultHint"); color: Theme.muted; font.pixelSize: 15 }
-        // (test builds: MihawkGen's network beside VeyAmux's own, or alone)
-        Text { visible: player.debugBuild; font.family: Theme.font; text: tr("fgNeural"); color: Theme.text; font.pixelSize: 16; font.weight: Font.Medium; topPadding: 6 }
-        Segmented { visible: player.debugBuild; width: parent.width; model: ["VeyAmux", "VeyAmux + MihawkGen", "MihawkGen"]; current: player.fgNeural; onPicked: (i) => player.fgNeural = i }
-        Text { visible: player.debugBuild; font.family: Theme.font; width: parent.width; wrapMode: Text.Wrap; text: tr("fgNeuralHint"); color: Theme.muted; font.pixelSize: 15 }
+        // MihawkGen's network beside VeyAmux's own (the default since 2.5.1), or VeyAmux / MihawkGen alone
+        Text { font.family: Theme.font; text: tr("fgNeural"); color: Theme.text; font.pixelSize: 16; font.weight: Font.Medium; topPadding: 6 }
+        Segmented { width: parent.width; model: ["VeyAmux", "VeyAmux + MihawkGen", "MihawkGen"]; current: player.fgNeural; onPicked: (i) => player.fgNeural = i }
+        Text { font.family: Theme.font; width: parent.width; wrapMode: Text.Wrap; text: tr("fgNeuralHint"); color: Theme.muted; font.pixelSize: 15 }
     }
     SubToggle {
         visible: player.frameGenMode === 7

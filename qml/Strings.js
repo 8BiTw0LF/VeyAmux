@@ -9,7 +9,7 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 var strings = {
     en: {
         "fgNeural": "In-between frames",
-        "fgNeuralHint": "VeyAmux: its own motion search (lightest). VeyAmux + MihawkGen: MihawkGen's small neural network (GPL, by Mihawk) runs beside it, and its picture is mixed in where its motion fits better. MihawkGen: the network alone. Both run on any Vulkan graphics card.",
+        "fgNeuralHint": "VeyAmux: its own motion search (lightest). VeyAmux + MihawkGen: MihawkGen's small neural network (GPL, by Mihawk) runs beside it, and its picture is mixed in where its motion fits better. MihawkGen: the network alone. Both run on any Vulkan graphics card. VeyAmux + MihawkGen is the default: the least noise on fine detail, about 1.5 ms more per frame at 4K.",
         "vxFg": "2× to 4× (free)",
         "vxFgHint": "VeyAmux's own frame generation, for capture cards and everything else it shows: 60 → 120 fps (or 30 → 90 / 120). Motion is found from the pictures alone. Runs on any Vulkan graphics card; at 4K about 3 ms per generated frame on a Radeon RX 9070 XT. The real frame is shown half a frame later (a third / a quarter at 3× / 4×).",
         "fgMult": "Frames per real frame",
@@ -512,7 +512,7 @@ var strings = {
     },
     da: {
         "fgNeural": "Mellembilleder",
-        "fgNeuralHint": "VeyAmux: dens egen bevægelsessøgning (lettest). VeyAmux + MihawkGen: MihawkGen's lille neurale netværk (GPL, af Mihawk) kører ved siden af, og dets billede blandes ind, hvor dets bevægelse passer bedre. MihawkGen: netværket alene. Begge kører på alle Vulkan-grafikkort.",
+        "fgNeuralHint": "VeyAmux: dens egen bevægelsessøgning (lettest). VeyAmux + MihawkGen: MihawkGen's lille neurale netværk (GPL, af Mihawk) kører ved siden af, og dets billede blandes ind, hvor dets bevægelse passer bedre. MihawkGen: netværket alene. Begge kører på alle Vulkan-grafikkort. VeyAmux + MihawkGen er standard: mindst støj på fine detaljer, ca. 1,5 ms mere pr. billede i 4K.",
         "vxFg": "2× til 4× (gratis)",
         "vxFgHint": "VeyAmux' egen frame generation, til capture-kort og alt andet den viser: 60 → 120 fps (eller 30 → 90 / 120). Bevægelsen findes ud fra billederne alene. Kører på alle Vulkan-grafikkort; ved 4K ca. 3 ms pr. genereret billede på et Radeon RX 9070 XT. Det rigtige billede vises et halvt billede senere (en tredjedel / en fjerdedel ved 3× / 4×).",
         "fgMult": "Billeder pr. rigtigt billede",
@@ -1015,7 +1015,7 @@ var strings = {
     },
     de: {
         "fgNeural": "Zwischenbilder",
-        "fgNeuralHint": "VeyAmux: die eigene Bewegungssuche (am leichtesten). VeyAmux + MihawkGen: das kleine neuronale Netz von MihawkGen (GPL, von Mihawk) läuft daneben, und sein Bild wird eingemischt, wo seine Bewegung besser passt. MihawkGen: nur das Netz. Beide laufen auf jeder Vulkan-Grafikkarte.",
+        "fgNeuralHint": "VeyAmux: die eigene Bewegungssuche (am leichtesten). VeyAmux + MihawkGen: das kleine neuronale Netz von MihawkGen (GPL, von Mihawk) läuft daneben, und sein Bild wird eingemischt, wo seine Bewegung besser passt. MihawkGen: nur das Netz. Beide laufen auf jeder Vulkan-Grafikkarte. VeyAmux + MihawkGen ist Standard: am wenigsten Rauschen bei feinen Details, etwa 1,5 ms mehr pro Bild in 4K.",
         "vxFg": "2× bis 4× (kostenlos)",
         "vxFgHint": "VeyAmux' eigene Frame Generation, für Capture-Karten und alles andere, was es zeigt: 60 → 120 fps (oder 30 → 90 / 120). Die Bewegung wird allein aus den Bildern bestimmt. Läuft auf jeder Vulkan-Grafikkarte; in 4K etwa 3 ms pro erzeugtem Bild auf einer Radeon RX 9070 XT. Das echte Bild erscheint ein halbes Bild später (ein Drittel / ein Viertel bei 3× / 4×).",
         "fgMult": "Bilder pro echtem Bild",
@@ -1494,7 +1494,7 @@ var strings = {
     },
     es: {
         "fgNeural": "Fotogramas intermedios",
-        "fgNeuralHint": "VeyAmux: su propia búsqueda de movimiento (la más ligera). VeyAmux + MihawkGen: la pequeña red neuronal de MihawkGen (GPL, de Mihawk) funciona al lado y su imagen se mezcla donde su movimiento encaja mejor. MihawkGen: solo la red. Ambas funcionan en cualquier tarjeta gráfica Vulkan.",
+        "fgNeuralHint": "VeyAmux: su propia búsqueda de movimiento (la más ligera). VeyAmux + MihawkGen: la pequeña red neuronal de MihawkGen (GPL, de Mihawk) funciona al lado y su imagen se mezcla donde su movimiento encaja mejor. MihawkGen: solo la red. Ambas funcionan en cualquier tarjeta gráfica Vulkan. VeyAmux + MihawkGen es el predeterminado: el menor ruido en los detalles finos, unos 1,5 ms más por fotograma en 4K.",
         "vxFg": "2× a 4× (gratis)",
         "vxFgHint": "La generación de fotogramas propia de VeyAmux, para capturadoras y todo lo que muestra: 60 → 120 fps (o 30 → 90 / 120). El movimiento se calcula solo a partir de las imágenes. Funciona en cualquier tarjeta gráfica Vulkan; en 4K unos 3 ms por fotograma generado en una Radeon RX 9070 XT. El fotograma real se muestra medio fotograma después (un tercio / un cuarto con 3× / 4×).",
         "fgMult": "Fotogramas por fotograma real",
@@ -1973,7 +1973,7 @@ var strings = {
     },
     fr: {
         "fgNeural": "Images intermédiaires",
-        "fgNeuralHint": "VeyAmux : sa propre recherche de mouvement (la plus légère). VeyAmux + MihawkGen : le petit réseau neuronal de MihawkGen (GPL, par Mihawk) tourne à côté et son image est mêlée là où son mouvement colle mieux. MihawkGen : le réseau seul. Les deux fonctionnent sur toute carte graphique Vulkan.",
+        "fgNeuralHint": "VeyAmux : sa propre recherche de mouvement (la plus légère). VeyAmux + MihawkGen : le petit réseau neuronal de MihawkGen (GPL, par Mihawk) tourne à côté et son image est mêlée là où son mouvement colle mieux. MihawkGen : le réseau seul. Les deux fonctionnent sur toute carte graphique Vulkan. VeyAmux + MihawkGen est le réglage par défaut : le moins de bruit sur les détails fins, environ 1,5 ms de plus par image en 4K.",
         "vxFg": "2× à 4× (gratuit)",
         "vxFgHint": "La génération d'images propre à VeyAmux, pour les cartes d'acquisition et tout ce qu'il affiche : 60 → 120 fps (ou 30 → 90 / 120). Le mouvement est trouvé à partir des images seules. Fonctionne sur toute carte graphique Vulkan ; en 4K environ 3 ms par image générée sur une Radeon RX 9070 XT. L'image réelle s'affiche une demi-image plus tard (un tiers / un quart en 3× / 4×).",
         "fgMult": "Images par image réelle",
@@ -2452,7 +2452,7 @@ var strings = {
     },
     sv: {
         "fgNeural": "Mellanbilder",
-        "fgNeuralHint": "VeyAmux: egen rörelsesökning (lättast). VeyAmux + MihawkGen: MihawkGens lilla neurala nätverk (GPL, av Mihawk) körs bredvid och dess bild blandas in där dess rörelse passar bättre. MihawkGen: bara nätverket. Båda körs på alla Vulkan-grafikkort.",
+        "fgNeuralHint": "VeyAmux: egen rörelsesökning (lättast). VeyAmux + MihawkGen: MihawkGens lilla neurala nätverk (GPL, av Mihawk) körs bredvid och dess bild blandas in där dess rörelse passar bättre. MihawkGen: bara nätverket. Båda körs på alla Vulkan-grafikkort. VeyAmux + MihawkGen är standard: minst brus på fina detaljer, cirka 1,5 ms mer per bild i 4K.",
         "vxFg": "2× till 4× (gratis)",
         "vxFgHint": "VeyAmux egen bildgenerering, för capture-kort och allt annat den visar: 60 → 120 fps (eller 30 → 90 / 120). Rörelsen hittas enbart från bilderna. Körs på alla Vulkan-grafikkort; i 4K cirka 3 ms per genererad bild på ett Radeon RX 9070 XT. Den riktiga bilden visas en halv bild senare (en tredjedel / en fjärdedel vid 3× / 4×).",
         "fgMult": "Bilder per riktig bild",
@@ -2931,7 +2931,7 @@ var strings = {
     },
     nb: {
         "fgNeural": "Mellombilder",
-        "fgNeuralHint": "VeyAmux: egen bevegelsessøk (lettest). VeyAmux + MihawkGen: MihawkGens lille nevrale nettverk (GPL, av Mihawk) kjører ved siden av, og bildet blandes inn der bevegelsen passer bedre. MihawkGen: bare nettverket. Begge kjører på alle Vulkan-grafikkort.",
+        "fgNeuralHint": "VeyAmux: egen bevegelsessøk (lettest). VeyAmux + MihawkGen: MihawkGens lille nevrale nettverk (GPL, av Mihawk) kjører ved siden av, og bildet blandes inn der bevegelsen passer bedre. MihawkGen: bare nettverket. Begge kjører på alle Vulkan-grafikkort. VeyAmux + MihawkGen er standard: minst støy på fine detaljer, ca. 1,5 ms mer per bilde i 4K.",
         "vxFg": "2× til 4× (gratis)",
         "vxFgHint": "VeyAmux sin egen bildegenerering, for opptakskort og alt annet den viser: 60 → 120 fps (eller 30 → 90 / 120). Bevegelsen finnes bare ut fra bildene. Kjører på alle Vulkan-grafikkort; i 4K omtrent 3 ms per generert bilde på et Radeon RX 9070 XT. Det ekte bildet vises et halvt bilde senere (en tredjedel / en fjerdedel ved 3× / 4×).",
         "fgMult": "Bilder per ekte bilde",
@@ -3410,7 +3410,7 @@ var strings = {
     },
     ru: {
         "fgNeural": "Промежуточные кадры",
-        "fgNeuralHint": "VeyAmux: собственный поиск движения (самый лёгкий). VeyAmux + MihawkGen: небольшая нейросеть MihawkGen (GPL, автор Mihawk) работает рядом, и её изображение подмешивается там, где её движение подходит лучше. MihawkGen: только нейросеть. Обе работают на любой видеокарте с Vulkan.",
+        "fgNeuralHint": "VeyAmux: собственный поиск движения (самый лёгкий). VeyAmux + MihawkGen: небольшая нейросеть MihawkGen (GPL, автор Mihawk) работает рядом, и её изображение подмешивается там, где её движение подходит лучше. MihawkGen: только нейросеть. Обе работают на любой видеокарте с Vulkan. VeyAmux + MihawkGen — по умолчанию: меньше всего шума на мелких деталях, примерно на 1,5 мс больше на кадр в 4K.",
         "vxFg": "От 2× до 4× (бесплатно)",
         "vxFgHint": "Собственная генерация кадров VeyAmux для карт захвата и всего, что она показывает: 60 → 120 fps (или 30 → 90 / 120). Движение определяется только по изображению. Работает на любой видеокарте с Vulkan; в 4K около 3 мс на сгенерированный кадр на Radeon RX 9070 XT. Настоящий кадр показывается на полкадра позже (на треть / четверть при 3× / 4×).",
         "fgMult": "Кадров на настоящий кадр",
