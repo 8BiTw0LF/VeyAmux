@@ -45,6 +45,9 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(bool hasMedia READ hasMedia NOTIFY mediaChanged)
     Q_PROPERTY(bool musicOn READ musicOn WRITE setMusicOn NOTIFY musicChanged)   // the start music
     Q_PROPERTY(bool animatedBackground READ animatedBackground WRITE setAnimatedBackground NOTIFY musicChanged)
+    // the start screen's parts turned off in System (no capture card, no interest in films, ...): "capture", "remote",
+    // "games", "media", "demo"
+    Q_PROPERTY(QStringList startHidden READ startHidden NOTIFY startHiddenChanged)
     // VeyAmux Debug (PlayerBridgeDebug.cpp): the Debug tab, the full report and the benchmark
     Q_PROPERTY(bool debugBuild READ debugBuild CONSTANT)
     Q_PROPERTY(QString buildInfo READ buildInfo CONSTANT)
@@ -73,6 +76,9 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(bool retroArcade READ retroArcade NOTIFY mediaChanged)
     Q_PROPERTY(bool retroLightgun READ retroLightgun WRITE setRetroLightgun NOTIFY retroOptionsChanged)
     Q_PROPERTY(bool retroCrosshair READ retroCrosshair WRITE setRetroCrosshair NOTIFY retroOptionsChanged)
+    // the white border a Sinden light gun's camera aims by, around the screen in gun games: 0 off, 1-3 thin / medium /
+    // thick (1 / 2 / 3 % of the screen's height; Sinden's own software uses 2 %)
+    Q_PROPERTY(int retroGunBorder READ retroGunBorder WRITE setRetroGunBorder NOTIFY retroOptionsChanged)
     Q_PROPERTY(int retroGuns READ retroGuns NOTIFY retroGunsChanged)
     Q_PROPERTY(QString retroGunInfo READ retroGunInfo NOTIFY retroGunsChanged)   // the guns found, or how to get two
     // run-ahead (0-2 frames) and rewind for the running game's system
@@ -330,6 +336,8 @@ public:
     bool retroLightgun() const;
     void setRetroLightgun(bool on);
     bool retroCrosshair() const;
+    int retroGunBorder() const;
+    void setRetroGunBorder(int size);
     void setRetroCrosshair(bool on);
     int retroGuns() const { return retroGuns_; }
     QString retroGunInfo() const;
@@ -733,6 +741,14 @@ public slots:
     // the start screen's moving background (one per theme), kept; also under System
     bool animatedBackground() const { return QSettings().value("ui/animBg", true).toBool(); }
     void setAnimatedBackground(bool v) { QSettings().setValue("ui/animBg", v); emit musicChanged(); }
+    QStringList startHidden() const { return QSettings().value("ui/hidden").toStringList(); }
+    Q_INVOKABLE void setStartShown(const QString& part, bool shown) {
+        QStringList h = startHidden();
+        h.removeAll(part);
+        if (!shown) h << part;
+        QSettings().setValue("ui/hidden", h);
+        emit startHiddenChanged();
+    }
     void updateMusic() { if (music_) music_->setPlaying(musicReady_ && musicOn() && !engine_.isOpen()); }
     bool normalize() const { return QSettings().value("audio/normalize", false).toBool(); }
     void setNormalize(bool v) { QSettings().setValue("audio/normalize", v); engine_.setNormalize(v); emit audioChanged(); }
@@ -914,6 +930,7 @@ public slots:
 signals:
     void webChanged();
     void musicChanged();
+    void startHiddenChanged();
     void closing();                     // the video is about to be closed or replaced (its position is still there)
     void subtitlesChanged();
     void inputPrefsChanged();

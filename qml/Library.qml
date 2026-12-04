@@ -224,7 +224,7 @@ Item {
                         color: sel ? Theme.heading : Theme.text; font.pixelSize: 15 * lib.k; font.weight: sel ? Font.DemiBold : Font.Normal
                     }
                     Text { id: cnt; anchors { right: parent.right; rightMargin: 12 * lib.k; verticalCenter: parent.verticalCenter }
-                        visible: !lib.isMedia; text: modelData.count !== undefined ? modelData.count : ""; color: Theme.muted; font.family: Theme.font; font.pixelSize: 13 * lib.k }
+                        visible: !lib.isMedia; text: modelData.count !== undefined ? modelData.count : ""; color: Theme.muted; font.family: Theme.font; font.pixelSize: 14 * lib.k }
                     MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lib.pickSource(modelData.id) }
                 }
             }
@@ -232,7 +232,7 @@ Item {
             Text {
                 visible: lib.isMedia
                 topPadding: 10 * lib.k; leftPadding: 12 * lib.k
-                font.family: Theme.font; text: lib.tr("rpTabWeb"); color: Theme.muted; font.pixelSize: 12 * lib.k; font.capitalization: Font.AllUppercase
+                font.family: Theme.font; text: lib.tr("rpTabWeb"); color: Theme.muted; font.pixelSize: 13 * lib.k; font.capitalization: Font.AllUppercase
             }
             Repeater {
                 model: lib.isMedia ? player.webServices : []
@@ -264,7 +264,7 @@ Item {
             Item { width: 1; height: 10 * lib.k }
             Text {
                 visible: !lib.isMedia && games.folder !== ""
-                width: sideCol.width; wrapMode: Text.WrapAnywhere; font.family: Theme.font; color: Theme.dim; font.pixelSize: 12 * lib.k
+                width: sideCol.width; wrapMode: Text.WrapAnywhere; font.family: Theme.font; color: Theme.dim; font.pixelSize: 13 * lib.k
                 text: games.folder
             }
         }
@@ -321,7 +321,7 @@ Item {
             Btn { visible: webPane.st === "ready" || webPane.st === "signIn"; text: lib.tr("webSignIn"); enabled: webPane.st === "ready"
                 onClicked: player.webSignIn(lib.webPick) }
         }
-        Text { width: parent.width; wrapMode: Text.Wrap; font.family: Theme.font; color: Theme.muted; font.pixelSize: 13 * lib.k; text: lib.tr("webNote") }
+        Text { width: parent.width; wrapMode: Text.Wrap; font.family: Theme.font; color: Theme.muted; font.pixelSize: 14 * lib.k; text: lib.tr("webNote") }
     }
     GridView {
         id: grid
@@ -390,7 +390,7 @@ Item {
                     Text { width: parent.width; elide: Text.ElideRight; font.family: Theme.font; color: Theme.heading
                         font.pixelSize: 14 * lib.k; font.weight: Font.DemiBold; text: lib.itemTitle(cell.modelData) }
                     Text { width: parent.width; elide: Text.ElideRight; font.family: Theme.font; color: Theme.muted
-                        font.pixelSize: 12 * lib.k; text: cell.modelData.sub || "" }
+                        font.pixelSize: 13 * lib.k; text: cell.modelData.sub || "" }
                 }
                 MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lib.activate(cell.modelData, cell.index) }
             }
@@ -468,7 +468,7 @@ Item {
                         font.pixelSize: 22 * Theme.headScale * lib.k; font.weight: Font.DemiBold; text: detail.item ? detail.item.title : "" }
                     Text { width: parent.width; wrapMode: Text.Wrap; font.family: Theme.font; color: Theme.label; font.pixelSize: 14 * lib.k
                         text: detail.item ? (detail.item.sub || "") : "" }
-                    Text { width: parent.width; wrapMode: Text.Wrap; font.family: Theme.font; color: Theme.muted; font.pixelSize: 13 * lib.k
+                    Text { width: parent.width; wrapMode: Text.Wrap; font.family: Theme.font; color: Theme.muted; font.pixelSize: 14 * lib.k
                         maximumLineCount: 8; elide: Text.ElideRight; visible: text !== ""
                         text: detail.item && detail.item.overview ? detail.item.overview : "" }
                     Item { width: 1; height: 6 * lib.k }
@@ -500,7 +500,7 @@ Item {
                     }
                     Text {
                         visible: !lib.isMedia && detail.item && games.biosHint(detail.item.system) !== ""
-                        width: parent.width; wrapMode: Text.Wrap; font.family: Theme.font; color: Theme.dim; font.pixelSize: 12 * lib.k
+                        width: parent.width; wrapMode: Text.Wrap; font.family: Theme.font; color: Theme.dim; font.pixelSize: 13 * lib.k
                         text: detail.item ? lib.tr("gamesBiosHint").replace("%1", games.biosHint(detail.item.system)) : ""
                     }
                 }
@@ -541,7 +541,7 @@ Item {
                 Column {
                     visible: addDlg.kind === "ra"
                     width: parent.width; spacing: 8 * lib.k
-                    Text { width: parent.width; wrapMode: Text.Wrap; font.family: Theme.font; color: Theme.muted; font.pixelSize: 13 * lib.k
+                    Text { width: parent.width; wrapMode: Text.Wrap; font.family: Theme.font; color: Theme.muted; font.pixelSize: 14 * lib.k
                         text: games.raUser !== "" ? lib.tr("raSignedInAs").replace("%1", games.raUser) : lib.tr("raHint") }
                     Field { id: raUserIn; visible: games.raUser === ""; width: parent.width; placeholder: lib.tr("mediaUser") }
                     Field { id: raPassIn; visible: games.raUser === ""; width: parent.width; placeholder: lib.tr("mediaPassword"); secret: true
@@ -558,7 +558,7 @@ Item {
                 Column {
                     visible: addDlg.kind === "jellyfin" && media.login.kind !== "quick"
                     width: parent.width; spacing: 8 * lib.k
-                    Text { width: parent.width; wrapMode: Text.Wrap; font.family: Theme.font; color: Theme.muted; font.pixelSize: 13 * lib.k; text: lib.tr("mediaJellyfinHint") }
+                    Text { width: parent.width; wrapMode: Text.Wrap; font.family: Theme.font; color: Theme.muted; font.pixelSize: 14 * lib.k; text: lib.tr("mediaJellyfinHint") }
                     Field { id: jfUrl; width: parent.width; placeholder: "http://192.168.1.10:8096" }
                     Field { id: jfUser; width: parent.width; placeholder: lib.tr("mediaUser") }
                     Field { id: jfPass; width: parent.width; placeholder: lib.tr("mediaPassword"); secret: true
@@ -575,18 +575,18 @@ Item {
                 Column {
                     visible: addDlg.kind !== "ra" && (media.login.kind === "quick" || addDlg.kind === "plex")
                     width: parent.width; spacing: 10 * lib.k
-                    Text { width: parent.width; wrapMode: Text.Wrap; font.family: Theme.font; color: Theme.muted; font.pixelSize: 13 * lib.k
+                    Text { width: parent.width; wrapMode: Text.Wrap; font.family: Theme.font; color: Theme.muted; font.pixelSize: 14 * lib.k
                         text: lib.tr(media.login.kind === "quick" ? "mediaQuickHint" : "mediaPlexHint") }
                     Text { anchors.horizontalCenter: parent.horizontalCenter; font.family: "monospace"; font.letterSpacing: 6 * lib.k
                         color: Theme.heading; font.pixelSize: 38 * lib.k; font.weight: Font.Bold
                         text: media.login.code || "…" }
                     Text { visible: addDlg.kind === "plex"; width: parent.width; wrapMode: Text.Wrap; font.family: Theme.font; color: Theme.dim
-                        font.pixelSize: 12 * lib.k; text: lib.tr("mediaPlexPass") }
+                        font.pixelSize: 13 * lib.k; text: lib.tr("mediaPlexPass") }
                     Row {
                         spacing: 8 * lib.k
                         Image { source: "icons/spinner.svg"; width: 18 * lib.k; height: width; sourceSize: Qt.size(36, 36); anchors.verticalCenter: parent.verticalCenter
                             RotationAnimation on rotation { from: 0; to: 360; duration: 900; loops: Animation.Infinite; running: addDlg.visible } }
-                        Text { anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; color: Theme.label; font.pixelSize: 13 * lib.k; text: lib.tr("mediaWaiting") }
+                        Text { anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; color: Theme.label; font.pixelSize: 14 * lib.k; text: lib.tr("mediaWaiting") }
                     }
                     Btn { text: lib.tr("cancel"); onClicked: lib.back() }
                 }

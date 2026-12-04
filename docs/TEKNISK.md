@@ -1037,3 +1037,19 @@ X/Y og BTN_LEFT, ikke touchscreen/touchpad/tablet/controller (INPUT_PROP_DIRECT,
 spiller efter første aftræk; skærmkoordinater omregnes med billedets plads på skærmen (`setGunView`, QML hvert sekund).
 Når en evdev-pistol har en spiller, ignoreres vinduets markør. Delt hukommelse: `gunPos[2]`, `gunBtn[2]`, `infoGuns`.
 Test: `tests/gun_core.c` i `veyamux-retro-test` (position, aftræk, reload, start; i underprocessen).
+
+**Sinden-kant.** `games/<system>/gunBorder` 0-3: en hvid kant på 1 / 2 / 3 % af skærmhøjden (Sindens egen software og
+OpenSinden bruger 2 %) om hele vinduet i pistolspil (`retroGuns != 0`), z 50 over billedet. Pistolens software regner
+kantens inderside om til hele skærmen, så VeyAmux skal være i fuld skærm; knapperne (venstre / højre / midter, tasterne
+1 / 5 og 2 / 6) er Sindens standard og virker uden ændringer.
+
+**Controller (2.5.2-arbejde).** X / Y efter mærkat: xpad, Steam Inputs virtuelle pad og Steam Deck sender X som
+BTN_X = BTN_NORTH og Y som BTN_Y = BTN_WEST; Sony og Nintendo efter placering. `Gamepad.cpp` bytter NORTH / WEST for
+andre leverandører end 0x054c og 0x057e (`Pad::labelXY`), så X (venstre knap) altid er "x" / Square (tastaturet åbner på
+X). Steams tastatur åbnes med feltet = linjen øverst (`kbEcho`), så det altid lægger sig nederst. `padNav`: første tryk
+viser kun ringen; start på sidste sted i skærmen / fanen (`remembered`), ellers `objectName: "padFirst"` (genoptag-knap,
+første kort) eller første indstilling i menuens indhold (`Menu.inContent`); retning: først kontroller på linje
+(overlappende på tværs, nærmeste kant), ellers nærmeste i vinkel; venstre / højre for enden af en række går videre i
+læserækkefølge. Startskærmens dele kan slås fra (`ui/hidden`: capture, remote, games, media, demo). Tekst: hint-farverne
+(`muted`, `dim`) lysere i alle fire temaer (dim mindst 5,6:1 mod panelet), skriftstørrelser 12 → 13, 13 → 14,
+fanernes navne 14. Abyssal Gardens tastevejledning ligger over bundbjælken (`bottomBar.height + 12`).

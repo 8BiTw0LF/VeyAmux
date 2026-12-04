@@ -57,8 +57,8 @@ Item {
 
     Rectangle { anchors.fill: parent; color: "#cc000000"; MouseArea { anchors.fill: parent; onClicked: dlg.close() } }
 
-    component Section: Text { font.family: Theme.font; color: Theme.label; font.pixelSize: 13; font.weight: Font.Medium }
-    component Hint: Text { font.family: Theme.font; color: Theme.muted; font.pixelSize: 13; width: parent ? parent.width : 100; wrapMode: Text.Wrap; lineHeight: 1.15 }
+    component Section: Text { font.family: Theme.font; color: Theme.label; font.pixelSize: 14; font.weight: Font.Medium }
+    component Hint: Text { font.family: Theme.font; color: Theme.muted; font.pixelSize: 14; width: parent ? parent.width : 100; wrapMode: Text.Wrap; lineHeight: 1.15 }
     component Btn: Rectangle {
         id: b
         property string text
@@ -211,7 +211,7 @@ Item {
                                 Image { id: gimg; x: 6; y: 6; width: parent.width - 12; height: 164; fillMode: Image.PreserveAspectCrop
                                     source: gcard.modelData.image; asynchronous: true; clip: true }
                                 Text { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8 }
-                                    font.family: Theme.font; text: gcard.modelData.title; color: Theme.text; font.pixelSize: 12; elide: Text.ElideRight }
+                                    font.family: Theme.font; text: gcard.modelData.title; color: Theme.text; font.pixelSize: 13; elide: Text.ElideRight }
                                 MouseArea { id: gma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onClicked: player.gfnPlay(gcard.index) }
                                 // (the controller's A on a focused card)
@@ -517,7 +517,7 @@ Item {
             Text {
                 id: statusText
                 anchors { left: parent.left; right: closeBtn.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
-                font.family: Theme.font; font.pixelSize: 13; wrapMode: Text.Wrap
+                font.family: Theme.font; font.pixelSize: 14; wrapMode: Text.Wrap
                 color: dlg.busy ? Theme.accent : player.psMessageError ? Theme.warn : Theme.ok
                 text: dlg.busy ? player.psBusy : player.psMessage
             }

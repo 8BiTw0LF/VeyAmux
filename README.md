@@ -496,7 +496,9 @@ needed for its own frame generation**, and everything else works without it:
     works as a mouse (Retro Shooter, Sinden, GUN4IR, AimTrak) or the mouse itself aims: the trigger (left button)
     shoots, reload (right button) shoots off screen, **1 / 5** are start / coin (**2 / 6** for player 2). Two guns are
     read from their own devices when `/dev/input` is readable (the `input` group); the gun fired first is player 1.
-    *Light guns* and *Crosshair* are in the menu while an arcade game runs.
+    *Light guns* and *Crosshair* are in the menu while an arcade game runs. A **Sinden** gun aims by a white border
+    around the screen: *Sinden border* (thin, medium, thick) draws it in gun games; play full screen and run Sinden's
+    Linux software (or OpenSinden) with its own border off.
   - **Emulators:** found or fetched by themselves (libretro cores; your own RetroArch's are used first). Some need
     BIOS files (PlayStation's is optional, Mega-CD, Saturn and PC Engine CD need theirs): put them in the folder
     *BIOS* opens, or anywhere in your games folder.
@@ -614,8 +616,10 @@ it is drawn 1:1 instead of being stretched bilinearly: sharper when enlarged, no
   stick moves, **A** chooses, left/right change a slider, **LB / RB** switch between the tabs and **B** closes. Xbox,
   PlayStation, Switch and most other controllers work.
 - **Typing with a controller**: under Steam (Game Mode, Big Picture, a Steam Deck or another handheld) **X** puts the
-  nearest text field in focus and opens Steam's own on-screen keyboard. What you type also shows in a line at the top
-  of the screen, so it stays visible above the keyboard.
+  nearest text field in focus and opens Steam's own on-screen keyboard, always at the bottom of the screen. What you
+  type shows in a line at the top of the screen, above the keyboard.
+- **Turn off what you do not use**: *System → On the start screen* hides Capture card, Remote Play, Games, Media or the
+  demo (no capture card, no films, ...).
 - **Steam Deck and touchscreens**: on the Deck, Select + Start are the **View (⧉)** and **Menu (☰)** buttons. The menu
   can also be opened without them: a tap on the touchscreen shows the controls with the menu button (a tap does not
   pause), and the right touchpad works as a mouse. On handhelds (Steam Deck, ROG Ally, Legion Go and other screens

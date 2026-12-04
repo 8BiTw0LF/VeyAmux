@@ -82,6 +82,11 @@ void PlayerBridge::setRetroCrosshair(bool on) {
     QSettings().setValue("games/" + retroSystem_ + "/crosshair", on);
     emit retroOptionsChanged();
 }
+int PlayerBridge::retroGunBorder() const { return std::clamp(QSettings().value("games/" + retroSystem_ + "/gunBorder", 0).toInt(), 0, 3); }
+void PlayerBridge::setRetroGunBorder(int size) {
+    QSettings().setValue("games/" + retroSystem_ + "/gunBorder", std::clamp(size, 0, 3));
+    emit retroOptionsChanged();
+}
 QString PlayerBridge::retroGunInfo() const {
     if (!lightgunsOn_ || veyamux::lightgun::readable() == 0) return {};
     return QString::fromStdString(veyamux::lightgun::names());
