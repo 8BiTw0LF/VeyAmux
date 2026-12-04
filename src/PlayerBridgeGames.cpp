@@ -3,6 +3,7 @@
 #include "GameLibrary.h"
 #include "Libretro.h"
 #include "Achievements.h"
+#include "LightGun.h"
 #include "RemotePlay.h"
 #include "Moonlight.h"
 #include "Gfn.h"
@@ -38,6 +39,17 @@ void PlayerBridge::openGame(const QString& core, const QString& rom, const QStri
     g.runAhead = retroRunAhead();
     g.rewind = retroRewind();
     g.resume = resume;
+    g.lightgun = systemId == QLatin1String("arcade") && retroLightgun();
+    if (g.lightgun && !lightgunsOn_) {   // two guns: each read from its own device (when it can be read)
+        lightgunsOn_ = true;
+        veyamux::lightgun::start([this](int player, double sx, double sy, uint32_t buttons) {
+            double v[4];
+            { std::lock_guard l(gunViewM_); std::copy(gunView_, gunView_ + 4, v); }
+            const double x = (sx - v[0]) / v[2], y = (sy - v[1]) / v[3];
+            const bool inside = x >= 0 && x <= 1 && y >= 0 && y <= 1;
+            veyamux::retro::setGun(player, x * 2 - 1, y * 2 - 1, buttons | (inside ? 0u : veyamux::retro::kGunOff));
+        });
+    }
     {   // RetroAchievements, when signed in on the Games page
         QSettings q;
         g.raUser = q.value("games/ra/user").toString().toStdString();
@@ -59,6 +71,38 @@ void PlayerBridge::retroPointer(bool down, double x, double y) {
     if (retroTouch()) veyamux::retro::setPointer(down, x * 2.0 - 1.0, y * 2.0 - 1.0);
 }
 
+// ---- light guns (arcade): kept per system (games/<system>/lightgun, .../crosshair), on and with a crosshair by default
+bool PlayerBridge::retroLightgun() const { return QSettings().value("games/" + retroSystem_ + "/lightgun", true).toBool(); }
+void PlayerBridge::setRetroLightgun(bool on) {
+    QSettings().setValue("games/" + retroSystem_ + "/lightgun", on);
+    emit retroOptionsChanged();
+}
+bool PlayerBridge::retroCrosshair() const { return QSettings().value("games/" + retroSystem_ + "/crosshair", true).toBool(); }
+void PlayerBridge::setRetroCrosshair(bool on) {
+    QSettings().setValue("games/" + retroSystem_ + "/crosshair", on);
+    emit retroOptionsChanged();
+}
+QString PlayerBridge::retroGunInfo() const {
+    if (!lightgunsOn_ || veyamux::lightgun::readable() == 0) return {};
+    return QString::fromStdString(veyamux::lightgun::names());
+}
+void PlayerBridge::retroGunMouse(double x, double y, int buttons) {
+    if (!(retroGuns_ & 1) || retroGunPlayers_ > 0) return;   // (guns read from their devices take over)
+    uint32_t b = 0;
+    if (buttons & Qt::LeftButton) b |= veyamux::retro::kGunTrigger;
+    if (buttons & Qt::RightButton) b |= veyamux::retro::kGunReload;
+    if (buttons & Qt::MiddleButton) b |= veyamux::retro::kGunAuxA;
+    if (buttons & Qt::BackButton) b |= veyamux::retro::kGunAuxB;
+    if (buttons & Qt::ForwardButton) b |= veyamux::retro::kGunAuxC;
+    if (x < 0 || x > 1 || y < 0 || y > 1) b |= veyamux::retro::kGunOff;
+    veyamux::retro::setGun(0, std::clamp(x, 0.0, 1.0) * 2 - 1, std::clamp(y, 0.0, 1.0) * 2 - 1, b);
+}
+void PlayerBridge::setGunView(double x, double y, double w, double h) {
+    if (w <= 0 || h <= 0) return;
+    std::lock_guard l(gunViewM_);
+    gunView_[0] = x; gunView_[1] = y; gunView_[2] = w; gunView_[3] = h;
+}
+
 void PlayerBridge::retroSaveState() { if (retroActive()) veyamux::retro::saveState(0); }
 void PlayerBridge::retroLoadState() { if (retroActive()) veyamux::retro::loadState(0); }
 void PlayerBridge::retroReset() { if (retroActive()) veyamux::retro::reset(); }
@@ -67,7 +111,8 @@ void PlayerBridge::retroPause(bool paused) { veyamux::retro::setPaused(paused &&
 void PlayerBridge::retroKey(const QString& key, bool down) {
     // libretro's joypad numbers: B 0, Y 1, Select 2, Start 3, Up 4, Down 5, Left 6, Right 7, A 8, X 9, L 10, R 11
     static const QHash<QString, int> ids = {{"b", 0}, {"y", 1}, {"select", 2}, {"start", 3}, {"up", 4}, {"down", 5}, {"left", 6},
-                                            {"right", 7}, {"a", 8}, {"x", 9}, {"l", 10}, {"r", 11}};
+                                            {"right", 7}, {"a", 8}, {"x", 9}, {"l", 10}, {"r", 11},
+                                            {"select2", 16 + 2}, {"start2", 16 + 3}};   // (player 2: an arcade's 6 / 2)
     const int id = ids.value(key, -1);
     if (id < 0) return;
     if (down) retroKeys_ |= 1u << id;
@@ -251,6 +296,11 @@ void PlayerBridge::retroNextDisc() { if (retroActive()) veyamux::retro::nextDisc
 void PlayerBridge::pollRetroMessage() {
     const int n = retroActive_ ? veyamux::retro::discCount() : 0, i = retroActive_ ? veyamux::retro::discIndex() + 1 : 0;
     if (n != retroDiscs_ || i != retroDisc_) { retroDiscs_ = n; retroDisc_ = i; emit retroDiscChanged(); }
+    // light guns: which players are guns in this game, and how many guns have a player
+    const int guns = retroActive_ ? veyamux::retro::info().guns : 0;
+    const int gp = lightgunsOn_ ? veyamux::lightgun::players() : 0;
+    if (guns != retroGuns_ || gp != retroGunPlayers_) { retroGuns_ = guns; retroGunPlayers_ = gp; emit retroGunsChanged(); }
+    if (!retroActive_ && lightgunsOn_) { veyamux::lightgun::stop(); lightgunsOn_ = false; emit retroGunsChanged(); }
     if (!retroActive_) return;
     const std::string m = veyamux::retro::takeMessage();
     if (!m.empty()) showNotice(translateMessage(QString::fromStdString(m)));

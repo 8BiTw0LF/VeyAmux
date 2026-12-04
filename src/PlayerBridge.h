@@ -68,6 +68,13 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(bool retroTouch READ retroTouch NOTIFY mediaChanged)     // its console has a touchscreen (Nintendo DS)
     Q_PROPERTY(double pictureAspect READ pictureAspect NOTIFY mediaChanged)   // the source's picture, width / height
     Q_PROPERTY(int retroDiscs READ retroDiscs NOTIFY retroDiscChanged)  // discs of the game (0/1: one)
+    // arcade: light guns (players 1 and 2 as guns in the games that have them, kept per system), whether the pointer
+    // shows as a crosshair, and the running game's gun players (bit 0 player 1, bit 1 player 2)
+    Q_PROPERTY(bool retroArcade READ retroArcade NOTIFY mediaChanged)
+    Q_PROPERTY(bool retroLightgun READ retroLightgun WRITE setRetroLightgun NOTIFY retroOptionsChanged)
+    Q_PROPERTY(bool retroCrosshair READ retroCrosshair WRITE setRetroCrosshair NOTIFY retroOptionsChanged)
+    Q_PROPERTY(int retroGuns READ retroGuns NOTIFY retroGunsChanged)
+    Q_PROPERTY(QString retroGunInfo READ retroGunInfo NOTIFY retroGunsChanged)   // the guns found, or how to get two
     // run-ahead (0-2 frames) and rewind for the running game's system
     Q_PROPERTY(int retroRunAhead READ retroRunAhead WRITE setRetroRunAhead NOTIFY retroOptionsChanged)
     Q_PROPERTY(bool retroRewind READ retroRewind WRITE setRetroRewind NOTIFY retroOptionsChanged)
@@ -319,6 +326,17 @@ public:
     }
     // the touchscreen of the game (x / y 0..1 of its picture)
     Q_INVOKABLE void retroPointer(bool down, double x, double y);
+    bool retroArcade() const { return retroActive() && retroSystem_ == QLatin1String("arcade"); }
+    bool retroLightgun() const;
+    void setRetroLightgun(bool on);
+    bool retroCrosshair() const;
+    void setRetroCrosshair(bool on);
+    int retroGuns() const { return retroGuns_; }
+    QString retroGunInfo() const;
+    // the window's pointer as player 1's gun: x / y 0..1 across the picture, buttons Qt's (left trigger, right reload,
+    // middle aux A); and where the picture lies on the screen (0..1 of it), for the guns read from their devices
+    Q_INVOKABLE void retroGunMouse(double x, double y, int buttons);
+    Q_INVOKABLE void setGunView(double x, double y, double w, double h);
     int retroDiscs() const { return retroDiscs_; }
     int retroRunAhead() const;
     void setRetroRunAhead(int frames);
@@ -900,6 +918,7 @@ signals:
     void subtitlesChanged();
     void inputPrefsChanged();
     void retroDiscChanged();
+    void retroGunsChanged();
     void retroOptionsChanged();
     void subtitleStyleChanged();
     void startPageChanged();
@@ -964,6 +983,10 @@ private:
     quint32 retroKeys_ = 0;
     bool touchEnabled_ = QSettings().value("ui/touch", true).toBool();
     int retroDiscs_ = 0, retroDisc_ = 0;
+    int retroGuns_ = 0, retroGunPlayers_ = 0;
+    bool lightgunsOn_ = false;
+    std::mutex gunViewM_;
+    double gunView_[4] = {0, 0, 1, 1};   // the picture on the screen: x, y, w, h (0..1)
     QString retroSystem_;
     bool retroRewindKey_ = false;
     std::vector<std::pair<int, int>> retroMap_;   // libretro button -> controller button, for this system (empty: the usual)

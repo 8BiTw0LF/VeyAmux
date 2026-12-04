@@ -8,6 +8,10 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "lightgun": "Light guns",
+        "crosshair": "Crosshair",
+        "lightgunHint": "In gun games, players 1 and 2 become light guns (from the next start). A PC light gun (Retro Shooter, Sinden, GUN4IR, AimTrak) or the mouse aims; the trigger or left button shoots, the reload or right button shoots off screen, 1 / 5 are start / coin (2 / 6 for player 2). A second gun needs read access to /dev/input (the \"input\" group); the gun whose trigger is pulled first is player 1. Turn the crosshair off with a real light gun.",
+        "lightgunFound": "Guns found:",
         "fgNeural": "In-between frames",
         "fgNeuralHint": "VeyAmux: its own motion search (lightest). VeyAmux + MihawkGen: MihawkGen's small neural network (GPL, by Mihawk) runs beside it, and its picture is mixed in where its motion fits better. MihawkGen: the network alone. Both run on any Vulkan graphics card. VeyAmux + MihawkGen is the default: the least noise on fine detail, about 1.5 ms more per frame at 4K.",
         "vxFg": "2× to 4× (free)",
@@ -511,6 +515,10 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "lightgun": "Lyspistoler",
+        "crosshair": "Sigtekorn",
+        "lightgunHint": "I skydespil bliver spiller 1 og 2 lyspistoler (fra næste start). En PC-lyspistol (Retro Shooter, Sinden, GUN4IR, AimTrak) eller musen sigter; aftrækkeren eller venstre knap skyder, reload eller højre knap skyder uden for skærmen, 1 / 5 er start / mønt (2 / 6 for spiller 2). En pistol nummer to kræver læseadgang til /dev/input (gruppen \"input\"); den pistol, hvis aftrækker trykkes først, er spiller 1. Slå sigtekornet fra med en rigtig lyspistol.",
+        "lightgunFound": "Fundne pistoler:",
         "fgNeural": "Mellembilleder",
         "fgNeuralHint": "VeyAmux: dens egen bevægelsessøgning (lettest). VeyAmux + MihawkGen: MihawkGen's lille neurale netværk (GPL, af Mihawk) kører ved siden af, og dets billede blandes ind, hvor dets bevægelse passer bedre. MihawkGen: netværket alene. Begge kører på alle Vulkan-grafikkort. VeyAmux + MihawkGen er standard: mindst støj på fine detaljer, ca. 1,5 ms mere pr. billede i 4K.",
         "vxFg": "2× til 4× (gratis)",
@@ -1014,6 +1022,10 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "lightgun": "Lichtpistolen",
+        "crosshair": "Fadenkreuz",
+        "lightgunHint": "In Schießspielen werden Spieler 1 und 2 zu Lichtpistolen (ab dem nächsten Start). Eine PC-Lichtpistole (Retro Shooter, Sinden, GUN4IR, AimTrak) oder die Maus zielt; Abzug oder linke Taste schießt, Nachladen oder rechte Taste schießt neben den Bildschirm, 1 / 5 sind Start / Münze (2 / 6 für Spieler 2). Eine zweite Pistole braucht Lesezugriff auf /dev/input (Gruppe \"input\"); die Pistole, deren Abzug zuerst gedrückt wird, ist Spieler 1. Mit einer echten Lichtpistole das Fadenkreuz ausschalten.",
+        "lightgunFound": "Gefundene Pistolen:",
         "fgNeural": "Zwischenbilder",
         "fgNeuralHint": "VeyAmux: die eigene Bewegungssuche (am leichtesten). VeyAmux + MihawkGen: das kleine neuronale Netz von MihawkGen (GPL, von Mihawk) läuft daneben, und sein Bild wird eingemischt, wo seine Bewegung besser passt. MihawkGen: nur das Netz. Beide laufen auf jeder Vulkan-Grafikkarte. VeyAmux + MihawkGen ist Standard: am wenigsten Rauschen bei feinen Details, etwa 1,5 ms mehr pro Bild in 4K.",
         "vxFg": "2× bis 4× (kostenlos)",
@@ -1493,6 +1505,10 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "lightgun": "Pistolas de luz",
+        "crosshair": "Punto de mira",
+        "lightgunHint": "En los juegos de disparos, los jugadores 1 y 2 pasan a ser pistolas de luz (desde el próximo inicio). Apunta una pistola de luz para PC (Retro Shooter, Sinden, GUN4IR, AimTrak) o el ratón; el gatillo o el botón izquierdo dispara, recargar o el botón derecho dispara fuera de la pantalla, 1 / 5 son inicio / moneda (2 / 6 para el jugador 2). Una segunda pistola necesita acceso de lectura a /dev/input (el grupo \"input\"); la pistola cuyo gatillo se aprieta primero es el jugador 1. Desactiva el punto de mira con una pistola de luz real.",
+        "lightgunFound": "Pistolas encontradas:",
         "fgNeural": "Fotogramas intermedios",
         "fgNeuralHint": "VeyAmux: su propia búsqueda de movimiento (la más ligera). VeyAmux + MihawkGen: la pequeña red neuronal de MihawkGen (GPL, de Mihawk) funciona al lado y su imagen se mezcla donde su movimiento encaja mejor. MihawkGen: solo la red. Ambas funcionan en cualquier tarjeta gráfica Vulkan. VeyAmux + MihawkGen es el predeterminado: el menor ruido en los detalles finos, unos 1,5 ms más por fotograma en 4K.",
         "vxFg": "2× a 4× (gratis)",
@@ -1972,6 +1988,10 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "lightgun": "Pistolets optiques",
+        "crosshair": "Réticule",
+        "lightgunHint": "Dans les jeux de tir, les joueurs 1 et 2 deviennent des pistolets optiques (au prochain lancement). Un pistolet optique pour PC (Retro Shooter, Sinden, GUN4IR, AimTrak) ou la souris vise ; la gâchette ou le bouton gauche tire, recharger ou le bouton droit tire hors de l'écran, 1 / 5 sont départ / pièce (2 / 6 pour le joueur 2). Un second pistolet nécessite l'accès en lecture à /dev/input (groupe « input ») ; le pistolet dont la gâchette est pressée en premier est le joueur 1. Désactivez le réticule avec un vrai pistolet optique.",
+        "lightgunFound": "Pistolets trouvés :",
         "fgNeural": "Images intermédiaires",
         "fgNeuralHint": "VeyAmux : sa propre recherche de mouvement (la plus légère). VeyAmux + MihawkGen : le petit réseau neuronal de MihawkGen (GPL, par Mihawk) tourne à côté et son image est mêlée là où son mouvement colle mieux. MihawkGen : le réseau seul. Les deux fonctionnent sur toute carte graphique Vulkan. VeyAmux + MihawkGen est le réglage par défaut : le moins de bruit sur les détails fins, environ 1,5 ms de plus par image en 4K.",
         "vxFg": "2× à 4× (gratuit)",
@@ -2451,6 +2471,10 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "lightgun": "Ljuspistoler",
+        "crosshair": "Sikte",
+        "lightgunHint": "I skjutspel blir spelare 1 och 2 ljuspistoler (från nästa start). En PC-ljuspistol (Retro Shooter, Sinden, GUN4IR, AimTrak) eller musen siktar; avtryckaren eller vänster knapp skjuter, omladdning eller höger knapp skjuter utanför skärmen, 1 / 5 är start / mynt (2 / 6 för spelare 2). En andra pistol kräver läsåtkomst till /dev/input (gruppen \"input\"); pistolen vars avtryckare trycks först är spelare 1. Stäng av siktet med en riktig ljuspistol.",
+        "lightgunFound": "Hittade pistoler:",
         "fgNeural": "Mellanbilder",
         "fgNeuralHint": "VeyAmux: egen rörelsesökning (lättast). VeyAmux + MihawkGen: MihawkGens lilla neurala nätverk (GPL, av Mihawk) körs bredvid och dess bild blandas in där dess rörelse passar bättre. MihawkGen: bara nätverket. Båda körs på alla Vulkan-grafikkort. VeyAmux + MihawkGen är standard: minst brus på fina detaljer, cirka 1,5 ms mer per bild i 4K.",
         "vxFg": "2× till 4× (gratis)",
@@ -2930,6 +2954,10 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "lightgun": "Lyspistoler",
+        "crosshair": "Trådkors",
+        "lightgunHint": "I skytespill blir spiller 1 og 2 lyspistoler (fra neste start). En PC-lyspistol (Retro Shooter, Sinden, GUN4IR, AimTrak) eller musen sikter; avtrekkeren eller venstre knapp skyter, omlading eller høyre knapp skyter utenfor skjermen, 1 / 5 er start / mynt (2 / 6 for spiller 2). En pistol nummer to krever lesetilgang til /dev/input (gruppen \"input\"); pistolen der avtrekkeren trykkes først, er spiller 1. Slå av trådkorset med en ekte lyspistol.",
+        "lightgunFound": "Funnet pistoler:",
         "fgNeural": "Mellombilder",
         "fgNeuralHint": "VeyAmux: egen bevegelsessøk (lettest). VeyAmux + MihawkGen: MihawkGens lille nevrale nettverk (GPL, av Mihawk) kjører ved siden av, og bildet blandes inn der bevegelsen passer bedre. MihawkGen: bare nettverket. Begge kjører på alle Vulkan-grafikkort. VeyAmux + MihawkGen er standard: minst støy på fine detaljer, ca. 1,5 ms mer per bilde i 4K.",
         "vxFg": "2× til 4× (gratis)",
@@ -3409,6 +3437,10 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "lightgun": "Световые пистолеты",
+        "crosshair": "Прицел",
+        "lightgunHint": "В играх-тирах игроки 1 и 2 становятся световыми пистолетами (со следующего запуска). Целится световой пистолет для ПК (Retro Shooter, Sinden, GUN4IR, AimTrak) или мышь; курок или левая кнопка стреляет, перезарядка или правая кнопка стреляет мимо экрана, 1 / 5 — старт / монета (2 / 6 для игрока 2). Для второго пистолета нужен доступ на чтение к /dev/input (группа «input»); игрок 1 — пистолет, на курок которого нажали первым. С настоящим световым пистолетом выключите прицел.",
+        "lightgunFound": "Найдены пистолеты:",
         "fgNeural": "Промежуточные кадры",
         "fgNeuralHint": "VeyAmux: собственный поиск движения (самый лёгкий). VeyAmux + MihawkGen: небольшая нейросеть MihawkGen (GPL, автор Mihawk) работает рядом, и её изображение подмешивается там, где её движение подходит лучше. MihawkGen: только нейросеть. Обе работают на любой видеокарте с Vulkan. VeyAmux + MihawkGen — по умолчанию: меньше всего шума на мелких деталях, примерно на 1,5 мс больше на кадр в 4K.",
         "vxFg": "От 2× до 4× (бесплатно)",

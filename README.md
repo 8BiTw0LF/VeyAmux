@@ -492,6 +492,11 @@ needed for its own frame generation**, and everything else works without it:
     Engine CD, PlayStation, Nintendo 64, Nintendo DS, Dreamcast, PSP, Atari 2600, Atari 7800, Atari Lynx, Neo Geo
     Pocket (Color), WonderSwan (Color) and arcade. On the Nintendo DS the mouse or the touchscreen on the game's
     picture is the DS touchscreen.
+  - **Light guns (arcade):** in FinalBurn Neo's gun games, players 1 and 2 become light guns. A PC light gun that
+    works as a mouse (Retro Shooter, Sinden, GUN4IR, AimTrak) or the mouse itself aims: the trigger (left button)
+    shoots, reload (right button) shoots off screen, **1 / 5** are start / coin (**2 / 6** for player 2). Two guns are
+    read from their own devices when `/dev/input` is readable (the `input` group); the gun fired first is player 1.
+    *Light guns* and *Crosshair* are in the menu while an arcade game runs.
   - **Emulators:** found or fetched by themselves (libretro cores; your own RetroArch's are used first). Some need
     BIOS files (PlayStation's is optional, Mega-CD, Saturn and PC Engine CD need theirs): put them in the folder
     *BIOS* opens, or anywhere in your games folder.

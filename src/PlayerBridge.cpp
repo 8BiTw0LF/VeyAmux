@@ -1,4 +1,5 @@
 #include "PlayerBridge.h"
+#include "LightGun.h"
 #include "GameLibrary.h"
 #include <QPixmap>
 #include <QCursor>
@@ -411,6 +412,7 @@ void PlayerBridge::setPointerHidden(bool hidden) {
 
 PlayerBridge::~PlayerBridge() {
     saveSettings();
+    veyamux::lightgun::stop();
     veyamux::remoteplay::setRumbleCallback({});
     veyamux::moonlight::setRumbleCallback({});
     veyamux::xcloud::setRumbleCallback({});

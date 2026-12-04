@@ -379,13 +379,28 @@ Window {
 
     // Click / hover / double-click on the video; in the demo scene, dragging looks around
     MouseArea {
+        id: videoMouse
         anchors.fill: parent
         hoverEnabled: true
-        acceptedButtons: Qt.LeftButton
+        acceptedButtons: gunMode ? Qt.LeftButton | Qt.RightButton | Qt.MiddleButton | Qt.BackButton | Qt.ForwardButton : Qt.LeftButton
         enabled: player.hasMedia
         property real lx: 0
         property real ly: 0
-        cursorShape: player.demoActive && pressed ? Qt.ClosedHandCursor : win.controlsShown ? Qt.ArrowCursor : Qt.BlankCursor
+        cursorShape: gunMode ? (player.retroCrosshair ? Qt.CrossCursor : Qt.BlankCursor)
+                   : player.demoActive && pressed ? Qt.ClosedHandCursor : win.controlsShown ? Qt.ArrowCursor : Qt.BlankCursor
+        // an arcade gun game: the pointer (a light gun is an absolute mouse) is player 1's gun: left trigger, right
+        // reload, middle the gun's extra button. It does not bring up the controls (the gun moves all the time).
+        readonly property bool gunMode: (player.retroGuns & 1) !== 0 && !win.panelOpen
+        function gunAt(m) { player.retroGunMouse((m.x - (width - pw) / 2) / pw, (m.y - (height - ph) / 2) / ph, m.buttons) }
+        // where the picture lies on the screen, for guns read from their own devices (they point at the screen)
+        Timer {
+            interval: 1000; repeat: true; triggeredOnStart: true; running: player.retroGuns !== 0
+            onTriggered: {
+                const ma = videoMouse, p = ma.mapToGlobal((ma.width - ma.pw) / 2, (ma.height - ma.ph) / 2)
+                player.setGunView((p.x - Screen.virtualX) / Screen.width, (p.y - Screen.virtualY) / Screen.height,
+                                  ma.pw / Screen.width, ma.ph / Screen.height)
+            }
+        }
         // a PlayStation stream: the picture is the controller's touchpad (Remote Play -> Controller); a short tap with
         // little movement also presses it
         readonly property bool padTouch: player.psStreaming && player.psTouchpad && !win.panelOpen
@@ -405,12 +420,14 @@ Window {
         onWheel: (w) => { if (webInput) { player.webWheel(-w.angleDelta.y); w.accepted = true } else w.accepted = false }
         property double pressAt: 0
         onPressed: (m) => {
+            if (gunMode) { gunAt(m); return }
             if (webInput) webAt(m, "down")
             lx = m.x; ly = m.y
             if (padTouch) { pressAt = Date.now(); player.psTouch(0, true, m.x / width, m.y / height) }
             if (dsTouch) dsAt(m, true)
         }
         onReleased: (m) => {
+            if (gunMode) { gunAt(m); return }
             if (webInput) webAt(m, "up")
             if (dsTouch) dsAt(m, false)
             if (!padTouch) return
@@ -420,6 +437,7 @@ Window {
         }
         onPositionChanged: (m) => {
             if (player.syntheticMove()) return   // gamescope keep-alive, not the user
+            if (gunMode) { gunAt(m); return }
             wake()
             if (pressed && padTouch) player.psTouch(0, true, m.x / width, m.y / height)
             if (pressed && dsTouch) dsAt(m, true)
@@ -429,11 +447,13 @@ Window {
         // a tap on a touchscreen (Steam Deck) only shows the controls with the menu button; a mouse click pauses
         // (System -> Click and touch: pause, only the controls, or nothing)
         onClicked: (m) => {
+            if (gunMode) return
             if (padTouch || dsTouch || webInput || player.clickAction === 2) return
             if (player.clickAction === 0 && !player.demoActive && !player.retroActive && m.source === Qt.MouseEventNotSynthesized) player.togglePlay()
             wake()
         }
         onDoubleClicked: (m) => {
+            if (gunMode) return
             if (padTouch || dsTouch || webInput || player.clickAction === 2) return
             if (player.clickAction === 0 && !player.demoActive && !player.retroActive && m.source === Qt.MouseEventNotSynthesized) player.togglePlay()
             win.visibility = fs ? Window.Windowed : Window.FullScreen
@@ -1041,6 +1061,9 @@ Window {
             case Qt.Key_Z: return "b"; case Qt.Key_X: return "a"; case Qt.Key_A: return "y"; case Qt.Key_S: return "x"
             case Qt.Key_Q: return "l"; case Qt.Key_W: return "r"; case Qt.Key_Return: case Qt.Key_Enter: return "start"
             case Qt.Key_Shift: return "select"
+            }
+            if (player.retroArcade) switch (k) {   // an arcade's own keys (MAME's; light guns send them): 1 / 2 start, 5 / 6 coin
+            case Qt.Key_1: return "start"; case Qt.Key_5: return "select"; case Qt.Key_2: return "start2"; case Qt.Key_6: return "select2"
             }
             return ""
         }

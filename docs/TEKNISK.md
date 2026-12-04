@@ -1022,3 +1022,18 @@ pixel når tælleren ≥ `kStaticFrames` (6), eller når den er uændret nu og e
 indre af tykke HUD-streger). Tælleren nulstilles ved reset. Brugerens klip (1080p-udsnit): prikker 639/729/983/816 →
 117/217/425/85; en fast tekst over billedet står stille når den er lært; PSNR på de seks klip uændret eller bedre
 (skov 52,0 → 53,3 dB).
+
+**Lyspistoler (arkade).** `Game::lightgun` (indstilling `games/<system>/lightgun`, standard til; `.../crosshair` viser
+markøren som sigtekorn). Efter indlæsning sætter `Libretro.cpp` spiller 1 og 2 til kernens lyspistol-enhed (fra
+`SET_CONTROLLER_INFO`, FBNeo: `RETRO_DEVICE_LIGHTGUN`); navngiver kernens `SET_INPUT_DESCRIPTORS` derefter en lyspistol
+for den port, er spilleren en pistol, ellers sættes den tilbage til joypad (spil uden pistol, eller kun én). (Rettet
+samtidig: `SET_INPUT_DESCRIPTORS` og `SET_CONTROLLER_INFO` faldt før igennem til `SET_MEMORY_MAPS` og blev læst som et
+hukommelseskort.) `RETRO_DEVICE_LIGHTGUN`: `SCREEN_X/Y` −0x7fff..0x7fff over spillets billede, `IS_OFFSCREEN` uden for
+billedet eller med reload (skud uden for skærmen, sådan lader de fleste pistolspil om), `TRIGGER`, `RELOAD`, `AUX_A/B/C`
+(også controllerens A / B / Y), `START`/`SELECT` (også tastatur og controller), d-pad fra controlleren. Tastaturet i
+arkadespil: 1 / 5 start / mønt for spiller 1, 2 / 6 for spiller 2 (`setKeys` bit 16-31). Kilder: vinduets markør
+(QML `retroGunMouse`, venstre/højre/midter/tilbage/frem) som spiller 1, eller `LightGun.cpp`: evdev-enheder med absolut
+X/Y og BTN_LEFT, ikke touchscreen/touchpad/tablet/controller (INPUT_PROP_DIRECT, BTN_TOUCH, BTN_TOOL_*, BTN_SOUTH);
+spiller efter første aftræk; skærmkoordinater omregnes med billedets plads på skærmen (`setGunView`, QML hvert sekund).
+Når en evdev-pistol har en spiller, ignoreres vinduets markør. Delt hukommelse: `gunPos[2]`, `gunBtn[2]`, `infoGuns`.
+Test: `tests/gun_core.c` i `veyamux-retro-test` (position, aftræk, reload, start; i underprocessen).

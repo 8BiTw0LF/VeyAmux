@@ -156,6 +156,14 @@ Rectangle {
             onClicked: player.retroRewind = !player.retroRewind }
         Text { visible: player.retroActive; width: parent.width; wrapMode: Text.Wrap; font.family: Theme.font; color: Theme.dim; font.pixelSize: 12
             text: tr("runAheadHint") + " " + (player.retroRewindOnL2 ? tr("rewindHintL2") : tr("rewindHintKey")) }
+        // arcade: light guns (players 1 and 2 in gun games, from the next start) and the crosshair
+        Item { visible: player.retroArcade; width: parent.width; height: 1 }
+        Btn { visible: player.retroArcade; text: tr("lightgun") + (player.retroLightgun ? " ✓" : ""); opacity: player.retroLightgun ? 1 : 0.6
+            onClicked: player.retroLightgun = !player.retroLightgun }
+        Btn { visible: player.retroArcade && player.retroLightgun; text: tr("crosshair") + (player.retroCrosshair ? " ✓" : ""); opacity: player.retroCrosshair ? 1 : 0.6
+            onClicked: player.retroCrosshair = !player.retroCrosshair }
+        Text { visible: player.retroArcade; width: parent.width; wrapMode: Text.Wrap; font.family: Theme.font; color: Theme.dim; font.pixelSize: 12
+            text: tr("lightgunHint") + (player.retroGunInfo !== "" ? " " + tr("lightgunFound") + " " + player.retroGunInfo : "") }
         // the emulator for this system (from the next start), when it has more than one
         Item { visible: player.retroActive && player.retroCores.length > 1; width: parent.width; height: 1 }
         Text { visible: player.retroActive && player.retroCores.length > 1; height: 38; verticalAlignment: Text.AlignVCenter; font.family: Theme.font
