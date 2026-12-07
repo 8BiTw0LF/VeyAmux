@@ -58,6 +58,13 @@ Item {
         else if (q.y + it.height > grid.height - m) grid.contentY = Math.min(bottom, grid.contentY + q.y + it.height - grid.height + m)
     }
 
+    // a plain picture of each system's kind of machine (no makers' logos): its controller, handheld, disc or cabinet
+    readonly property var systemIcons: ({
+        nes: "pad8", sms: "pad8", fds: "floppy", snes: "pad16", md: "pad6", saturn: "pad6", "32x": "cart", sg1000: "cart",
+        segacd: "disc", pcecd: "disc", pce: "console", psx: "padgrip", n64: "pad3", dc: "padvmu", nds: "dual", vb: "visor",
+        gb: "handheld", gbc: "handheld", ngp: "handheld", ngpc: "handheld", ws: "handheld", wsc: "handheld",
+        gba: "handwide", gg: "handwide", lynx: "handwide", psp: "handwide", a2600: "stick", a7800: "stick", arcade: "cabinet"
+    })
     function sourceName(s) {
         if (s.kind === "local") return tr("mediaLocal")
         if (s.id === "recent") return tr("gamesRecent")
@@ -65,7 +72,8 @@ Item {
         return s.name
     }
     function sourceIcon(s) {
-        if (!isMedia) return s.id === "recent" ? "icons/restore.svg" : s.id === "lightgun" ? "icons/crosshair.svg" : "icons/joystick.svg"
+        if (!isMedia) return s.id === "recent" ? "icons/restore.svg" : s.id === "lightgun" ? "icons/crosshair.svg"
+                           : "icons/sys-" + (systemIcons[s.id] || "pad8") + ".svg"
         return s.kind === "local" ? "icons/folder.svg" : "icons/tv.svg"
     }
     function itemTitle(it) { return it.virtual ? tr(it.title) : it.kind === "action" ? tr("mediaAddFolder") : it.title }
@@ -369,7 +377,7 @@ Item {
                         gradient: Theme.sunset
                         Image { anchors.centerIn: parent; width: 30 * lib.k; height: width; sourceSize: Qt.size(64, 64)
                             source: cell.modelData.kind === "action" ? "icons/plus.svg" : cell.modelData.kind === "folder" ? (cell.modelData.title === "mediaResume" || cell.modelData.title === "mediaRecent" ? "icons/restore.svg" : cell.modelData.title === "mediaGenres" ? "icons/image.svg" : "icons/folder.svg")
-                                  : cell.modelData.kind === "game" ? "icons/joystick.svg" : "icons/play.svg" }
+                                  : cell.modelData.kind === "game" ? "icons/sys-" + (lib.systemIcons[cell.modelData.system] || "pad8") + ".svg" : "icons/play.svg" }
                     }
                     // watched / how far
                     Rectangle {
