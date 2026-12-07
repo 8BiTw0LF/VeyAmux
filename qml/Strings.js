@@ -8,6 +8,8 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "recDirect": "GPU-direct recording (experimental)",
+        "recDirectHint": "The hardware encoder (VA-API) reads the picture straight from graphics memory, with no copies through the processor. Lower CPU load, most noticeable in 4K. If the driver does not allow it, VeyAmux copies as before.",
         "camTitle": "Webcam",
         "camHint": "Your camera in a corner of recordings, the instant replay and the stream. It is not shown on the screen, and the camera only runs while one of those is on.",
         "camNone": "None",
@@ -555,6 +557,8 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "recDirect": "GPU-direkte optagelse (eksperimentel)",
+        "recDirectHint": "Hardware-encoderen (VA-API) læser billedet direkte fra grafikhukommelsen, uden kopier gennem processoren. Mindre CPU-belastning, mest mærkbart i 4K. Tillader driveren det ikke, kopierer VeyAmux som før.",
         "camTitle": "Webcam",
         "camHint": "Dit kamera i et hjørne af optagelser, instant replay og streamen. Det vises ikke på skærmen, og kameraet kører kun, mens en af dem er i gang.",
         "camNone": "Ingen",
@@ -1102,6 +1106,8 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "recDirect": "GPU-direkte Aufnahme (experimentell)",
+        "recDirectHint": "Der Hardware-Encoder (VA-API) liest das Bild direkt aus dem Grafikspeicher, ohne Kopien über den Prozessor. Weniger CPU-Last, am deutlichsten in 4K. Lässt der Treiber es nicht zu, kopiert VeyAmux wie bisher.",
         "camTitle": "Webcam",
         "camHint": "Deine Kamera in einer Ecke von Aufnahmen, dem Instant Replay und dem Stream. Auf dem Bildschirm wird sie nicht gezeigt, und die Kamera läuft nur, solange eines davon aktiv ist.",
         "camNone": "Keine",
@@ -1625,6 +1631,8 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "recDirect": "Grabación directa en GPU (experimental)",
+        "recDirectHint": "El codificador por hardware (VA-API) lee la imagen directamente de la memoria gráfica, sin copias por el procesador. Menos carga de CPU, sobre todo en 4K. Si el controlador no lo permite, VeyAmux copia como antes.",
         "camTitle": "Cámara web",
         "camHint": "Tu cámara en una esquina de las grabaciones, la repetición instantánea y la emisión. No se muestra en pantalla y la cámara solo funciona mientras alguna de ellas esté activa.",
         "camNone": "Ninguna",
@@ -2148,6 +2156,8 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "recDirect": "Enregistrement direct GPU (expérimental)",
+        "recDirectHint": "L'encodeur matériel (VA-API) lit l'image directement dans la mémoire graphique, sans copie par le processeur. Moins de charge CPU, surtout en 4K. Si le pilote ne le permet pas, VeyAmux copie comme avant.",
         "camTitle": "Webcam",
         "camHint": "Ta caméra dans un coin des enregistrements, du replay instantané et du stream. Elle n'apparaît pas à l'écran, et la caméra ne tourne que pendant l'un d'eux.",
         "camNone": "Aucune",
@@ -2671,6 +2681,8 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "recDirect": "GPU-direkt inspelning (experimentell)",
+        "recDirectHint": "Hårdvaruenkodern (VA-API) läser bilden direkt från grafikminnet, utan kopior via processorn. Lägre CPU-last, mest märkbart i 4K. Tillåter inte drivrutinen det kopierar VeyAmux som förut.",
         "camTitle": "Webbkamera",
         "camHint": "Din kamera i ett hörn av inspelningar, instant replay och streamen. Den visas inte på skärmen, och kameran körs bara medan någon av dem är igång.",
         "camNone": "Ingen",
@@ -3194,6 +3206,8 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "recDirect": "GPU-direkte opptak (eksperimentell)",
+        "recDirectHint": "Maskinvarekoderen (VA-API) leser bildet rett fra grafikkminnet, uten kopier gjennom prosessoren. Mindre CPU-belastning, mest merkbart i 4K. Tillater ikke driveren det, kopierer VeyAmux som før.",
         "camTitle": "Webkamera",
         "camHint": "Kameraet ditt i et hjørne av opptak, instant replay og strømmen. Det vises ikke på skjermen, og kameraet kjører bare mens en av dem er i gang.",
         "camNone": "Ingen",
@@ -3717,6 +3731,8 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "recDirect": "Запись напрямую с GPU (эксперимент.)",
+        "recDirectHint": "Аппаратный кодировщик (VA-API) читает кадр прямо из видеопамяти, без копирования через процессор. Меньше нагрузка на CPU, особенно в 4K. Если драйвер не позволяет, VeyAmux копирует как раньше.",
         "camTitle": "Веб-камера",
         "camHint": "Ваша камера в углу записей, мгновенного повтора и трансляции. На экране она не показывается и работает только пока идёт что-то из этого.",
         "camNone": "Нет",

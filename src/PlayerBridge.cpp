@@ -513,6 +513,7 @@ static QString stamp() { return QDateTime::currentDateTime().toString("yyyy-MM-d
 void PlayerBridge::updateRecordSource() {
     if (!liveVk_) return;
     liveVk_->setRecordFg(recWithFg() && !rec_->streaming());   // (a live stream: 60 fps at most, the real frames)
+    liveVk_->setRecordDmabuf(recDirect());
     const bool recording = rec_->active() && !protected_.load();
     // (the A/V sync measurement looks at the shown pictures' brightness the same way; nothing is kept)
     const int want = recording ? recHeight_ : avSync_.running() ? 360 : -1;
@@ -521,10 +522,13 @@ void PlayerBridge::updateRecordSource() {
     recSinkRec_ = recording;
     liveVk_->setRecord(want, want < 0 ? std::function<void(veyamux::EnhanceChain::RecFrame&&)>()
                                       : [this, recording, cam = cam_](veyamux::EnhanceChain::RecFrame&& f) {
-                                            avSync_.pushVideo(f.nv12.data(), f.w, f.h, f.w, f.t);
+                                            uint8_t* px = f.map ? f.map : f.nv12.data();
+                                            const int pitch = f.map ? f.pitch : f.w;
+                                            avSync_.pushVideo(px, f.w, f.h, pitch, f.t);
                                             if (!recording) return;
-                                            cam->drawNv12(f.nv12.data(), f.w, f.h);
-                                            rec_->pushVideo(std::move(f.nv12), f.w, f.h, f.t);
+                                            cam->drawNv12(px, f.w, f.h, pitch);
+                                            if (f.map) rec_->pushVideoDirect(f.map, f.pitch, f.fd, f.size, f.w, f.h, f.t, std::move(f.hold));
+                                            else rec_->pushVideo(std::move(f.nv12), f.w, f.h, f.t);
                                         });
     updateCam();
 }

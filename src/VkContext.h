@@ -51,6 +51,7 @@ public:
     // What the device was created with, beyond the basics (all off on GPUs/drivers that lack them):
     struct Caps {
         bool antiLag = false;            // VK_AMD_anti_lag (RADV from Mesa 26.3, AMD's own drivers)
+        bool dmabufExport = false;       // VK_KHR_external_memory_fd + VK_EXT_external_memory_dma_buf (GPU-direct recording)
         bool lowLatency2 = false;        // VK_NV_low_latency2 + VK_KHR_present_id (NVIDIA Reflex)
         bool presentWait = false;        // VK_KHR_present_id + VK_KHR_present_wait (capture-to-screen timing, debug)
         bool coopMatrix = false;         // VK_KHR_cooperative_matrix (matrix units: RDNA 3/4, NVIDIA tensor cores, Intel XMX)
@@ -98,6 +99,8 @@ public:
     int slot() const { return slot_; }   // the slot of the frame being recorded (its earlier use has finished)
     // A device-local buffer (not mapped), e.g. scratch memory for FSR 4. Free with vkDestroyBuffer + vkFreeMemory.
     bool createDeviceBuffer(VkDeviceSize size, VkBufferUsageFlags usage, VkBuffer& buf, VkDeviceMemory& mem);
+    // a host-visible buffer whose memory is also a DMA-BUF (fd, owned by the caller) that another API (VA-API) can read
+    BufferRes createExportBuffer(VkDeviceSize size, VkBufferUsageFlags usage, int& fd);
     void computeBarrier();   // compute/transfer -> compute/transfer
     void dispatch(VkPipeline pipeline,
                   const ImageRes* const* sampled, uint32_t sampledCount,

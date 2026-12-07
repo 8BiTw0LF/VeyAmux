@@ -14,6 +14,7 @@ extern "C" {
 #include <libavformat/avformat.h>
 #include <libavutil/channel_layout.h>
 #include <libavutil/hwcontext.h>
+#include <libavutil/hwcontext_drm.h>
 #include <libavutil/opt.h>
 #include <libswscale/swscale.h>
 }
@@ -246,6 +247,55 @@ void Recorder::pushVideo(std::vector<uint8_t>&& nv12, int w, int h, Clock::time_
     j.nv12 = std::move(nv12); j.w = w; j.h = h; j.t = t;
     queue_.push_back(std::move(j));
     qcv_.notify_one();
+}
+
+void Recorder::pushVideoDirect(const uint8_t* map, int pitch, int fd, size_t size, int w, int h, Clock::time_point t,
+                               std::shared_ptr<void> hold) {
+    if (!active() || w < 2 || h < 2 || !map) return;
+    std::lock_guard l(qm_);
+    int pendingVideo = 0;
+    for (auto& j : queue_) pendingVideo += j.audio ? 0 : 1;
+    if (pendingVideo >= 8) return;
+    Job j;
+    j.map = map; j.pitch = pitch; j.fd = fd; j.size = size; j.hold = std::move(hold); j.w = w; j.h = h; j.t = t;
+    queue_.push_back(std::move(j));
+    qcv_.notify_one();
+}
+
+// the GPU's NV12 copy as a VA-API surface (no copy): a DRM PRIME frame mapped onto the encoder's frames context
+bool Recorder::mapDirect(Job& j, AVFrame*& hw) {
+    struct Box { AVDRMFrameDescriptor d; std::shared_ptr<void> hold; };
+    auto* box = new Box{};
+    box->hold = j.hold;
+    AVDRMFrameDescriptor& d = box->d;
+    d.nb_objects = 1;
+    d.objects[0].fd = j.fd;
+    d.objects[0].size = j.size;
+    d.objects[0].format_modifier = 0;   // DRM_FORMAT_MOD_LINEAR
+    d.nb_layers = 1;
+    d.layers[0].format = ('N') | ('V' << 8) | ('1' << 16) | (uint32_t('2') << 24);   // DRM_FORMAT_NV12
+    d.layers[0].nb_planes = 2;
+    d.layers[0].planes[0] = {0, 0, ptrdiff_t(j.pitch)};
+    d.layers[0].planes[1] = {0, ptrdiff_t(j.pitch) * j.h, ptrdiff_t(j.pitch)};
+    AVFrame* drm = av_frame_alloc();
+    drm->format = AV_PIX_FMT_DRM_PRIME;
+    drm->width = j.w; drm->height = j.h;
+    drm->data[0] = reinterpret_cast<uint8_t*>(&box->d);
+    drm->buf[0] = av_buffer_create(reinterpret_cast<uint8_t*>(box), sizeof(Box), [](void*, uint8_t* p) { delete reinterpret_cast<Box*>(p); },
+                                   nullptr, AV_BUFFER_FLAG_READONLY);
+    if (!drm->buf[0]) { delete box; av_frame_free(&drm); return false; }
+    hw = av_frame_alloc();
+    hw->format = AV_PIX_FMT_VAAPI;
+    hw->hw_frames_ctx = av_buffer_ref(hwFrames_);
+    const int r = av_hwframe_map(hw, drm, AV_HWFRAME_MAP_READ);
+    av_frame_free(&drm);   // (the mapping keeps its own reference while the encoder needs it)
+    if (r < 0) {
+        av_frame_free(&hw);
+        char e[128]; av_strerror(r, e, sizeof e);
+        message(std::string("GPU-direct recording not possible here (") + e + "); copying instead", false);
+        return false;
+    }
+    return true;
 }
 
 void Recorder::pushRgba(const uint8_t* rgba, int w, int h, int stride, int maxHeight, Clock::time_point t) {
@@ -659,10 +709,28 @@ void Recorder::encodeVideo(Job& j) {
     const int64_t pts = av_rescale_q(std::chrono::duration_cast<std::chrono::microseconds>(j.t - t0_).count(), AVRational{1, 1000000}, kVideoTb);
     if (pts <= lastVPts_) return;   // same picture again (redraw) or out of order
     lastVPts_ = pts;
+    if (j.map && hwFrames_ && !directFailed_) {   // GPU-direct
+        AVFrame* hw = nullptr;
+        if (mapDirect(j, hw)) {
+            directUsed_ = true;
+            hw->pts = pts;
+            hw->color_range = AVCOL_RANGE_MPEG;
+            hw->colorspace = AVCOL_SPC_BT709;
+            hw->pict_type = forceKey_ ? AV_PICTURE_TYPE_I : AV_PICTURE_TYPE_NONE;
+            forceKey_ = false;
+            if (avcodec_send_frame(venc_, hw) >= 0) drainVideo();
+            av_frame_free(&hw);
+            return;
+        }
+        directFailed_ = true;
+        directUsed_ = false;
+    }
     if (av_frame_make_writable(swFrame_) < 0) return;
-    for (int y = 0; y < j.h; ++y) std::memcpy(swFrame_->data[0] + size_t(y) * swFrame_->linesize[0], j.nv12.data() + size_t(y) * j.w, size_t(j.w));
-    const uint8_t* uv = j.nv12.data() + size_t(j.w) * j.h;
-    for (int y = 0; y < j.h / 2; ++y) std::memcpy(swFrame_->data[1] + size_t(y) * swFrame_->linesize[1], uv + size_t(y) * j.w, size_t(j.w));
+    const uint8_t* src = j.map ? j.map : j.nv12.data();
+    const size_t pitch = j.map ? size_t(j.pitch) : size_t(j.w);
+    for (int y = 0; y < j.h; ++y) std::memcpy(swFrame_->data[0] + size_t(y) * swFrame_->linesize[0], src + size_t(y) * pitch, size_t(j.w));
+    const uint8_t* uv = src + pitch * j.h;
+    for (int y = 0; y < j.h / 2; ++y) std::memcpy(swFrame_->data[1] + size_t(y) * swFrame_->linesize[1], uv + size_t(y) * pitch, size_t(j.w));
     swFrame_->pts = pts;
     swFrame_->color_range = AVCOL_RANGE_MPEG;
     swFrame_->colorspace = AVCOL_SPC_BT709;

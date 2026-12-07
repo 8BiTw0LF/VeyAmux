@@ -241,6 +241,11 @@ bool VkContext::finishInit(std::string& error, bool shared) {
         for (const char* e : {"VK_EXT_subgroup_size_control", "VK_KHR_shader_float16_int8", "VK_KHR_16bit_storage",
                                "VK_KHR_get_memory_requirements2", "VK_KHR_dedicated_allocation"})
             if (has(e)) devExts.push_back(e);
+        if (has(VK_KHR_EXTERNAL_MEMORY_FD_EXTENSION_NAME) && has(VK_EXT_EXTERNAL_MEMORY_DMA_BUF_EXTENSION_NAME)) {
+            devExts.push_back(VK_KHR_EXTERNAL_MEMORY_FD_EXTENSION_NAME);
+            devExts.push_back(VK_EXT_EXTERNAL_MEMORY_DMA_BUF_EXTENSION_NAME);
+            caps_.dmabufExport = true;
+        }
     }
     dci.enabledExtensionCount = uint32_t(devExts.size());
     dci.ppEnabledExtensionNames = devExts.data();
@@ -252,7 +257,8 @@ bool VkContext::finishInit(std::string& error, bool shared) {
             for (const char* o : {VK_AMD_ANTI_LAG_EXTENSION_NAME, VK_KHR_PRESENT_ID_EXTENSION_NAME, VK_NV_LOW_LATENCY_2_EXTENSION_NAME,
                                   VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME, VK_EXT_COOPERATIVE_MATRIX_MAINTENANCE_1_EXTENSION_NAME,
                                   VK_EXT_SHADER_FLOAT8_EXTENSION_NAME, VK_KHR_PERFORMANCE_QUERY_EXTENSION_NAME,
-                                  VK_KHR_PRESENT_WAIT_EXTENSION_NAME})
+                                  VK_KHR_PRESENT_WAIT_EXTENSION_NAME, VK_KHR_EXTERNAL_MEMORY_FD_EXTENSION_NAME,
+                                  VK_EXT_EXTERNAL_MEMORY_DMA_BUF_EXTENSION_NAME})
                 if (std::strcmp(e, o) == 0) return true;
             return false;
         }), devExts.end());
@@ -371,6 +377,47 @@ BufferRes VkContext::createBuffer(VkDeviceSize size, VkBufferUsageFlags usage, b
         return {};
     }
     vkBindBufferMemory(device_, r.buffer, r.memory, 0);
+    vkMapMemory(device_, r.memory, 0, VK_WHOLE_SIZE, 0, &r.mapped);
+    return r;
+}
+
+BufferRes VkContext::createExportBuffer(VkDeviceSize size, VkBufferUsageFlags usage, int& fd) {
+    fd = -1;
+    BufferRes r;
+    if (!caps_.dmabufExport) return r;
+    auto getFd = reinterpret_cast<PFN_vkGetMemoryFdKHR>(vkGetDeviceProcAddr(device_, "vkGetMemoryFdKHR"));
+    if (!getFd) return r;
+    r.size = size;
+    VkExternalMemoryBufferCreateInfo eb{VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_BUFFER_CREATE_INFO};
+    eb.handleTypes = VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT;
+    VkBufferCreateInfo bi{VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO};
+    bi.pNext = &eb;
+    bi.size = size;
+    bi.usage = usage;
+    bi.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+    if (vkCreateBuffer(device_, &bi, nullptr, &r.buffer) != VK_SUCCESS) return {};
+    VkMemoryRequirements mr;
+    vkGetBufferMemoryRequirements(device_, r.buffer, &mr);
+    const uint32_t mt = findMemoryType(mr.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+    if (mt == UINT32_MAX) { vkDestroyBuffer(device_, r.buffer, nullptr); return {}; }
+    VkExportMemoryAllocateInfo ex{VK_STRUCTURE_TYPE_EXPORT_MEMORY_ALLOCATE_INFO};
+    ex.handleTypes = VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT;
+    VkMemoryDedicatedAllocateInfo ded{VK_STRUCTURE_TYPE_MEMORY_DEDICATED_ALLOCATE_INFO};
+    ded.buffer = r.buffer;
+    ex.pNext = &ded;
+    VkMemoryAllocateInfo ai{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
+    ai.pNext = &ex;
+    ai.allocationSize = mr.size;
+    ai.memoryTypeIndex = mt;
+    if (VkResult ar = vkAllocateMemory(device_, &ai, nullptr, &r.memory); ar != VK_SUCCESS) {
+        static bool told = false;
+        if (!told) { told = true; std::fprintf(stderr, "DMA-BUF buffer: the driver refused the memory (%d)\n", int(ar)); }
+        vkDestroyBuffer(device_, r.buffer, nullptr); return {}; }
+    vkBindBufferMemory(device_, r.buffer, r.memory, 0);
+    VkMemoryGetFdInfoKHR gi{VK_STRUCTURE_TYPE_MEMORY_GET_FD_INFO_KHR};
+    gi.memory = r.memory;
+    gi.handleType = VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT;
+    if (getFd(device_, &gi, &fd) != VK_SUCCESS || fd < 0) { fd = -1; destroy(r); return {}; }
     vkMapMemory(device_, r.memory, 0, VK_WHOLE_SIZE, 0, &r.mapped);
     return r;
 }

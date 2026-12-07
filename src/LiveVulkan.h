@@ -73,7 +73,9 @@ public:
     void setStream(int maxHeight, std::function<void(QImage, int)> sink);
     // Recording: maxHeight -1 = off, 0 = original. The sink gets every displayed picture as NV12 (worker thread).
     void setRecord(int maxHeight, std::function<void(veyamux::EnhanceChain::RecFrame&&)> sink);
-    void setRecordFg(bool on) { chain_->setRecordFg(on); }   // frame generation's in-between frames in the recording
+    void setRecordFg(bool on) { chain_->setRecordFg(on); }
+    void setRecordDmabuf(bool on) { chain_->setRecordDmabuf(on); }   // GPU-direct recording (VA-API reads the GPU's copy)
+    bool recordDmabufPossible() const { return chain_->recordDmabufPossible(); }   // frame generation's in-between frames in the recording
     // Comparison clips (EnhanceChain::setCompare): 0 off, 1 split, 2 side by side, 3 vertical, 4 reveal; labels RGBA8888.
     void setCompare(int mode, const QImage& labelOriginal = QImage(), const QImage& labelVeyamux = QImage());
     // The next displayed picture at full size, delivered once to the callback (worker thread).

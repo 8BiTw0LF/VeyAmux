@@ -86,7 +86,8 @@ void Webcam::place(int w, int h, int camW, int camH, int corner, int sizePct, in
     x &= ~1; y &= ~1;
 }
 
-void Webcam::drawNv12(uint8_t* nv12, int w, int h) {
+void Webcam::drawNv12(uint8_t* nv12, int w, int h, int pitch) {
+    if (pitch <= 0) pitch = w;
     if (!nv12 || w < 16 || h < 16) return;
     uint64_t gen = 0;
     QImage cam = latest(gen);
@@ -120,9 +121,9 @@ void Webcam::drawNv12(uint8_t* nv12, int w, int h) {
         nvGen_ = gen; nvW_ = w; nvH_ = h; nvPw_ = pw; nvPh_ = ph;
     }
     uint8_t* Y = nv12;
-    uint8_t* UV = nv12 + size_t(w) * h;
-    for (int j = 0; j < ph; ++j) std::copy_n(&nvY_[size_t(j) * pw], pw, Y + size_t(y + j) * w + x);
-    for (int j = 0; j < ph / 2; ++j) std::copy_n(&nvUV_[size_t(j) * pw], pw, UV + size_t(y / 2 + j) * w + x);
+    uint8_t* UV = nv12 + size_t(pitch) * h;
+    for (int j = 0; j < ph; ++j) std::copy_n(&nvY_[size_t(j) * pw], pw, Y + size_t(y + j) * pitch + x);
+    for (int j = 0; j < ph / 2; ++j) std::copy_n(&nvUV_[size_t(j) * pw], pw, UV + size_t(y / 2 + j) * pitch + x);
 }
 
 void Webcam::draw(QImage& img) {

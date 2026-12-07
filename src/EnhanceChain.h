@@ -3,6 +3,7 @@
 #pragma once
 #include <chrono>
 #include <atomic>
+#include <memory>
 #include <mutex>
 #include "FsrUpscaler.h"
 #include "Fsr4Upscaler.h"
@@ -170,7 +171,14 @@ public:
 
     // Recording (live path): when maxHeight >= 0 every displayed image is converted to NV12 at that height
     // (0 = original size) and copied to host memory, like the OBS stream. pollRecord() returns the finished copies.
-    struct RecFrame { std::vector<uint8_t> nv12; int w = 0, h = 0; std::chrono::steady_clock::time_point t{}; };
+    // nv12 (tightly packed), or GPU-direct: 'map' points at the NV12 picture in GPU memory (rows 'pitch' bytes apart, the
+    // UV plane at pitch*h) that is also the DMA-BUF 'fd'; it stays valid while 'hold' lives (the encoder reads it there)
+    struct RecFrame {
+        std::vector<uint8_t> nv12; int w = 0, h = 0; std::chrono::steady_clock::time_point t{};
+        uint8_t* map = nullptr; int pitch = 0; int fd = -1; size_t size = 0; std::shared_ptr<void> hold;
+    };
+    void setRecordDmabuf(bool on) { recDmabuf_ = on; }
+    bool recordDmabufPossible() const { return ctx_.caps().dmabufExport; }
     void setRecordMaxHeight(int h) { recMaxH_ = h; }
     // the recording (and the replay) also gets frame generation's in-between frames, at their own times between the
     // real ones, so it is as smooth as the screen (VeyAmux's own interpolation; not with a comparison clip)
@@ -201,11 +209,17 @@ private:
     struct RecSlot {
         ImageRes y, uv; BufferRes buf; VkEvent ev = VK_NULL_HANDLE;
         bool pending = false; uint64_t seq = 0; std::chrono::steady_clock::time_point t{};
+        // GPU-direct: buf is a DMA-BUF (fd), rows 'pitch' apart; 'held' while the encoder still reads it
+        int fd = -1; uint32_t pitch = 0; std::shared_ptr<std::atomic<bool>> held;
+        bool direct = false;   // made for GPU-direct (even if the driver then refused the memory)
+        bool busy() const { return pending || (held && held->load()); }
     };
     static constexpr int kRecSlots = 12;   // (with frame generation up to 4 frames per real one)
     RecSlot rec_[kRecSlots];
     std::atomic<int> recMaxH_{-1};
     std::atomic<bool> recFg_{true};
+    std::atomic<bool> recDmabuf_{false};
+    bool recDmabufWarned_ = false;
     const ImageRes* fgShownRec_ = nullptr;   // the last in-between frame shown (fgOut_ or its HUD-locked copy)
     std::chrono::steady_clock::time_point recRealT_{};   // the last real frame given to the recording
     uint64_t recSeq_ = 0;

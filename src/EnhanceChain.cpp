@@ -1,4 +1,6 @@
 #include "EnhanceChain.h"
+#include <thread>
+#include <unistd.h>
 #include "SmaaLookupTables.h"
 #include "../third_party/nis/NIS_Config.h"
 #include <algorithm>
@@ -1029,16 +1031,29 @@ void EnhanceChain::recordRec(VkCommandBuffer cb, const ImageRes& src, std::chron
     tw = std::max(2, tw & ~1); th = std::max(2, th & ~1);
     std::lock_guard l(streamM_);
     RecSlot* slot = nullptr;
-    for (auto& sl : rec_) if (!sl.pending) { slot = &sl; break; }
+    for (auto& sl : rec_) if (!sl.busy()) { slot = &sl; break; }
     if (!slot) return;   // the encoder is behind: this frame is dropped from the recording only
-    if (slot->y.width != uint32_t(tw) || slot->y.height != uint32_t(th)) {
+    // GPU-direct: the NV12 copy goes into memory the encoder reads itself (rows 256-byte aligned, as VA-API imports them)
+    const bool direct = recDmabuf_.load() && ctx_.caps().dmabufExport;
+    if (slot->y.width != uint32_t(tw) || slot->y.height != uint32_t(th) || direct != slot->direct) {
         ctx_.destroy(slot->y); ctx_.destroy(slot->uv); ctx_.destroy(slot->buf);
+        if (slot->fd >= 0) { ::close(slot->fd); slot->fd = -1; }
         const VkImageUsageFlags u = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
         slot->y = ctx_.createImage(uint32_t(tw), uint32_t(th), VK_FORMAT_R8_UNORM, u);
         slot->uv = ctx_.createImage(uint32_t(tw / 2), uint32_t(th / 2), VK_FORMAT_R8G8_UNORM, u);
-        slot->buf = ctx_.createBuffer(VkDeviceSize(tw) * th * 3 / 2, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true);
+        slot->pitch = uint32_t(tw);
+        slot->direct = direct;
+        if (direct) {
+            const uint32_t pitch = (uint32_t(tw) + 255u) & ~255u;
+            slot->buf = ctx_.createExportBuffer(VkDeviceSize(pitch) * th * 3 / 2, VK_BUFFER_USAGE_TRANSFER_DST_BIT, slot->fd);
+            if (slot->buf.buffer) slot->pitch = pitch;
+            else if (!recDmabufWarned_) { recDmabufWarned_ = true; std::fprintf(stderr, "Recording: no GPU-direct buffer; copying instead\n"); }
+        }
+        if (!slot->buf.buffer) slot->buf = ctx_.createBuffer(VkDeviceSize(tw) * th * 3 / 2, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true);
         if (!slot->y.image || !slot->uv.image || !slot->buf.buffer) {
-            ctx_.destroy(slot->y); ctx_.destroy(slot->uv); ctx_.destroy(slot->buf); return;
+            ctx_.destroy(slot->y); ctx_.destroy(slot->uv); ctx_.destroy(slot->buf);
+            if (slot->fd >= 0) { ::close(slot->fd); slot->fd = -1; }
+            return;
         }
     }
     if (!slot->ev) {
@@ -1050,8 +1065,10 @@ void EnhanceChain::recordRec(VkCommandBuffer cb, const ImageRes& src, std::chron
     VkBufferImageCopy c[2]{};
     c[0].imageSubresource = c[1].imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
     c[0].imageExtent = {uint32_t(tw), uint32_t(th), 1};
+    c[0].bufferRowLength = slot->pitch;
+    c[1].bufferRowLength = slot->pitch / 2;   // (texels of two bytes)
     vkCmdCopyImageToBuffer(cb, slot->y.image, VK_IMAGE_LAYOUT_GENERAL, slot->buf.buffer, 1, &c[0]);
-    c[1].bufferOffset = VkDeviceSize(tw) * th;
+    c[1].bufferOffset = VkDeviceSize(slot->pitch) * th;
     c[1].imageExtent = {uint32_t(tw / 2), uint32_t(th / 2), 1};
     vkCmdCopyImageToBuffer(cb, slot->uv.image, VK_IMAGE_LAYOUT_GENERAL, slot->buf.buffer, 1, &c[1]);
     VkMemoryBarrier hb{VK_STRUCTURE_TYPE_MEMORY_BARRIER};
@@ -1077,8 +1094,15 @@ void EnhanceChain::pollRecord(std::vector<RecFrame>& out) {
         vkInvalidateMappedMemoryRanges(ctx_.device(), 1, &r);
         RecFrame f;
         f.w = int(oldest->y.width); f.h = int(oldest->y.height); f.t = oldest->t;
-        const auto* p = static_cast<const uint8_t*>(oldest->buf.mapped);
-        f.nv12.assign(p, p + size_t(f.w) * f.h * 3 / 2);
+        auto* p = static_cast<uint8_t*>(oldest->buf.mapped);
+        if (oldest->fd >= 0) {   // GPU-direct: the encoder reads the slot's memory; it is busy until 'hold' goes
+            if (!oldest->held) oldest->held = std::make_shared<std::atomic<bool>>(false);
+            oldest->held->store(true);
+            f.map = p; f.pitch = int(oldest->pitch); f.fd = oldest->fd; f.size = size_t(oldest->buf.size);
+            f.hold = std::shared_ptr<void>(new int(0), [h = oldest->held](void* q) { delete static_cast<int*>(q); h->store(false); });
+        } else {
+            f.nv12.assign(p, p + size_t(f.w) * f.h * 3 / 2);
+        }
         vkResetEvent(ctx_.device(), oldest->ev);
         oldest->pending = false;
         out.push_back(std::move(f));
@@ -1133,8 +1157,18 @@ void EnhanceChain::releaseStream() {
     for (auto& sl : rec_) any = any || sl.y.image || sl.ev;
     if (!any) return;
     vkDeviceWaitIdle(ctx_.device());
+    // GPU-direct frames the encoder still holds: a moment for it to finish; any still held then are left alone (their
+    // memory is not freed under the encoder)
+    for (int i = 0; i < 100; ++i) {
+        bool held = false;
+        for (auto& sl : rec_) held = held || (sl.held && sl.held->load());
+        if (!held) break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
     for (auto& sl : rec_) {
+        if (sl.held && sl.held->load()) { std::fprintf(stderr, "Recording: a GPU-direct frame is still with the encoder; left as is\n"); sl = RecSlot{}; continue; }
         ctx_.destroy(sl.y); ctx_.destroy(sl.uv); ctx_.destroy(sl.buf);
+        if (sl.fd >= 0) ::close(sl.fd);
         if (sl.ev) vkDestroyEvent(ctx_.device(), sl.ev, nullptr);
         sl = RecSlot{};
     }

@@ -21,7 +21,7 @@ public:
     // corner 0 bottom right, 1 bottom left, 2 top right, 3 top left; size: the camera's width in % of the picture's
     void setLayout(int corner, int sizePct) { corner_ = corner; size_ = sizePct; }
     // draws the newest camera picture (worker threads): limited-range BT.709 NV12 (recordings) and RGB (the stream)
-    void drawNv12(uint8_t* nv12, int w, int h);
+    void drawNv12(uint8_t* nv12, int w, int h, int pitch = 0);   // pitch: bytes per row (0: w)
     void draw(QImage& img);
     // where it goes in a w x h picture (even numbers)
     // a picture as if the camera had delivered it (tests)

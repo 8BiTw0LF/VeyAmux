@@ -246,6 +246,8 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(QString micDevice READ micDevice WRITE setMicDevice NOTIFY micChanged)
     // a webcam in a corner of recordings, the replay and the stream ("" = none); corner 0-3; size in % of the width
     Q_PROPERTY(QString camDevice READ camDevice WRITE setCamDevice NOTIFY camChanged)
+    // GPU-direct recording (experimental): the encoder reads the GPU's picture itself (VA-API), no copies through the CPU
+    Q_PROPERTY(bool recDirect READ recDirect WRITE setRecDirect NOTIFY micChanged)
     Q_PROPERTY(int camCorner READ camCorner WRITE setCamCorner NOTIFY camChanged)
     Q_PROPERTY(int camSize READ camSize WRITE setCamSize NOTIFY camChanged)
     Q_PROPERTY(bool micDenoise READ micDenoise WRITE setMicDenoise NOTIFY micChanged)
@@ -766,6 +768,8 @@ public slots:
     void setMicOn(bool on) { QSettings().setValue("rec/mic", on); mic_.clearError(); updateMic(); emit micChanged(); }
     QString micDevice() const { return QSettings().value("rec/micDevice").toString(); }
     QString camDevice() const { return QSettings().value("cam/device").toString(); }
+    bool recDirect() const { return QSettings().value("rec/direct", false).toBool(); }
+    void setRecDirect(bool v) { QSettings().setValue("rec/direct", v); updateRecordSource(); emit micChanged(); }
     int camCorner() const { return QSettings().value("cam/corner", 0).toInt(); }
     int camSize() const { return QSettings().value("cam/size", 22).toInt(); }
     void setCamDevice(const QString& d) { QSettings().setValue("cam/device", d); cam_->stop(); updateCam(); emit camChanged(); }

@@ -62,6 +62,11 @@ public:
 
     // Input (any thread). NV12: Y plane w*h, then interleaved UV w*h/2, tightly packed. Even w/h.
     void pushVideo(std::vector<uint8_t>&& nv12, int w, int h, Clock::time_point t);
+    // GPU-direct (EnhanceChain::RecFrame): NV12 in GPU memory that is also the DMA-BUF fd, rows 'pitch' apart. A VA-API
+    // encoder reads it there without a copy; otherwise (or if the driver refuses it) it is copied from 'map'.
+    // 'hold' keeps the memory until the encoder is done with it.
+    void pushVideoDirect(const uint8_t* map, int pitch, int fd, size_t size, int w, int h, Clock::time_point t, std::shared_ptr<void> hold);
+    bool directUsed() const { return directUsed_.load(); }
     // Converts RGBA (sRGB) to NV12 on the CPU first (file playback path).
     void pushRgba(const uint8_t* rgba, int w, int h, int stride, int maxHeight, Clock::time_point t);
     // 48 kHz interleaved stereo s16; t = when the first sample was heard/captured.
@@ -77,6 +82,7 @@ public:
 private:
     struct Job {
         std::vector<uint8_t> nv12;    // or RGBA when rgba is set
+        const uint8_t* map = nullptr; int pitch = 0, fd = -1; size_t size = 0; std::shared_ptr<void> hold;   // GPU-direct
         int w = 0, h = 0, maxH = 0; bool rgba = false;
         Clock::time_point t; std::vector<int16_t> pcm; bool audio = false;
     };
@@ -132,6 +138,9 @@ private:
     int64_t aSamples_ = -1;          // next audio pts (samples)
     std::vector<float> aPend_[2];    // audio waiting for a full AAC frame
     bool forceKey_ = false;
+    bool directFailed_ = false;
+    std::atomic<bool> directUsed_{false};
+    bool mapDirect(Job& j, AVFrame*& hw);
     std::unique_ptr<Mux> rec_;
     std::unique_ptr<StreamOut> stream_;
     std::atomic<bool> streaming_{false};

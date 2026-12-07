@@ -5,6 +5,7 @@
 #include "EnhanceChain.h"
 #include <chrono>
 #include <cstdio>
+#include <thread>
 #include <vector>
 using namespace veyamux;
 int main(int argc, char** argv) {
@@ -90,6 +91,54 @@ int main(int argc, char** argv) {
         for (size_t i = 1; i < got.size(); ++i) if (got[i].t <= got[i - 1].t) ordered = false;
         std::printf("frame generation 3x, recorded: %zu frames from 6 real ones%s\n", got.size(), ordered ? ", in time order" : ", OUT OF ORDER");
         if (got.size() < 14 || !ordered) { std::fprintf(stderr, "frame generation's frames are missing from the recording\n"); ++failures; }
+        chain.setRecordMaxHeight(-1);
+    }
+    // GPU-direct recording: the NV12 copy lands in DMA-BUF memory (256-byte rows) with the same picture as the plain copy
+    {
+        s.frameGen = FrameGenMode::Off;
+        chain.setRecordMaxHeight(0);
+        auto once = [&](bool direct, int i) {
+            chain.setRecordDmabuf(direct);
+            std::vector<EnhanceChain::RecFrame> got;
+            std::vector<uint8_t> nv12(tight, 128);
+            for (int y = 0; y < H; ++y) for (int x = 0; x < W; ++x) nv12[size_t(y) * W + x] = uint8_t((x * 3 + y) & 255);
+            LiveInput in;
+            in.fmt = LiveInput::NV12; in.data = nv12.data(); in.size = tight; in.w = W; in.h = H; in.stride = W;
+            in.time = std::chrono::steady_clock::now() + std::chrono::seconds(10 + i);
+            ctx.beginFrame();
+            std::string e;
+            chain.recordLive(ctx.cmd(), 0, in, s, e, 16.7f);
+            if (!ctx.submitAndWait(e)) ++failures;
+            for (int k = 0; k < 50 && got.empty(); ++k) { chain.pollRecord(got); if (got.empty()) std::this_thread::sleep_for(std::chrono::milliseconds(2)); }
+            return got;
+        };
+        auto plain = once(false, 0);
+        if (!chain.recordDmabufPossible()) std::printf("GPU-direct recording: not offered by this driver (skipped)\n");
+        else {
+            auto direct = once(true, 1);
+            if (!direct.empty() && !direct[0].map) {   // the driver lists DMA-BUF export but refused the memory: plain copies
+                std::printf("GPU-direct recording: the driver refused the memory; the plain copy is used (%s)\n",
+                            direct[0].nv12.size() == size_t(direct[0].w) * direct[0].h * 3 / 2 ? "ok" : "WRONG");
+                if (direct[0].nv12.size() != size_t(direct[0].w) * direct[0].h * 3 / 2) ++failures;
+                direct.clear();
+            } else {
+            bool ok = !plain.empty() && !direct.empty() && direct[0].map && direct[0].fd >= 0 && direct[0].pitch % 256 == 0 && direct[0].hold;
+            int diff = 0;
+            if (ok) {
+                const auto& a = plain[0]; const auto& b = direct[0];
+                for (int y = 0; y < a.h; ++y) for (int x = 0; x < a.w; ++x)
+                    diff = std::max(diff, std::abs(int(a.nv12[size_t(y) * a.w + x]) - int(b.map[size_t(y) * b.pitch + x])));
+                for (int y = 0; y < a.h / 2; ++y) for (int x = 0; x < a.w; ++x)
+                    diff = std::max(diff, std::abs(int(a.nv12[size_t(a.w) * a.h + size_t(y) * a.w + x]) - int(b.map[size_t(b.pitch) * b.h + size_t(y) * b.pitch + x])));
+            }
+            std::printf("GPU-direct recording: %s, pitch %d, largest difference to the plain copy %d\n", ok ? "DMA-BUF frame" : "MISSING",
+                        direct.empty() ? 0 : direct[0].pitch, diff);
+            if (!ok || diff > 1) { std::fprintf(stderr, "GPU-direct recording frame is wrong\n"); ++failures; }
+            direct.clear();   // (the hold goes: the slot is free again)
+            for (int i = 0; i < 14 && !failures; ++i) if (once(true, 2 + i).empty()) { std::fprintf(stderr, "GPU-direct slots are not freed\n"); ++failures; }
+            }
+        }
+        chain.setRecordDmabuf(false);
         chain.setRecordMaxHeight(-1);
     }
     std::printf("%s\n", failures ? "FAILED" : "OK");
