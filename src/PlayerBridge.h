@@ -179,6 +179,7 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(QString language READ language NOTIFY languageChanged)
     Q_PROPERTY(QString languageChoice READ languageChoice WRITE setLanguageChoice NOTIFY languageChanged)
     Q_PROPERTY(int retroLines READ retroLines WRITE setRetroLines NOTIFY enhanceChanged)
+    Q_PROPERTY(int retroLook READ retroLook WRITE setRetroLook NOTIFY enhanceChanged)   // 0 CRT-Geom ... 4 LCD
     // pixel-perfect scaling (EnhanceSettings::pixelPerfect); pixelDisplay = the display enlarges with sharp pixels now
     Q_PROPERTY(bool pixelPerfect READ pixelPerfect WRITE setPixelPerfect NOTIFY enhanceChanged)
     Q_PROPERTY(int pixelGrid READ pixelGrid WRITE setPixelGrid NOTIFY enhanceChanged)
@@ -421,6 +422,7 @@ public:
     static QString systemLanguage();
     void setTheme(const QString& t);
     int retroLines() const { return s_.retroLines; }
+    int retroLook() const { return s_.retroLook; }
     bool pixelPerfect() const { return s_.pixelPerfect; }
     int pixelGrid() const { return s_.pixelGrid; }
     bool pixelDisplay() const { return s_.pixelActive(); }
@@ -551,6 +553,7 @@ public:
     void setDeflicker(bool v);
     void setRetroTv(bool v) { s_.retroTv = v; applyEnhance(); }
     void setRetroLines(int v) { s_.retroLines = (v == 0 || v == 240 || v == 480) ? v : 240; applyEnhance(); }
+    void setRetroLook(int v) { s_.retroLook = std::clamp(v, 0, 4); applyEnhance(); }
     void setPixelPerfect(bool v) { s_.pixelPerfect = v; applyEnhance(); }
     void setPixelGrid(int v) { s_.pixelGrid = std::clamp(v, 0, 1); applyEnhance(); }
     void setFrameGenMode(int v);

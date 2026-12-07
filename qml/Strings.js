@@ -8,6 +8,12 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "retroLook": "Look",
+        "retroLookHint0": "CRT-Geom: a curved tube with scanlines and an aperture grille.",
+        "retroLookHint1": "CRT-Lottes: soft glowing scanlines, a slight curve and a shadow mask, by Timothy Lottes.",
+        "retroLookHint2": "CRT-Easymode: a flat, sharp tube with crisp scanlines, made for 1080p and 4K screens.",
+        "retroLookHint3": "zfast-CRT: a light, fast CRT look, good on the Steam Deck and other handhelds.",
+        "retroLookHint4": "LCD: the pixel grid of a handheld's screen (Game Boy, Game Boy Advance, Game Gear, ...).",
         "recWithFg": "Record the generated frames",
         "recWithFgHint": "With VeyAmux's frame generation, recordings and the replay get the in-between frames too, so they are as smooth as your screen (30 fps x 2 = 60 fps). Screen recorders at 60 fps miss most of them on a 120 Hz screen. While a live stream runs, only the real frames are used.",
         "micTitle": "Microphone",
@@ -533,6 +539,12 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "retroLook": "Udseende",
+        "retroLookHint0": "CRT-Geom: et buet billedrør med scanlines og aperture grille.",
+        "retroLookHint1": "CRT-Lottes: bløde, glødende scanlines, en let bue og en shadow mask, af Timothy Lottes.",
+        "retroLookHint2": "CRT-Easymode: et fladt, skarpt rør med tydelige scanlines, lavet til 1080p- og 4K-skærme.",
+        "retroLookHint3": "zfast-CRT: et let og hurtigt CRT-look, godt på Steam Deck og andre håndholdte.",
+        "retroLookHint4": "LCD: pixelgitteret fra en håndholdts skærm (Game Boy, Game Boy Advance, Game Gear, ...).",
         "recWithFg": "Optag de genererede billeder",
         "recWithFgHint": "Med VeyAmux' frame generation får optagelser og replay også mellembillederne, så de er lige så glatte som din skærm (30 fps x 2 = 60 fps). Skærmoptagere på 60 fps misser de fleste af dem på en 120 Hz-skærm. Mens en livestream kører, bruges kun de rigtige billeder.",
         "micTitle": "Mikrofon",
@@ -1058,6 +1070,12 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "retroLook": "Aussehen",
+        "retroLookHint0": "CRT-Geom: eine gewölbte Röhre mit Scanlines und Streifenmaske.",
+        "retroLookHint1": "CRT-Lottes: weiche, leuchtende Scanlines, leichte Wölbung und Lochmaske, von Timothy Lottes.",
+        "retroLookHint2": "CRT-Easymode: eine flache, scharfe Röhre mit klaren Scanlines, für 1080p- und 4K-Bildschirme.",
+        "retroLookHint3": "zfast-CRT: ein leichter, schneller CRT-Look, gut auf dem Steam Deck und anderen Handhelds.",
+        "retroLookHint4": "LCD: das Pixelraster eines Handheld-Bildschirms (Game Boy, Game Boy Advance, Game Gear, ...).",
         "recWithFg": "Generierte Bilder aufnehmen",
         "recWithFgHint": "Mit VeyAmux' Frame Generation bekommen Aufnahmen und das Replay auch die Zwischenbilder, so flüssig wie dein Bildschirm (30 fps x 2 = 60 fps). Bildschirmrekorder mit 60 fps verpassen die meisten davon auf einem 120-Hz-Bildschirm. Während ein Livestream läuft, werden nur die echten Bilder verwendet.",
         "micTitle": "Mikrofon",
@@ -1559,6 +1577,12 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "retroLook": "Aspecto",
+        "retroLookHint0": "CRT-Geom: un tubo curvo con scanlines y rejilla de apertura.",
+        "retroLookHint1": "CRT-Lottes: scanlines suaves y brillantes, una ligera curva y máscara de sombra, de Timothy Lottes.",
+        "retroLookHint2": "CRT-Easymode: un tubo plano y nítido con scanlines definidas, para pantallas 1080p y 4K.",
+        "retroLookHint3": "zfast-CRT: un aspecto CRT ligero y rápido, bueno en Steam Deck y otras portátiles.",
+        "retroLookHint4": "LCD: la rejilla de píxeles de una pantalla portátil (Game Boy, Game Boy Advance, Game Gear...).",
         "recWithFg": "Grabar los fotogramas generados",
         "recWithFgHint": "Con la generación de fotogramas de VeyAmux, las grabaciones y la repetición también reciben los fotogramas intermedios, tan fluidos como tu pantalla (30 fps x 2 = 60 fps). Los grabadores de pantalla a 60 fps pierden la mayoría en una pantalla de 120 Hz. Mientras hay una emisión en directo, solo se usan los fotogramas reales.",
         "micTitle": "Micrófono",
@@ -2060,6 +2084,12 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "retroLook": "Rendu",
+        "retroLookHint0": "CRT-Geom : un tube bombé avec scanlines et grille d'ouverture.",
+        "retroLookHint1": "CRT-Lottes : scanlines douces et lumineuses, légère courbure et masque, de Timothy Lottes.",
+        "retroLookHint2": "CRT-Easymode : un tube plat et net aux scanlines franches, pour écrans 1080p et 4K.",
+        "retroLookHint3": "zfast-CRT : un rendu CRT léger et rapide, idéal sur Steam Deck et autres portables.",
+        "retroLookHint4": "LCD : la grille de pixels d'un écran de console portable (Game Boy, Game Boy Advance, Game Gear...).",
         "recWithFg": "Enregistrer les images générées",
         "recWithFgHint": "Avec la génération d'images de VeyAmux, les enregistrements et le replay reçoivent aussi les images intermédiaires, aussi fluides que votre écran (30 ips x 2 = 60 ips). Les enregistreurs d'écran à 60 ips en manquent la plupart sur un écran 120 Hz. Pendant un direct, seules les vraies images sont utilisées.",
         "micTitle": "Microphone",
@@ -2561,6 +2591,12 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "retroLook": "Utseende",
+        "retroLookHint0": "CRT-Geom: ett välvt bildrör med scanlines och aperture grille.",
+        "retroLookHint1": "CRT-Lottes: mjuka, glödande scanlines, en lätt välvning och en skuggmask, av Timothy Lottes.",
+        "retroLookHint2": "CRT-Easymode: ett platt, skarpt rör med tydliga scanlines, gjort för 1080p- och 4K-skärmar.",
+        "retroLookHint3": "zfast-CRT: ett lätt och snabbt CRT-utseende, bra på Steam Deck och andra handhållna.",
+        "retroLookHint4": "LCD: pixelrutnätet från en handhållens skärm (Game Boy, Game Boy Advance, Game Gear, ...).",
         "recWithFg": "Spela in de genererade bilderna",
         "recWithFgHint": "Med VeyAmux frame generation får inspelningar och replay även mellanbilderna, lika jämna som din skärm (30 fps x 2 = 60 fps). Skärminspelare på 60 fps missar de flesta på en 120 Hz-skärm. Medan en livestream pågår används bara de riktiga bilderna.",
         "micTitle": "Mikrofon",
@@ -3062,6 +3098,12 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "retroLook": "Utseende",
+        "retroLookHint0": "CRT-Geom: et buet bilderør med scanlines og aperture grille.",
+        "retroLookHint1": "CRT-Lottes: myke, glødende scanlines, en lett bue og en skyggemaske, av Timothy Lottes.",
+        "retroLookHint2": "CRT-Easymode: et flatt, skarpt rør med tydelige scanlines, laget for 1080p- og 4K-skjermer.",
+        "retroLookHint3": "zfast-CRT: et lett og raskt CRT-utseende, bra på Steam Deck og andre håndholdte.",
+        "retroLookHint4": "LCD: pikselrutenettet fra en håndholdts skjerm (Game Boy, Game Boy Advance, Game Gear, ...).",
         "recWithFg": "Ta opp de genererte bildene",
         "recWithFgHint": "Med VeyAmux' frame generation får opptak og replay også mellombildene, like jevne som skjermen din (30 fps x 2 = 60 fps). Skjermopptakere på 60 fps går glipp av de fleste på en 120 Hz-skjerm. Mens en livestrøm pågår, brukes bare de ekte bildene.",
         "micTitle": "Mikrofon",
@@ -3563,6 +3605,12 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "retroLook": "Вид",
+        "retroLookHint0": "CRT-Geom: выпуклый кинескоп со строками и апертурной решёткой.",
+        "retroLookHint1": "CRT-Lottes: мягкие светящиеся строки, лёгкая выпуклость и теневая маска, от Тимоти Лоттса.",
+        "retroLookHint2": "CRT-Easymode: плоский чёткий кинескоп с ясными строками, для экранов 1080p и 4K.",
+        "retroLookHint3": "zfast-CRT: лёгкий и быстрый вид ЭЛТ, хорош на Steam Deck и других портативных.",
+        "retroLookHint4": "LCD: пиксельная сетка экрана портативной консоли (Game Boy, Game Boy Advance, Game Gear...).",
         "recWithFg": "Записывать сгенерированные кадры",
         "recWithFgHint": "С генерацией кадров VeyAmux записи и повтор получают и промежуточные кадры, так же плавно, как на экране (30 к/с x 2 = 60 к/с). Программы записи экрана с 60 к/с пропускают большинство из них на экране 120 Гц. Во время трансляции используются только настоящие кадры.",
         "micTitle": "Микрофон",

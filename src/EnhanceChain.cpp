@@ -79,7 +79,7 @@ bool EnhanceChain::loadKernel(const std::string& name, std::string& error) {
 }
 
 bool EnhanceChain::init(std::string& error) {
-    for (const char* n : {"RgbToLinear", "AaLuma", "AaFxaa3", "AaFxaa4", "AaFxaa5", "LxSgsr", "LxEnhance", "ScaleBlit", "LxYuv", "LxDownscale", "LxNlm", "LxTemporalNr", "LxP010", "LxHdrRgb", "LxNv12", "LxPqOut", "LxNis", "LxCrtGeom", "LxPixelGrid", "LxDeflicker", "LxFit", "LxHudUpdate", "LxHudCompose", "AaSmaaEdges", "AaSmaaWeightsMEDIUM", "AaSmaaWeightsHIGH", "AaSmaaWeightsULTRA", "AaSmaaBlend", "ColorDetailReduce", "ColorDetailBlur", "ColorDetailApply", "LxCompare"})
+    for (const char* n : {"RgbToLinear", "AaLuma", "AaFxaa3", "AaFxaa4", "AaFxaa5", "LxSgsr", "LxEnhance", "ScaleBlit", "LxYuv", "LxDownscale", "LxNlm", "LxTemporalNr", "LxP010", "LxHdrRgb", "LxNv12", "LxPqOut", "LxNis", "LxCrtGeom", "LxCrtLottes", "LxCrtEasymode", "LxZfastCrt", "LxZfastLcd", "LxPixelGrid", "LxDeflicker", "LxFit", "LxHudUpdate", "LxHudCompose", "AaSmaaEdges", "AaSmaaWeightsMEDIUM", "AaSmaaWeightsHIGH", "AaSmaaWeightsULTRA", "AaSmaaBlend", "ColorDetailReduce", "ColorDetailBlur", "ColorDetailApply", "LxCompare"})
         if (!loadKernel(n, error)) return false;
     timer_.init(ctx_.physical(), ctx_.device(), ctx_.queueFamily());   // optional: no timestamps = no GPU time shown
     if (ctx_.caps().perfQuery) counters_.init(ctx_.instance(), ctx_.physical(), ctx_.device(), ctx_.queueFamily());
@@ -302,10 +302,14 @@ void EnhanceChain::recordPost(const ImageRes* start, const EnhanceSettings& s) {
     if (s.retroTv) {
         // Retro TV: CRT-Geom draws the source straight at the output size (it does its own scaling, so it replaces the
         // upscaler; sharpening after it would only sharpen the scanlines)
+        // the other looks work on the game's pixel grid both ways: simulated lines get pixels as wide as they are high
+        const float simH = s.retroLines > 0 ? float(std::min(s.retroLines, h)) : 0.0f;
+        const int look = std::clamp(s.retroLook, 0, 4);
         struct { uint32_t sw, sh, ow, oh, frame; float simW, simH; uint32_t p0; } cp{
-            uint32_t(w), uint32_t(h), uint32_t(ow), uint32_t(oh), uint32_t(++crtFrame_), 0.0f,
-            s.retroLines > 0 ? float(std::min(s.retroLines, h)) : 0.0f, 0};
-        run("LxCrtGeom", {cur}, {&up_}, &cp, sizeof cp, ow, oh, 16);
+            uint32_t(w), uint32_t(h), uint32_t(ow), uint32_t(oh), uint32_t(++crtFrame_),
+            look > 0 && simH > 0 ? std::round(simH * float(w) / float(h)) : 0.0f, simH, 0};
+        static const char* const kLooks[] = {"LxCrtGeom", "LxCrtLottes", "LxCrtEasymode", "LxZfastCrt", "LxZfastLcd"};
+        run(kLooks[look], {cur}, {&up_}, &cp, sizeof cp, ow, oh, 16);
         cur = &up_;
         upHistory_ = false;
         timer_.mark(ctx_.active(), GpuTimer::Upscale);

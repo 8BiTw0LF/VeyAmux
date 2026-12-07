@@ -1018,6 +1018,7 @@ void PlayerBridge::loadSettings() {
     s_.deflicker = q.value("enh/deflicker", false).toBool();
     s_.retroTv = q.value("enh/retroTv", false).toBool();
     { const int l = q.value("enh/retroLines", 240).toInt(); s_.retroLines = (l == 0 || l == 480) ? l : 240; }
+    s_.retroLook = std::clamp(q.value("enh/retroLook", 0).toInt(), 0, 4);
     s_.pixelPerfect = q.value("enh/pixelPerfect", false).toBool();
     s_.pixelGrid = std::clamp(q.value("enh/pixelGrid", 0).toInt(), 0, 1);
     s_.denoise = veyamux::Denoise(std::clamp(q.value("enh/denoise", 0).toInt(), 0, 3));
@@ -1058,7 +1059,7 @@ void PlayerBridge::saveSettings() {
     if (bench_.running) s_ = bench_.saved;   // never keep a benchmark step's settings
     QSettings q;
     q.setValue("enh/enabled", s_.enabled); q.setValue("enh/scale", double(s_.scale)); q.setValue("enh/upscaler", int(s_.upscaler));
-    q.setValue("enh/retroTv", s_.retroTv); q.setValue("enh/retroLines", s_.retroLines);
+    q.setValue("enh/retroTv", s_.retroTv); q.setValue("enh/retroLines", s_.retroLines); q.setValue("enh/retroLook", s_.retroLook);
     q.setValue("enh/pixelPerfect", s_.pixelPerfect); q.setValue("enh/pixelGrid", s_.pixelGrid);
     q.setValue("enh/fxaa", s_.fxaa); q.setValue("enh/deflicker", s_.deflicker); q.setValue("enh/denoise", int(s_.denoise)); q.setValue("enh/denoiseStrength", s_.denoiseStrength); q.setValue("enh/hdrPeak", hdrPeak()); q.setValue("enh/vrr", s_.vrr); q.setValue("enh/frameGenMode", int(s_.frameGen)); q.setValue("enh/fxaaQuality", s_.fxaaQuality);
     q.setValue("enh/sharpen", double(s_.sharpen)); q.setValue("enh/exposure", double(s_.exposure));
@@ -1502,7 +1503,7 @@ void PlayerBridge::saveProfile(const QString& rawName, bool bindToSignal) {
     const QString g = "profiles/" + QString(QUrl::toPercentEncoding(name)) + "/";
     q.setValue(g + "enabled", s_.enabled); q.setValue(g + "scale", double(s_.scale)); q.setValue(g + "upscaler", int(s_.upscaler));
     q.setValue(g + "fxaa", s_.fxaa); q.setValue(g + "fxaaQuality", s_.fxaaQuality); q.setValue(g + "deflicker", s_.deflicker);
-    q.setValue(g + "retroTv", s_.retroTv); q.setValue(g + "retroLines", s_.retroLines);
+    q.setValue(g + "retroTv", s_.retroTv); q.setValue(g + "retroLines", s_.retroLines); q.setValue(g + "retroLook", s_.retroLook);
     q.setValue(g + "pixelPerfect", s_.pixelPerfect); q.setValue(g + "pixelGrid", s_.pixelGrid);
     q.setValue(g + "denoise", int(s_.denoise)); q.setValue(g + "denoiseStrength", s_.denoiseStrength);
     q.setValue(g + "hdrPeak", hdrPeak());
@@ -1537,6 +1538,7 @@ bool PlayerBridge::loadProfile(const QString& name) {
     s_.fxaaQuality = std::clamp(q.value(g + "fxaaQuality", 1).toInt(), 0, 2);
     s_.retroTv = q.value(g + "retroTv", false).toBool();
     { const int l = q.value(g + "retroLines", 240).toInt(); s_.retroLines = (l == 0 || l == 480) ? l : 240; }
+    s_.retroLook = std::clamp(q.value(g + "retroLook", 0).toInt(), 0, 4);
     s_.pixelPerfect = q.value(g + "pixelPerfect", false).toBool();
     s_.pixelGrid = std::clamp(q.value(g + "pixelGrid", 0).toInt(), 0, 1);
     s_.denoise = veyamux::Denoise(std::clamp(q.value(g + "denoise", 0).toInt(), 0, 3));

@@ -496,6 +496,14 @@ Rectangle {
                         width: parent.width; spacing: 10
                         SwitchRow { text: "Retro TV"; checked: player.retroTv; onToggled: (v) => player.retroTv = v }
                         Hint { text: tr("retroHint") }
+                        // the look: the five most used CRT / LCD shaders of RetroArch's library
+                        Label_ { visible: player.retroTv; text: tr("retroLook") }
+                        Segmented {
+                            visible: player.retroTv; width: parent.width
+                            model: ["Geom", "Lottes", "Easymode", "zfast", "LCD"]
+                            current: player.retroLook; onPicked: (i) => player.retroLook = i
+                        }
+                        Hint { visible: player.retroTv; text: tr("retroLookHint" + player.retroLook) }
                         Label_ { visible: player.retroTv; text: tr("retroLines") }
                         Segmented {
                             visible: player.retroTv; width: parent.width

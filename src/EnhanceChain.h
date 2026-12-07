@@ -73,6 +73,8 @@ struct EnhanceSettings {
     // "Retro TV": CRT-Geom (curved CRT, scanlines, aperture grille) as the last picture stage, at the output size.
     // Like frame generation it does not depend on the "Enhance" switch. retroLines: simulated lines (0 = the source's).
     bool retroTv = false;
+    // Retro TV's look: 0 CRT-Geom, 1 CRT-Lottes, 2 CRT-Easymode, 3 zfast-CRT, 4 LCD (zfast-LCD, for handhelds)
+    int retroLook = 0;
     int retroLines = 240;
     // Pixel-perfect: no smoothing upscaler; the picture is sent at its pixel grid and the display enlarges it by a whole
     // number with sharp pixels. pixelGrid 0 = the signal's own pixels, 1 = the measured game resolution (gridW x gridH,
