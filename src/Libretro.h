@@ -29,6 +29,10 @@ struct Game {
     int runAhead = 0;        // frames run ahead (0-2): the game's own input delay taken away
     bool rewind = false;     // keep the last seconds, to step back through them
     bool lightgun = false;   // light guns: players 1 and 2 become light guns in the games that have them (arcade)
+    // a console light gun game (LightgunGames.h): the core's device by a word of its name ("zapper", "scope",
+    // "menacer", "justifier", "phaser", "guncon", "gun") on the ports in gunPortMask (bit 0 port 1, bit 1 port 2)
+    std::string gunDevice;
+    int gunPortMask = 0;
     // RetroAchievements (Achievements.h): the signed-in account and the console's number there (0: none)
     std::string raUser, raToken;
     int raConsole = 0;

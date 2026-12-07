@@ -270,6 +270,34 @@ int main(int argc, char** argv) {
             s.close();
         }
     }
+    // a console light gun game (tests/gun_core.c built as Mesen's NES does it): the Zapper on port 2 by its name, read
+    // as the pointer and the mouse
+    if (argc >= 7) {
+        retro::Game g;
+        g.core = argv[6]; g.rom = (dir / "x.guntest").string(); g.title = "Duck Hunt";
+        g.systemDir = g.saveDir = g.stateDir = dir.string();
+        g.gunDevice = "zapper"; g.gunPortMask = 2;
+        retro::setGame(g);
+        retro::Stream s;
+        std::string e;
+        const bool opened = s.open(e);
+        check(opened, ("console gun core: opened " + e).c_str());
+        if (opened) {
+            RawFrame f;
+            auto settle = [&] { std::this_thread::sleep_for(std::chrono::milliseconds(150)); for (int i = 0; i < 5; ++i) s.readLatest(f, 100, e); };
+            settle();
+            const int sx = f.w / 64;
+            check(retro::info().guns == 2, "console gun core: player 2 is the Zapper");
+            retro::setGun(0, -0.5, 0.5, retro::kGunTrigger);
+            settle();
+            const uint8_t* p0 = f.data.data() + (size_t(1) * f.w + 1) * 4;
+            const uint8_t* p1 = f.data.data() + (size_t(1) * f.w + 8 * sx + 1) * 4;
+            std::printf("     Zapper at (-0.5, 0.5), trigger: %d,%d,%d  %d,%d,%d\n", p0[0], p0[1], p0[2], p1[0], p1[1], p1[2]);
+            check(p0[0] == 255 && std::abs(p0[1] - 0x40) <= 1 && std::abs(p0[2] - 0xbf) <= 1 && p1[2] == 0, "console gun core: position and trigger (pointer and mouse)");
+            retro::setGun(0, 0, 0, retro::kGunOff);
+            s.close();
+        }
+    }
     // RetroAchievements signed in, the server out of reach (or answering no): the game runs and closes as without
     {
         retro::Game g;

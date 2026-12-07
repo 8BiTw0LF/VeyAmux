@@ -27,11 +27,22 @@ static void describe(void) {
     env(RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS, d);
 }
 
+#ifdef CONSOLE_ZAPPER
+/* the console way (Mesen's NES): the Zapper is a pointer device on port 2; the core reads the pointer's position and
+ * the mouse's left button on port 1, and names no gun among its inputs */
+#define ZAPPER RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_POINTER, 0)
+#endif
 RETRO_API void retro_set_environment(retro_environment_t cb) {
     env = cb;
+#ifdef CONSOLE_ZAPPER
+    static const struct retro_controller_description p1[] = {{"NES Controller", RETRO_DEVICE_JOYPAD}};
+    static const struct retro_controller_description p2[] = {{"NES Controller", RETRO_DEVICE_JOYPAD}, {"Zapper", ZAPPER}};
+    static const struct retro_controller_info info[] = {{p1, 1}, {p2, 2}, {NULL, 0}};
+#else
     static const struct retro_controller_description types[] = {
         {"Classic", RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD, 0)}, {"Lightgun", RETRO_DEVICE_LIGHTGUN}};
     static const struct retro_controller_info info[] = {{types, 2}, {types, 2}, {NULL, 0}};
+#endif
     env(RETRO_ENVIRONMENT_SET_CONTROLLER_INFO, (void*)info);
 }
 RETRO_API void retro_set_video_refresh(retro_video_refresh_t cb) { video = cb; }
@@ -51,20 +62,30 @@ RETRO_API void retro_get_system_av_info(struct retro_system_av_info* i) {
     i->geometry.aspect_ratio = 4.0f / 3.0f; i->timing.fps = 60; i->timing.sample_rate = 48000;
 }
 RETRO_API void retro_set_controller_port_device(unsigned p, unsigned d) {
-    if (p < 2 && device[p] != d) { device[p] = d; describe(); }
+    if (p < 2 && device[p] != d) { device[p] = d;
+#ifndef CONSOLE_ZAPPER
+        describe();
+#endif
+    }
 }
 RETRO_API void retro_reset(void) {}
 RETRO_API void retro_run(void) {
     poll_cb();
+#ifdef CONSOLE_ZAPPER
+    const int trig = input(0, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_LEFT);
+    const int x = input(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_X) + 0x8000, y = input(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_Y) + 0x8000;
+    const int off = input(0, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_RIGHT), start = input(0, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_START);
+#else
     const unsigned g = RETRO_DEVICE_LIGHTGUN;
     const int trig = input(0, g, 0, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER);
     const int x = input(0, g, 0, RETRO_DEVICE_ID_LIGHTGUN_SCREEN_X) + 0x8000, y = input(0, g, 0, RETRO_DEVICE_ID_LIGHTGUN_SCREEN_Y) + 0x8000;
     const int off = input(0, g, 0, RETRO_DEVICE_ID_LIGHTGUN_IS_OFFSCREEN), start = input(0, g, 0, RETRO_DEVICE_ID_LIGHTGUN_START);
+#endif
     for (int i = 0; i < 64 * 48; ++i) pixels[i] = 0;
     for (int yy = 0; yy < 8; ++yy)
         for (int xx = 0; xx < 8; ++xx) {
             pixels[yy * 64 + xx] = (uint32_t)(trig ? 255 : 0) << 16 | (uint32_t)((x >> 8) & 255) << 8 | (uint32_t)((y >> 8) & 255);
-            pixels[yy * 64 + 8 + xx] = (uint32_t)(off ? 255 : 0) << 16 | (uint32_t)(start ? 255 : 0) << 8 | (device[1] == RETRO_DEVICE_LIGHTGUN ? 0 : 255);
+            pixels[yy * 64 + 8 + xx] = (uint32_t)(off ? 255 : 0) << 16 | (uint32_t)(start ? 255 : 0) << 8 | (device[1] == RETRO_DEVICE_JOYPAD ? 255 : 0);
         }
     video(pixels, 64, 48, 64 * 4);
 }

@@ -595,9 +595,23 @@ void GameLibrary::scanThread(QString root) {
     }, Qt::QueuedConnection);
 }
 
-// a light gun game: one of FinalBurn Neo's (by its romset, LightgunGames.h), or one that was played with a gun
+// a console light gun game by its title (LightgunGames.h): lower case, without "(...)" / "[...]", other characters as spaces
+const ConsoleGunGame* GameLibrary::consoleGunGame(const QString& system, const QString& title) {
+    QString t = title.toLower();
+    t.remove(QRegularExpression(QStringLiteral("\\([^)]*\\)|\\[[^\\]]*\\]")));
+    t.replace(QRegularExpression(QStringLiteral("[^a-z0-9]+")), QStringLiteral(" "));
+    t = t.trimmed() + ' ';
+    const QByteArray sys = system.toLatin1();
+    for (const ConsoleGunGame& g : kConsoleGunGames)
+        if (sys == g.system && t.startsWith(QLatin1String(g.title) + ' ')) return &g;
+    return nullptr;
+}
+
+// a light gun game: one of FinalBurn Neo's (by its romset, LightgunGames.h), a console one by its title, or one that
+// was played with a gun
 bool GameLibrary::isGunGame(const Entry& e, const QStringList& learned) {
-    if (e.system != QLatin1String("arcade")) return false;
+    if (learned.contains(e.path)) return true;
+    if (e.system != QLatin1String("arcade")) return consoleGunGame(e.system, e.title) != nullptr;
     static const QSet<QString> known = [] {
         QSet<QString> s;
         for (const char* n : kLightgunGames) s.insert(QString::fromLatin1(n));

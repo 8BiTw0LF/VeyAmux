@@ -57,6 +57,8 @@ class GameLibrary : public QObject {
     Q_PROPERTY(QString raUser READ raUser NOTIFY raChanged)
     Q_PROPERTY(bool raBusy READ raBusy NOTIFY raChanged)
 public:
+    // a console light gun game by its title (LightgunGames.h), or null
+    static const struct ConsoleGunGame* consoleGunGame(const QString& system, const QString& title);
     explicit GameLibrary(QObject* parent = nullptr);
     ~GameLibrary() override;
 

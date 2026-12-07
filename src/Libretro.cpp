@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
@@ -175,6 +176,10 @@ bool hwWanted = false;
 // light guns: the core's light gun device for players 1 and 2 (from its controller info), whether its input
 // descriptors name one (the game has a gun), and the players that are guns in the running game
 unsigned gunType[2]{};
+struct CtrlType { unsigned id; std::string desc; };
+std::vector<CtrlType> ctrlTypes[4];   // each port's devices, as the core lists them
+int gunOf[4] = {0, 1, -1, -1};        // which gun (0 / 1) a port's light gun follows
+std::atomic<bool> consoleGun{false};  // a console gun game: the gun also answers as the pointer / mouse (Mesen's Zapper)
 unsigned gunDescPorts = 0;   // (bit per port)
 std::atomic<int> gunPorts{0};
 retro_hw_render_callback hwCb{};
@@ -250,6 +255,11 @@ bool RETRO_CALLCONV environment(unsigned cmd, void* data) {
     }
     case RETRO_ENVIRONMENT_SET_CONTROLLER_INFO: {     // the devices each player can be: a light gun?
         const auto* ci = static_cast<const retro_controller_info*>(data);
+        for (unsigned port = 0; ci[port].types && port < 4; ++port) {
+            ctrlTypes[port].clear();
+            for (unsigned k = 0; k < ci[port].num_types; ++k)
+                ctrlTypes[port].push_back({ci[port].types[k].id, ci[port].types[k].desc ? ci[port].types[k].desc : ""});
+        }
         for (unsigned port = 0; ci[port].types && port < 2; ++port)
             for (unsigned k = 0; k < ci[port].num_types; ++k)
                 if ((ci[port].types[k].id & RETRO_DEVICE_MASK) == RETRO_DEVICE_LIGHTGUN) { gunType[port] = ci[port].types[k].id; break; }
@@ -470,6 +480,24 @@ int16_t RETRO_CALLCONV inputState(unsigned port, unsigned device, unsigned index
         if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return int16_t(b & 0xffff);
         return id < 16 ? int16_t((b >> id) & 1) : 0;
     }
+    if (consoleGun.load() && (device == RETRO_DEVICE_POINTER || device == RETRO_DEVICE_MOUSE)) {
+        // a console gun the core reads as a pointer (Mesen's Zapper: the position) or a mouse (its buttons)
+        const int gi = gunOf[port] >= 0 ? gunOf[port] : 0;
+        const uint32_t gb = latchedGunBtn[gi], gp = latchedGunPos[gi];
+        const bool off = gb & (kGunOff | kGunReload);
+        if (device == RETRO_DEVICE_POINTER) {
+            if (index != 0) return 0;
+            if (id == RETRO_DEVICE_ID_POINTER_X) return off ? int16_t(-0x8000) : int16_t(gp & 0xffff);
+            if (id == RETRO_DEVICE_ID_POINTER_Y) return off ? int16_t(-0x8000) : int16_t(gp >> 16);
+            if (id == RETRO_DEVICE_ID_POINTER_PRESSED) return gb & (kGunTrigger | kGunReload) ? 1 : 0;
+            if (id == RETRO_DEVICE_ID_POINTER_IS_OFFSCREEN) return off ? 1 : 0;
+            return 0;
+        }
+        if (id == RETRO_DEVICE_ID_MOUSE_LEFT) return gb & (kGunTrigger | kGunReload) ? 1 : 0;
+        if (id == RETRO_DEVICE_ID_MOUSE_RIGHT) return gb & kGunReload ? 1 : 0;
+        if (id == RETRO_DEVICE_ID_MOUSE_MIDDLE) return gb & kGunAuxA ? 1 : 0;
+        return 0;
+    }
     if (device == RETRO_DEVICE_POINTER && port == 0 && index == 0) {
         const uint32_t p = pointer.load();
         if (id == RETRO_DEVICE_ID_POINTER_X) return int16_t(p & 0xffff);
@@ -479,8 +507,8 @@ int16_t RETRO_CALLCONV inputState(unsigned port, unsigned device, unsigned index
         return 0;
     }
     if ((device & RETRO_DEVICE_MASK) == RETRO_DEVICE_LIGHTGUN) {
-        if (port > 1 || index != 0) return 0;
-        const uint32_t gb = latchedGunBtn[port], gp = latchedGunPos[port];
+        if (port > 3 || gunOf[port] < 0 || index != 0) return 0;
+        const uint32_t gb = latchedGunBtn[gunOf[port]], gp = latchedGunPos[gunOf[port]];
         const bool off = gb & (kGunOff | kGunReload);   // (the reload button shoots off screen)
         switch (id) {
         case RETRO_DEVICE_ID_LIGHTGUN_SCREEN_X: return off ? int16_t(-0x8000) : int16_t(gp & 0xffff);
@@ -563,6 +591,9 @@ void coreThread(Runner* r, Game g) {
     hwWanted = false;
     gunType[0] = gunType[1] = 0;
     gunPorts = 0;
+    for (auto& v : ctrlTypes) v.clear();
+    gunOf[0] = 0; gunOf[1] = 1; gunOf[2] = gunOf[3] = -1;
+    consoleGun = false;
     hwCb = {};
     shutdownAsked = false;
     diskEject = nullptr; diskGetIndex = nullptr; diskSetIndex = nullptr; diskCount = nullptr; diskInsertIn = 0;
@@ -635,6 +666,30 @@ void coreThread(Runner* r, Game g) {
         }
         gunPorts = ports;
         if (ports) std::fprintf(stderr, "Games: light guns for player%s\n", ports == 3 ? "s 1 and 2" : ports == 1 ? " 1" : " 2");
+    }
+    // a console light gun game: its ports get the core's gun by name (the Zapper, Super Scope, Menacer, GunCon, ...);
+    // the first gun follows the first of them
+    if (!g.gunDevice.empty() && g.gunPortMask) {
+        auto lower = [](std::string s) { for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c))); return s; };
+        static const char* const kGunWords[] = {"zapper", "scope", "menacer", "justifier", "phaser", "guncon", "gun", "light"};
+        int ports = 0, next = 0;
+        for (unsigned port = 0; port < 4; ++port) {
+            if (!(g.gunPortMask & (1 << port))) continue;
+            const CtrlType* pick = nullptr;
+            for (const CtrlType& t : ctrlTypes[port]) if (lower(t.desc).find(g.gunDevice) != std::string::npos) { pick = &t; break; }
+            for (const char* w : kGunWords) {
+                if (pick) break;
+                for (const CtrlType& t : ctrlTypes[port]) if (lower(t.desc).find(w) != std::string::npos) { pick = &t; break; }
+            }
+            if (!pick) continue;
+            core.setControllerPortDevice(port, pick->id);
+            gunOf[port] = next++;
+            ports |= 1 << port;
+            std::fprintf(stderr, "Games: player %u is a light gun (%s)\n", port + 1, pick->desc.c_str());
+        }
+        for (unsigned port = 0; port < 4; ++port) if (!(ports & (1 << port))) gunOf[port] = -1;
+        gunPorts = ports;
+        consoleGun = ports != 0;
     }
     retro_system_av_info av{};
     core.getAvInfo(&av);

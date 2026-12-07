@@ -4,6 +4,8 @@
 #include "Libretro.h"
 #include "Achievements.h"
 #include "LightGun.h"
+#include "LightgunGames.h"
+#include "GameLibrary.h"
 #include "RemotePlay.h"
 #include "Moonlight.h"
 #include "Gfn.h"
@@ -41,7 +43,16 @@ void PlayerBridge::openGame(const QString& core, const QString& rom, const QStri
     g.rewind = retroRewind();
     g.resume = resume;
     g.lightgun = systemId == QLatin1String("arcade") && retroLightgun();
-    if (g.lightgun && !lightgunsOn_) {   // two guns: each read from its own device (when it can be read)
+    // a console light gun game (the Zapper, Super Scope, Menacer, Light Phaser, GunCon, Virtua Gun), known by its title
+    retroGunGame_ = g.lightgun;
+    if (systemId != QLatin1String("arcade") && retroLightgun())
+        if (const veyamux::ConsoleGunGame* cg = veyamux::GameLibrary::consoleGunGame(systemId, title)) {
+            g.gunDevice = cg->device;
+            g.gunPortMask = cg->ports;
+            retroGunGame_ = true;
+        }
+    if (!systemId.isEmpty() && systemId != QLatin1String("arcade") && veyamux::GameLibrary::consoleGunGame(systemId, title)) retroGunGame_ = true;
+    if ((g.lightgun || !g.gunDevice.empty()) && !lightgunsOn_) {   // two guns: each read from its own device (when it can be read)
         lightgunsOn_ = true;
         veyamux::lightgun::start([this](int player, double sx, double sy, uint32_t buttons) {
             double v[4];

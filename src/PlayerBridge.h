@@ -75,6 +75,7 @@ class PlayerBridge : public QObject {
     // arcade: light guns (players 1 and 2 as guns in the games that have them, kept per system), whether the pointer
     // shows as a crosshair, and the running game's gun players (bit 0 player 1, bit 1 player 2)
     Q_PROPERTY(bool retroArcade READ retroArcade NOTIFY mediaChanged)
+    Q_PROPERTY(bool retroGunGame READ retroGunGame NOTIFY mediaChanged)   // arcade, or a console light gun game
     Q_PROPERTY(bool retroLightgun READ retroLightgun WRITE setRetroLightgun NOTIFY retroOptionsChanged)
     Q_PROPERTY(bool retroCrosshair READ retroCrosshair WRITE setRetroCrosshair NOTIFY retroOptionsChanged)
     // the white border a Sinden light gun's camera aims by, around the screen in gun games: 0 off, 1-3 thin / medium /
@@ -344,6 +345,7 @@ public:
     // the touchscreen of the game (x / y 0..1 of its picture)
     Q_INVOKABLE void retroPointer(bool down, double x, double y);
     bool retroArcade() const { return retroActive() && retroSystem_ == QLatin1String("arcade"); }
+    bool retroGunGame() const { return retroActive() && retroGunGame_; }
     bool retroLightgun() const;
     void setRetroLightgun(bool on);
     bool retroCrosshair() const;
@@ -1027,6 +1029,7 @@ private:
     bool touchEnabled_ = QSettings().value("ui/touch", true).toBool();
     int retroDiscs_ = 0, retroDisc_ = 0;
     int retroGuns_ = 0, retroGunPlayers_ = 0;
+    bool retroGunGame_ = false;
     QString retroRom_;   // the running game's file (a light gun game is remembered: games/gunGames)
     bool lightgunsOn_ = false;
     std::mutex gunViewM_;
