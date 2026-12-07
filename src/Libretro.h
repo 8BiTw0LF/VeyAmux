@@ -62,6 +62,7 @@ void audio(int16_t* out, int frames);
 // ---- while a game runs (any thread; carried out between two frames)
 bool running();
 void saveState(int slot);
+std::string statePath(int slot);   // the running game's state file for a slot (0: the quick slot, 1-6 the slots)
 void loadState(int slot);
 bool hasState(int slot);
 void reset();

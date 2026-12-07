@@ -4,6 +4,10 @@
 #include "Libretro.h"
 #include "Achievements.h"
 #include "LightGun.h"
+#include <QMutexLocker>
+#include <QImage>
+#include <QUrl>
+#include <QLocale>
 #include "LightgunGames.h"
 #include "GameLibrary.h"
 #include "RemotePlay.h"
@@ -121,6 +125,38 @@ void PlayerBridge::setGunView(double x, double y, double w, double h) {
 }
 
 void PlayerBridge::retroSaveState() { if (retroActive()) veyamux::retro::saveState(0); }
+
+QVariantList PlayerBridge::retroSlots() {
+    QVariantList out;
+    if (!retroActive()) return out;
+    for (int slot = 1; slot <= 6; ++slot) {
+        const QString path = QString::fromStdString(veyamux::retro::statePath(slot));
+        const QFileInfo f(path), t(path + ".png");
+        QVariantMap m;
+        m["slot"] = slot;
+        m["used"] = f.exists();
+        m["time"] = f.exists() ? QLocale().toString(f.lastModified(), QLocale::ShortFormat) : QString();
+        m["thumb"] = t.exists() ? QUrl::fromLocalFile(t.absoluteFilePath()).toString() + "?" + QString::number(t.lastModified().toMSecsSinceEpoch()) : QString();
+        out << m;
+    }
+    return out;
+}
+
+void PlayerBridge::retroSaveSlot(int slot) {
+    if (!retroActive() || slot < 1 || slot > 6) return;
+    veyamux::retro::saveState(slot);
+    // the picture of the moment, small (the finished picture, as a screenshot takes it)
+    const QString thumb = QString::fromStdString(veyamux::retro::statePath(slot)) + ".png";
+    auto save = [this, thumb](QImage img) {
+        if (s_.hdrOut) img = sdrCopy(img);
+        if (!img.isNull()) img.convertToFormat(QImage::Format_RGB888).scaledToWidth(320, Qt::SmoothTransformation).save(thumb, "PNG");
+        QMetaObject::invokeMethod(this, [this] { emit retroSlotsChanged(); }, Qt::QueuedConnection);
+    };
+    if (liveVulkanActive()) liveVk_->requestScreenshot(save);
+    else { QImage img; { QMutexLocker l(&imgMutex_); img = image_; } save(img); }
+}
+
+void PlayerBridge::retroLoadSlot(int slot) { if (retroActive() && slot >= 1 && slot <= 6) veyamux::retro::loadState(slot); }
 void PlayerBridge::retroLoadState() { if (retroActive()) veyamux::retro::loadState(0); }
 void PlayerBridge::retroReset() { if (retroActive()) veyamux::retro::reset(); }
 void PlayerBridge::retroPause(bool paused) { veyamux::retro::setPaused(paused && retroActive()); }

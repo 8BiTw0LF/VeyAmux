@@ -810,6 +810,10 @@ public slots:
                   bool resume = false);
     void retroRewindHold(bool held);              // the keyboard's rewind key (held)
     void retroSaveState();
+    // save states 1-6, each with a picture of the moment (<state>.png): [{slot, used, time, thumb}]
+    Q_INVOKABLE QVariantList retroSlots();
+    Q_INVOKABLE void retroSaveSlot(int slot);
+    Q_INVOKABLE void retroLoadSlot(int slot);
     void retroLoadState();
     void retroReset();
     void retroPause(bool paused);                  // while the menu is open
@@ -966,6 +970,7 @@ signals:
     void retroDiscChanged();
     void micChanged();
     void micLevelChanged();
+    void retroSlotsChanged();
     void retroGunsChanged();
     void retroOptionsChanged();
     void subtitleStyleChanged();

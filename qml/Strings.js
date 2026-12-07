@@ -8,6 +8,9 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "gameSlots": "Save slots",
+        "slotEmpty": "Empty",
+        "slot": "Slot",
         "retroLook": "Look",
         "retroLookHint0": "CRT-Geom: a curved tube with scanlines and an aperture grille.",
         "retroLookHint1": "CRT-Lottes: soft glowing scanlines, a slight curve and a shadow mask, by Timothy Lottes.",
@@ -539,6 +542,9 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "gameSlots": "Gemmepladser",
+        "slotEmpty": "Tom",
+        "slot": "Plads",
         "retroLook": "Udseende",
         "retroLookHint0": "CRT-Geom: et buet billedrør med scanlines og aperture grille.",
         "retroLookHint1": "CRT-Lottes: bløde, glødende scanlines, en let bue og en shadow mask, af Timothy Lottes.",
@@ -1070,6 +1076,9 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "gameSlots": "Speicherplätze",
+        "slotEmpty": "Leer",
+        "slot": "Platz",
         "retroLook": "Aussehen",
         "retroLookHint0": "CRT-Geom: eine gewölbte Röhre mit Scanlines und Streifenmaske.",
         "retroLookHint1": "CRT-Lottes: weiche, leuchtende Scanlines, leichte Wölbung und Lochmaske, von Timothy Lottes.",
@@ -1577,6 +1586,9 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "gameSlots": "Ranuras de guardado",
+        "slotEmpty": "Vacía",
+        "slot": "Ranura",
         "retroLook": "Aspecto",
         "retroLookHint0": "CRT-Geom: un tubo curvo con scanlines y rejilla de apertura.",
         "retroLookHint1": "CRT-Lottes: scanlines suaves y brillantes, una ligera curva y máscara de sombra, de Timothy Lottes.",
@@ -2084,6 +2096,9 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "gameSlots": "Emplacements",
+        "slotEmpty": "Vide",
+        "slot": "Emplacement",
         "retroLook": "Rendu",
         "retroLookHint0": "CRT-Geom : un tube bombé avec scanlines et grille d'ouverture.",
         "retroLookHint1": "CRT-Lottes : scanlines douces et lumineuses, légère courbure et masque, de Timothy Lottes.",
@@ -2591,6 +2606,9 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "gameSlots": "Sparplatser",
+        "slotEmpty": "Tom",
+        "slot": "Plats",
         "retroLook": "Utseende",
         "retroLookHint0": "CRT-Geom: ett välvt bildrör med scanlines och aperture grille.",
         "retroLookHint1": "CRT-Lottes: mjuka, glödande scanlines, en lätt välvning och en skuggmask, av Timothy Lottes.",
@@ -3098,6 +3116,9 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "gameSlots": "Lagringsplasser",
+        "slotEmpty": "Tom",
+        "slot": "Plass",
         "retroLook": "Utseende",
         "retroLookHint0": "CRT-Geom: et buet bilderør med scanlines og aperture grille.",
         "retroLookHint1": "CRT-Lottes: myke, glødende scanlines, en lett bue og en skyggemaske, av Timothy Lottes.",
@@ -3605,6 +3626,9 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "gameSlots": "Слоты сохранений",
+        "slotEmpty": "Пусто",
+        "slot": "Слот",
         "retroLook": "Вид",
         "retroLookHint0": "CRT-Geom: выпуклый кинескоп со строками и апертурной решёткой.",
         "retroLookHint1": "CRT-Lottes: мягкие светящиеся строки, лёгкая выпуклость и теневая маска, от Тимоти Лоттса.",

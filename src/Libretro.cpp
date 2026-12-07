@@ -1033,6 +1033,7 @@ void loadState(int slot) {
 }
 
 bool hasState(int slot) { std::error_code ec; return fs::exists(statePathFor(slot), ec); }
+std::string statePath(int slot) { return statePathFor(slot); }
 
 int discCount() { return remote::on() ? remote::discCount() : disksNow.load(); }
 int discIndex() { return remote::on() ? remote::discIndex() : diskNow.load(); }

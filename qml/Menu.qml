@@ -20,6 +20,8 @@ Rectangle {
     readonly property real fit: contentScale
     // a control inside the scrolling settings (not the header with the tabs): where the controller starts
     function inContent(t) { for (var p = t; p; p = p.parent) if (p === flickArea.contentItem) return true; return false }
+    property bool slotsOpen: false
+    property var slots: []
     function switchTab(step) { tab = (tab + step + tabs.length) % tabs.length; flickArea.contentY = 0 }
 
     property int tab: 0
@@ -144,7 +146,38 @@ Rectangle {
         height: visible ? implicitHeight : 0
         Btn { visible: player.retroActive; text: tr("gameSave"); onClicked: player.retroSaveState() }
         Btn { visible: player.retroActive; text: tr("gameLoad"); onClicked: player.retroLoadState() }
+        Btn { visible: player.retroActive; text: tr("gameSlots") + (menu.slotsOpen ? " ▴" : " ▾")
+            onClicked: { menu.slotsOpen = !menu.slotsOpen; if (menu.slotsOpen) menu.slots = player.retroSlots() } }
         Btn { visible: player.retroActive; text: tr("gameReset"); onClicked: player.retroReset() }
+        // save states 1-6 with a picture of the moment each was saved
+        Grid {
+            visible: player.retroActive && menu.slotsOpen
+            width: parent.width; columns: 3; spacing: 8
+            Connections { target: player; function onRetroSlotsChanged() { menu.slots = player.retroSlots() } }
+            Repeater {
+                model: menu.slots
+                delegate: Rectangle {
+                    required property var modelData
+                    width: (nowBar.width - 16) / 3; height: width * 0.75 + 74; radius: 10 * Theme.round
+                    color: Theme.surface; border.color: Theme.border
+                    Column {
+                        anchors { fill: parent; margins: 6 } spacing: 4
+                        Rectangle {
+                            width: parent.width; height: width * 0.75 - 4; color: "black"; radius: 6 * Theme.round; clip: true
+                            Image { anchors.fill: parent; source: modelData.thumb; fillMode: Image.PreserveAspectFit; asynchronous: true; cache: false }
+                            Text { anchors.centerIn: parent; visible: !modelData.used; text: tr("slotEmpty"); color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
+                        }
+                        Text { width: parent.width; elide: Text.ElideRight; font.family: Theme.font; font.pixelSize: 13; color: Theme.muted
+                            text: tr("slot") + " " + modelData.slot + (modelData.used ? "  ·  " + modelData.time : "") }
+                        Row {
+                            spacing: 6
+                            Btn { text: tr("gameSave"); onClicked: player.retroSaveSlot(modelData.slot) }
+                            Btn { visible: modelData.used; text: tr("gameLoad"); onClicked: { player.retroLoadSlot(modelData.slot); menu.open = false } }
+                        }
+                    }
+                }
+            }
+        }
         // run-ahead (the game's own input delay taken away) and rewind, kept for this system
         Item { visible: player.retroActive; width: parent.width; height: 1 }
         Text { visible: player.retroActive; height: 38; verticalAlignment: Text.AlignVCenter; font.family: Theme.font
