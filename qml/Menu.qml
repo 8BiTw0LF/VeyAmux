@@ -582,6 +582,49 @@ Rectangle {
                     width: parent.width; spacing: 16
                     RecordSection { width: parent.width; tr: menu.tr }
                     Sep {}
+                    // the microphone: a commentary track in recordings, the replay and the live stream
+                    Column {
+                        id: micPage
+                        width: parent.width; spacing: 10
+                        property var sources: []
+                        Component.onCompleted: sources = player.audioSources()
+                        Connections { target: menu; function onOpenChanged() { if (menu.open) micPage.sources = player.audioSources() } }
+                        SwitchRow { text: tr("micTitle"); checked: player.micOn; onToggled: (v) => player.micOn = v }
+                        Hint { text: tr("micHint") }
+                        Column {
+                            visible: player.micOn
+                            width: parent.width; spacing: 10
+                            SwitchRow { text: tr("micDenoise"); checked: player.micDenoise; onToggled: (v) => player.micDenoise = v }
+                            Param { label: tr("micVolume"); from: 0; to: 2; value: player.micGain; neutral: 1; onMoved: (v) => player.micGain = v }
+                            Rectangle {   // the level now
+                                width: parent.width; height: 8; radius: 4; color: Theme.surfaceDeep; border.color: Theme.border
+                                Rectangle { height: parent.height; radius: 4; width: parent.width * Math.min(1, player.micLevel)
+                                    color: player.micLevel > 0.95 ? "#e04848" : Theme.ok }
+                            }
+                            Text { font.family: Theme.font; width: parent.width; wrapMode: Text.Wrap; font.pixelSize: 14
+                                color: player.micStatus === "on" ? Theme.ok : player.micStatus === "waiting" ? Theme.muted : "#ff8a8a"
+                                text: player.micStatus === "on" ? tr("micStateOn") : player.micStatus === "waiting" ? tr("micStateWaiting")
+                                      : tr("micStateError") + " " + player.micStatus }
+                            Label_ { text: tr("micInput") }
+                            Column {
+                                width: parent.width; spacing: 4
+                                Repeater {
+                                    model: [{ name: "", desc: tr("micDefault") }].concat(micPage.sources.slice(0, 8))
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        readonly property bool sel: player.micDevice === modelData.name
+                                        width: micPage.width; height: 32; radius: 8 * Theme.round
+                                        color: srcMa.containsMouse ? Theme.surfaceHover : Theme.surface
+                                        gradient: sel ? Theme.sunset : null
+                                        Text { font.family: Theme.font; anchors { left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                                            text: modelData.desc; elide: Text.ElideRight; font.pixelSize: 15; color: parent.sel ? Theme.accentInk : Theme.text }
+                                        MouseArea { id: srcMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: player.micDevice = modelData.name }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Sep {}
                     // comparison clips and markers
                     Column {
                         width: parent.width; spacing: 10

@@ -52,6 +52,8 @@ jobs:
           ./build/veyamux-live-test build/shaders
           # games: the libretro frontend with a real emulator core
           ./tests/run_retro_test.sh build
+          # recording: an ordinary MP4 at the end, the microphone mixed in, a cut-off file repaired, RNNoise
+          ./build/veyamux-rec-test /tmp/veyamux-rec-test
           # Moonlight: pairing, apps and launch against a pretend Sunshine host
           ./tests/run_moonlight_test.sh build
           # Xbox Cloud: the bridge extension in headless Chromium against VeyAmux's WebSocket (pictures, sound, controller)
@@ -114,6 +116,7 @@ jobs:
         run: |
           ./build-debug/veyamux-live-test build-debug/shaders
           ./tests/run_retro_test.sh build-debug
+          ./build-debug/veyamux-rec-test /tmp/veyamux-rec-test
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

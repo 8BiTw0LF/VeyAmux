@@ -1071,3 +1071,25 @@ skærmen (`_Wide`); VeyAmux tegner kanten om hele skærmen (som `_Wide`) og regn
 eller en spiller 1-akse på "mouse x-axis", der ikke er trackball/spinner/dial/paddle/rat), eller hvis sti står i
 `games/gunGames` (et spil, der kørte med lyspistol, `retroGuns != 0`, huskes af `pollRetroMessage`). Sinden-kanten er
 fra som standard (`games/<system>/gunBorder` 0).
+
+**Optagelse (ideer fra Obs Lite 0.9.8, MIT; ingen kode derfra).**
+- *NVENC:* `Recorder::openVideo` prøver `hevc_vaapi`, `h264_vaapi`, `hevc_nvenc`, `h264_nvenc`, `libx264`. NVENC tager
+  NV12 fra hukommelsen (preset p4, tune ll, vbr / cbr til stream, delay 0); uden NVIDIAs driver fejler åbningen og den
+  næste prøves. Visning: "HEVC (GPU, NVENC)".
+- *Fragmenterne når disken:* fragmenteret MP4 (`frag_keyframe+empty_moov`) blev holdt i muxerens interleaving i op til
+  10 s (`max_interleave_delta`), så en optagelse var tom på disken de første 10 s og mistede op til 10 s ved et nedbrud.
+  Nu `max_interleave_delta = 0,5 s` og `AVFMT_FLAG_FLUSH_PACKETS`: et fragment pr. keyframe (gop 60) når disken med det
+  samme.
+- *Almindelig MP4 bagefter:* `finishRecording` kører `Recorder::remuxToIndexed` i en baggrundstråd (pakkerne kopieres
+  til `<fil>.part` med `+faststart`, så over originalen); "recording-saved" kommer bagefter. Mislykkes det, bliver den
+  fragmenterede fil. `rec/unfinished` (QSettings) er stien, mens der optages; står den der ved start, kører
+  `Recorder::finishFile` den afbrudte fil igennem ("recording-repaired:<sti>"). En afkortet fil kopieres til sidste hele
+  fragment.
+- *Mikrofon:* `MicInput` (pa_simple, 48 kHz mono float, 480 samples = RNNoises ramme; RNNoise v0.1.1 i
+  `third_party/rnnoise`, BSD-3; gain 0-2) → `Recorder::pushMic`. Mikrofonens samples lægges i en FIFO (højst 100 ms) og
+  blandes sample for sample ind i begge kanaler, når spillets lyd kommer (`pushAudio`); er der ingen spillyd i 250 ms,
+  er mikrofonen lydsporet alene. Kører kun når `rec/mic` er til og der optages, holdes replay eller streames
+  (`PlayerBridge::updateMic` hvert 100. ms). Aldrig til højttalerne. RNNoise fjerner lavfrekvent støj (blæser) ~40 dB,
+  men lader hvid støj og en ren tone stort set være.
+- Test: `veyamux-rec-test` (CI): almindelig MP4 med `moov` før `mdat`, mikrofonen i lyden med og uden spillyd, en
+  afbrudt fragmenteret fil repareres, RNNoise på blæserstøj.

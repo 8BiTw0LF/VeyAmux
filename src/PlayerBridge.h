@@ -21,6 +21,7 @@
 #include "StartMusic.h"
 #include "ObsStream.h"
 #include "Recorder.h"
+#include "MicInput.h"
 #include "AudioMeter.h"
 #include "ScreenCast.h"
 #include "ScreenCastPortal.h"
@@ -229,6 +230,14 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(QString signalKey READ signalKey NOTIFY mediaChanged)
     // Instant replay / recording / screenshots
     Q_PROPERTY(bool replay READ replay WRITE setReplay NOTIFY recChanged)
+    // the microphone in recordings, the replay and the live stream (never the speakers): on, its input, RNNoise noise
+    // suppression, volume 0..2, and the level now (0..1, while it runs)
+    Q_PROPERTY(bool micOn READ micOn WRITE setMicOn NOTIFY micChanged)
+    Q_PROPERTY(QString micDevice READ micDevice WRITE setMicDevice NOTIFY micChanged)
+    Q_PROPERTY(bool micDenoise READ micDenoise WRITE setMicDenoise NOTIFY micChanged)
+    Q_PROPERTY(double micGain READ micGain WRITE setMicGain NOTIFY micChanged)
+    Q_PROPERTY(double micLevel READ micLevel NOTIFY micLevelChanged)
+    Q_PROPERTY(QString micStatus READ micStatus NOTIFY micLevelChanged)   // "on", "waiting" (nothing records), or an error
     Q_PROPERTY(int replaySeconds READ replaySeconds WRITE setReplaySeconds NOTIFY recChanged)
     Q_PROPERTY(int recHeight READ recHeight WRITE setRecHeight NOTIFY recChanged)
     Q_PROPERTY(bool recording READ recording NOTIFY recChanged)
@@ -729,6 +738,17 @@ public slots:
     QString captureHelp() const;   // why no capture card is listed (device files without access, another program), or empty
     QVariantList audioSources();
     Q_INVOKABLE QVariantList audioSinks();   // [{name, desc}] from pactl
+    bool micOn() const { return QSettings().value("rec/mic", false).toBool(); }
+    void setMicOn(bool on) { QSettings().setValue("rec/mic", on); mic_.clearError(); updateMic(); emit micChanged(); }
+    QString micDevice() const { return QSettings().value("rec/micDevice").toString(); }
+    void setMicDevice(const QString& d) { QSettings().setValue("rec/micDevice", d); mic_.stop(); mic_.clearError(); updateMic(); emit micChanged(); }
+    bool micDenoise() const { return QSettings().value("rec/micDenoise", true).toBool(); }
+    void setMicDenoise(bool on) { QSettings().setValue("rec/micDenoise", on); mic_.setDenoise(on); emit micChanged(); }
+    double micGain() const { return std::clamp(QSettings().value("rec/micGain", 1.0).toDouble(), 0.0, 2.0); }
+    void setMicGain(double g) { QSettings().setValue("rec/micGain", std::clamp(g, 0.0, 2.0)); mic_.setGain(float(micGain())); emit micChanged(); }
+    double micLevel() const { return mic_.level(); }
+    QString micStatus() const;
+    void updateMic();   // runs the microphone exactly while it is on and something records (or keeps a replay, or streams)
     QString audioOutput() const { return QSettings().value("audio/sink").toString(); }
     void setAudioOutput(const QString& s) {
         QSettings().setValue("audio/sink", s); engine_.setAudioSink(s.toStdString());
@@ -935,6 +955,8 @@ signals:
     void subtitlesChanged();
     void inputPrefsChanged();
     void retroDiscChanged();
+    void micChanged();
+    void micLevelChanged();
     void retroGunsChanged();
     void retroOptionsChanged();
     void subtitleStyleChanged();
@@ -1313,6 +1335,7 @@ private:
     int obsStreamH_ = -2;             // what the live path was last told (-1 = off)
     void updateObsSource();
     std::unique_ptr<veyamux::Recorder> rec_;
+    veyamux::MicInput mic_;
     std::unique_ptr<veyamux::StartMusic> music_;
     // streaming services (PlayerBridgeWeb.cpp)
     QString webState_ = "ready", webMessage_, webService_;

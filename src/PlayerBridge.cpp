@@ -196,6 +196,11 @@ PlayerBridge::PlayerBridge(const QString& shaderDir, QObject* parent)
         const QString q = QString::fromStdString(m);
         QMetaObject::invokeMethod(this, [this, q, error] { onRecMessage(q, error); }, Qt::QueuedConnection);
     };
+    // a recording cut off last time (VeyAmux closed or crashed): its fragments get a full index now, in the background
+    if (const QString cut = QSettings().value("rec/unfinished").toString(); !cut.isEmpty()) {
+        QSettings().remove("rec/unfinished");
+        if (QFile::exists(cut)) rec_->finishFile(cut.toStdString());
+    }
     loadSettings();
     connect(&obs_, &ObsStream::viewersChanged, this, [this] { updateObsSource(); emit obsChanged(); });
     if (QSettings().value("obs/enabled", false).toBool()) setObsEnabled(true);
@@ -320,6 +325,7 @@ PlayerBridge::PlayerBridge(const QString& shaderDir, QObject* parent)
     tick_.setInterval(100);
     connect(&tick_, &QTimer::timeout, this, [this] {
         if (rec_->recording() || rec_->streaming()) emit recTick();
+        if (micOn()) { updateMic(); emit micLevelChanged(); }
         if (overlay_) updateOverlay();
         checkHighRate();
         checkOverRefresh();
@@ -513,7 +519,8 @@ void PlayerBridge::setRecHeight(int h) {
 QString PlayerBridge::recInfo() const {
     const QString enc = QString::fromStdString(rec_->encoderName());
     const QString e = enc.isEmpty() ? QString() : enc.contains("vaapi") ? enc.section('_', 0, 0).toUpper() + L(" (GPU, VA-API)", " (GPU, VA-API)")
-                                                                         : enc + L(" (CPU)", " (CPU)");
+                    : enc.contains("nvenc") ? enc.section('_', 0, 0).toUpper() + L(" (GPU, NVENC)", " (GPU, NVENC)")
+                                            : enc + L(" (CPU)", " (CPU)");
     QStringList parts;
     if (rec_->streaming()) {
         const int s = int(rec_->streamSeconds());
@@ -963,8 +970,13 @@ void PlayerBridge::openRecordingsFolder() { QDesktopServices::openUrl(QUrl::from
 void PlayerBridge::onRecMessage(const QString& m, bool error) {
     if (m == "stream-started") showNotice(L("Live: the stream is running", "Live: streamen kører"));
     else if (m == "stream-stopped") showNotice(L("Stream stopped", "Stream stoppet"));
-    else if (m == "recording-started") showNotice(L("Recording started", "Optagelse startet"));
-    else if (m == "recording-saved") { showNotice(L("Recording saved", "Optagelse gemt")); updateRecordSource(); }
+    else if (m == "recording-started") {
+        showNotice(L("Recording started", "Optagelse startet"));
+        QSettings().setValue("rec/unfinished", recPath_);   // (cut off before it is saved: finished at the next start)
+    }
+    else if (m == "recording-saved") { QSettings().remove("rec/unfinished"); showNotice(L("Recording saved", "Optagelse gemt")); updateRecordSource(); }
+    else if (m.startsWith("recording-repaired:"))
+        showNotice(L("A recording that was cut off was saved: %1", "En afbrudt optagelse blev gemt: %1").arg(QFileInfo(m.mid(19)).fileName()));
     else if (m.startsWith("replay-saved:")) showNotice(L("Replay saved: %1", "Replay gemt: %1").arg(QFileInfo(m.mid(13)).fileName()));
     else showNotice((error ? L("Recording error: ", "Optagefejl: ") : QString()) + m);
     emit recChanged();
@@ -1745,6 +1757,23 @@ QVariantList PlayerBridge::audioSinks() {
         QVariantMap m; m["name"] = QString::fromStdString(d.name); m["desc"] = QString::fromStdString(d.description); out << m;
     }
     return out;
+}
+
+void PlayerBridge::updateMic() {
+    const bool want = micOn() && (rec_->recording() || rec_->streaming() || rec_->replayOn());
+    if (want && !mic_.running() && mic_.error().empty()) {
+        mic_.setDenoise(micDenoise());
+        mic_.setGain(float(micGain()));
+        veyamux::Recorder* r = rec_.get();
+        mic_.start(micDevice().toStdString(), [r](const float* s, int n, veyamux::MicInput::Clock::time_point t) { r->pushMic(s, n, t); });
+    } else if (!want && mic_.running()) {
+        mic_.stop();
+    }
+}
+
+QString PlayerBridge::micStatus() const {
+    if (!mic_.error().empty()) return QString::fromStdString(mic_.error());
+    return mic_.running() ? QStringLiteral("on") : QStringLiteral("waiting");
 }
 
 QString PlayerBridge::guessAudioSource(const QString& cardName) {

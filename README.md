@@ -596,8 +596,14 @@ it is drawn 1:1 instead of being stretched bilinearly: sharper when enlarged, no
   screenshot.
 - **Live streaming** to **Twitch**, **YouTube** or your own RTMP server at 3500, 6000 or 8000 kbps, without OBS. The
   replay and recordings keep running at the same time.
-- Everything is the finished, enhanced picture with the sound, encoded on the graphics card (VA-API HEVC / H.264), so
-  the display does not slow down.
+- Everything is the finished, enhanced picture with the sound, encoded on the graphics card (VA-API HEVC / H.264 on
+  AMD and Intel, NVENC on NVIDIA), so the display does not slow down.
+- **Microphone** (*Record*): your voice as a commentary in recordings, the replay and the stream, never through your
+  speakers, with **noise suppression** (RNNoise) that takes away fans, keyboards and hum. It listens only while
+  something records, keeps a replay or streams.
+- **Safe recordings**: a recording reaches the disk about every second while it runs, so a crash or a full disk loses
+  at most the last second. When it ends it becomes an ordinary MP4 that every player and editor can seek in, and a
+  recording that was cut off is repaired the next time VeyAmux starts.
 - **OBS browser source**: VeyAmux can also hand its finished picture to OBS.
 
 ### Everyday use
@@ -767,7 +773,7 @@ display. Turn VRR / adaptive sync off for VeyAmux.
 | *Window or screen* is missing or does nothing | It needs a Wayland desktop with xdg-desktop-portal and PipeWire (standard on KDE Plasma and GNOME). |
 | "Sound from the source" says *No sound* | Choose the capture card's audio under Capture (C). With a window or screen, the program plays its own sound. |
 | Stutter in games below 60 fps (no frame generation) | *Frame generation → Off → VRR* (restart), turn on *Adaptive sync* in the display settings, and run fullscreen. |
-| Recording says "no usable video encoder" | VA-API needs the Mesa VA driver (`vainfo` should list HEVC / H.264 *EncSlice*). Bazzite has it. |
+| Recording says "no usable video encoder" | AMD / Intel: VA-API needs the Mesa VA driver (`vainfo` should list HEVC / H.264 *EncSlice*); Bazzite has it. NVIDIA: NVENC needs NVIDIA's own driver. |
 | Lossless Scaling's extra frames are missing in OBS | The browser source gets the picture *before* lsfg-vk. Capture the VeyAmux window with OBS's *Screen Capture (PipeWire)* instead. |
 
 ## VeyAmux Debug (test build)

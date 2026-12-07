@@ -42,6 +42,12 @@ public:
     // the worker; errors are reported through onMessage.
     void startRecording(const std::string& path);
     void stopRecording();
+    // A recording is written as fragmented MP4 (it survives a crash or a full disk). Once it ends, it is copied, in the
+    // background and without encoding again, into an ordinary MP4 with its index at the front, which every player and
+    // editor seeks in; "recording-saved" comes after that. finishFile does the same for a file left by a recording that
+    // was cut off (VeyAmux closed or crashed): "recording-repaired:<path>" or an error.
+    void finishFile(const std::string& path);
+    static bool remuxToIndexed(const std::string& path, std::string& err);
     bool recording() const { return recording_.load(); }
     // Writes the replay buffer to an MP4 file in the background. Returns false if there is nothing to save yet.
     bool saveReplay(const std::string& path);
@@ -60,6 +66,9 @@ public:
     void pushRgba(const uint8_t* rgba, int w, int h, int stride, int maxHeight, Clock::time_point t);
     // 48 kHz interleaved stereo s16; t = when the first sample was heard/captured.
     void pushAudio(const int16_t* samples, int frames, Clock::time_point t);
+    // The microphone (MicInput, 48 kHz mono): mixed into the game's sound as it arrives; while no game sound comes (a
+    // silent source), it is the sound track on its own.
+    void pushMic(const float* mono, int frames, Clock::time_point t);
 
     std::function<void(const std::string& msg, bool error)> onMessage;   // called from worker threads
     std::string encoderName() const;
@@ -103,6 +112,10 @@ private:
     std::atomic<bool> replayOn_{false}, recording_{false};
     std::atomic<int> replaySeconds_{30};
     std::string recPath_;            // pending start (worker picks it up)
+    std::string recFile_;            // the file being recorded (worker)
+    std::mutex micM_;
+    std::vector<float> mic_;         // microphone samples not mixed in yet
+    std::atomic<int64_t> gameAudioAt_{0};   // when game sound last came (steady clock, ns)
     bool recStartPending_ = false, recStopPending_ = false;
 
     // worker-owned

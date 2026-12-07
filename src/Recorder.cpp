@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <cerrno>
+#include <cstdio>
 #include <cstring>
 
 extern "C" {
@@ -44,6 +46,9 @@ struct Recorder::Mux {
         flv = std::strcmp(format, "flv") == 0;
         int e = avformat_alloc_output_context2(&oc, nullptr, format, path.c_str());
         if (e < 0 || !oc) { err = averr(e); return false; }
+        // a recording's fragments reach the disk as they are made (about every second), so a crash or a full disk
+        // loses only the last one: the interleaving otherwise held them back for up to 10 s, and the file stayed empty
+        if (fragmented) { oc->max_interleave_delta = 500000; oc->flags |= AVFMT_FLAG_FLUSH_PACKETS; }
         AVStream* vs = avformat_new_stream(oc, nullptr);
         avcodec_parameters_copy(vs->codecpar, par.v);
         if (vs->codecpar->codec_id == AV_CODEC_ID_HEVC && !flv) vs->codecpar->codec_tag = MKTAG('h', 'v', 'c', '1');
@@ -259,13 +264,48 @@ void Recorder::pushRgba(const uint8_t* rgba, int w, int h, int stride, int maxHe
 
 void Recorder::pushAudio(const int16_t* samples, int frames, Clock::time_point t) {
     if (!active() || frames <= 0) return;
-    std::lock_guard l(qm_);
-    if (queue_.size() > 400) return;
+    gameAudioAt_ = Clock::now().time_since_epoch().count();
     Job j;
     j.audio = true; j.t = t;
     j.pcm.assign(samples, samples + size_t(frames) * 2);
+    {   // the microphone, sample for sample on both channels
+        std::lock_guard m(micM_);
+        const int n = std::min(frames, int(mic_.size()));
+        for (int i = 0; i < n; ++i) {
+            const int v = int(std::lround(mic_[size_t(i)] * 32767.0f));
+            for (int c = 0; c < 2; ++c) {
+                int16_t& s = j.pcm[size_t(i) * 2 + c];
+                s = int16_t(std::clamp(int(s) + v, -32768, 32767));
+            }
+        }
+        mic_.erase(mic_.begin(), mic_.begin() + n);
+    }
+    std::lock_guard l(qm_);
+    if (queue_.size() > 400) return;
     queue_.push_back(std::move(j));
     qcv_.notify_one();
+}
+
+void Recorder::pushMic(const float* mono, int frames, Clock::time_point t) {
+    if (frames <= 0) return;
+    if (!active()) { std::lock_guard m(micM_); mic_.clear(); return; }
+    const auto quiet = Clock::now().time_since_epoch().count() - gameAudioAt_.load();
+    if (quiet > std::chrono::nanoseconds(std::chrono::milliseconds(250)).count()) {   // no game sound: the mic alone
+        { std::lock_guard m(micM_); mic_.clear(); }
+        Job j;
+        j.audio = true; j.t = t;
+        j.pcm.resize(size_t(frames) * 2);
+        for (int i = 0; i < frames; ++i) j.pcm[size_t(i) * 2] = j.pcm[size_t(i) * 2 + 1] = int16_t(std::lround(std::clamp(mono[i], -1.0f, 1.0f) * 32767.0f));
+        std::lock_guard l(qm_);
+        if (queue_.size() > 400) return;
+        queue_.push_back(std::move(j));
+        qcv_.notify_one();
+        return;
+    }
+    std::lock_guard m(micM_);
+    mic_.insert(mic_.end(), mono, mono + frames);
+    constexpr size_t kMax = 48000 / 10;   // at most 100 ms ahead of the game's sound (older samples go)
+    if (mic_.size() > kMax) mic_.erase(mic_.begin(), mic_.end() - kMax);
 }
 
 // ------------------------------------------------------------------ worker
@@ -335,6 +375,7 @@ void Recorder::worker() {
             std::string err;
             if (par && m->open(path, *par, true, err)) {
                 rec_ = std::move(m);
+                recFile_ = path;
                 recStart_ = Clock::now();
                 recSec_ = 0;
                 forceKey_ = true;
@@ -391,12 +432,14 @@ bool Recorder::openVideo(int w, int h, std::string& err) {
     if (!t0_.time_since_epoch().count()) t0_ = Clock::now() - std::chrono::seconds(2);
     const bool forceSw = std::getenv("VEYAMUX_REC_SOFTWARE") != nullptr;
     const double mpix = double(w) * h / 1e6;
-    struct Try { const char* name; bool hw; };
-    const Try tries[] = {{"hevc_vaapi", true}, {"h264_vaapi", true}, {"libx264", false}};
+    // VA-API (AMD, Intel), then NVENC (NVIDIA: it takes NV12 from memory, no VA-API device), then the CPU
+    struct Try { const char* name; bool hw; bool nvenc; };
+    const Try tries[] = {{"hevc_vaapi", true, false}, {"h264_vaapi", true, false}, {"hevc_nvenc", false, true}, {"h264_nvenc", false, true},
+                         {"libx264", false, false}};
     for (const Try& t : tries) {
-        if (t.hw && forceSw) continue;
+        if ((t.hw || t.nvenc) && forceSw) continue;
         if (wantH264_ && std::strstr(t.name, "hevc")) continue;   // RTMP: H.264
-        if (!t.hw && h > 1440 && !std::getenv("VEYAMUX_REC_SOFTWARE")) continue;   // too slow on the CPU above 1440p
+        if (!t.hw && !t.nvenc && h > 1440 && !std::getenv("VEYAMUX_REC_SOFTWARE")) continue;   // too slow on the CPU above 1440p
         const AVCodec* codec = avcodec_find_encoder_by_name(t.name);
         if (!codec) continue;
         if (t.hw && !hwDevice_) {
@@ -434,6 +477,12 @@ bool Recorder::openVideo(int w, int h, std::string& err) {
             if (av_hwframe_ctx_init(frames) < 0) { av_buffer_unref(&frames); avcodec_free_context(&c); continue; }
             c->pix_fmt = AV_PIX_FMT_VAAPI;
             c->hw_frames_ctx = av_buffer_ref(frames);
+        } else if (t.nvenc) {   // (needs NVIDIA's driver; elsewhere opening fails and the next is tried)
+            c->pix_fmt = AV_PIX_FMT_NV12;
+            av_opt_set(c->priv_data, "preset", "p4", 0);
+            av_opt_set(c->priv_data, "tune", "ll", 0);
+            av_opt_set(c->priv_data, "rc", targetKbps_ > 0 && wantH264_ ? "cbr" : "vbr", 0);
+            av_opt_set_int(c->priv_data, "delay", 0, 0);
         } else {
             c->pix_fmt = AV_PIX_FMT_NV12;
             av_opt_set(c->priv_data, "preset", "veryfast", 0);
@@ -460,7 +509,7 @@ bool Recorder::openVideo(int w, int h, std::string& err) {
         updateParams();
         return true;
     }
-    if (err.empty()) err = "no usable video encoder (VA-API or libx264)";
+    if (err.empty()) err = "no usable video encoder (VA-API, NVENC or libx264)";
     return false;
 }
 
@@ -518,7 +567,76 @@ void Recorder::finishRecording() {
     const std::string why = rec_->failure;
     rec_.reset();
     recording_ = false;
-    message(ok ? std::string("recording-saved") : "The recording could not be saved completely: " + why, !ok);
+    if (!ok) { message("The recording could not be saved completely: " + why, true); return; }
+    // the index to the front (a copy of the packets, in the background); the fragmented file stays if that fails
+    const std::string file = recFile_;
+    std::lock_guard l(saverM_);
+    savers_.erase(std::remove_if(savers_.begin(), savers_.end(), [](std::thread& t) { return !t.joinable(); }), savers_.end());
+    savers_.emplace_back([this, file] {
+        std::string e;
+        if (!remuxToIndexed(file, e)) std::fprintf(stderr, "Recorder: %s kept as fragmented MP4 (%s)\n", file.c_str(), e.c_str());
+        message("recording-saved", false);
+    });
+}
+
+void Recorder::finishFile(const std::string& path) {
+    std::lock_guard l(saverM_);
+    savers_.emplace_back([this, path] {
+        std::string e;
+        if (remuxToIndexed(path, e)) message("recording-repaired:" + path, false);
+        else message("An interrupted recording could not be repaired (" + e + "): " + path, true);
+    });
+}
+
+// Copies every packet that can be read (a cut-off file ends at its last whole fragment) into <path>.part, an MP4 with
+// its index at the front (+faststart), then puts it in place of path.
+bool Recorder::remuxToIndexed(const std::string& path, std::string& err) {
+    AVFormatContext* in = nullptr;
+    int e = avformat_open_input(&in, path.c_str(), nullptr, nullptr);
+    if (e < 0) { err = averr(e); return false; }
+    if ((e = avformat_find_stream_info(in, nullptr)) < 0) { err = averr(e); avformat_close_input(&in); return false; }
+    const std::string tmp = path + ".part";
+    AVFormatContext* out = nullptr;
+    avformat_alloc_output_context2(&out, nullptr, "mp4", tmp.c_str());
+    if (!out) { err = "no MP4 muxer"; avformat_close_input(&in); return false; }
+    std::vector<int> map(in->nb_streams, -1);
+    for (unsigned i = 0; i < in->nb_streams; ++i) {
+        const AVCodecParameters* cp = in->streams[i]->codecpar;
+        if (cp->codec_type != AVMEDIA_TYPE_VIDEO && cp->codec_type != AVMEDIA_TYPE_AUDIO) continue;
+        AVStream* s = avformat_new_stream(out, nullptr);
+        avcodec_parameters_copy(s->codecpar, cp);
+        s->codecpar->codec_tag = 0;
+        s->time_base = in->streams[i]->time_base;
+        map[i] = s->index;
+    }
+    bool ok = out->nb_streams > 0;
+    int64_t packets = 0;
+    if (ok && (e = avio_open(&out->pb, tmp.c_str(), AVIO_FLAG_WRITE)) < 0) { err = averr(e); ok = false; }
+    AVDictionary* o = nullptr;
+    av_dict_set(&o, "movflags", "+faststart", 0);
+    if (ok && (e = avformat_write_header(out, &o)) < 0) { err = averr(e); ok = false; }
+    av_dict_free(&o);
+    AVPacket* p = av_packet_alloc();
+    while (ok && av_read_frame(in, p) >= 0) {   // (an error at the end of a cut-off file just ends the copy)
+        if (p->stream_index >= 0 && p->stream_index < int(map.size()) && map[p->stream_index] >= 0) {
+            AVStream* is = in->streams[p->stream_index];
+            p->stream_index = map[p->stream_index];
+            av_packet_rescale_ts(p, is->time_base, out->streams[p->stream_index]->time_base);
+            p->pos = -1;
+            if ((e = av_interleaved_write_frame(out, p)) < 0) { err = averr(e); ok = false; }
+            else ++packets;
+        }
+        av_packet_unref(p);
+    }
+    av_packet_free(&p);
+    if (ok && packets == 0) { err = "nothing to copy"; ok = false; }
+    if (ok && (e = av_write_trailer(out)) < 0) { err = averr(e); ok = false; }
+    if (out->pb) avio_closep(&out->pb);
+    avformat_free_context(out);
+    avformat_close_input(&in);
+    if (!ok) { std::remove(tmp.c_str()); return false; }
+    if (std::rename(tmp.c_str(), path.c_str()) != 0) { err = std::strerror(errno); std::remove(tmp.c_str()); return false; }
+    return true;
 }
 
 void Recorder::encodeVideo(Job& j) {
