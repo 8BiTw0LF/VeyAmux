@@ -493,10 +493,10 @@ int16_t RETRO_CALLCONV inputState(unsigned port, unsigned device, unsigned index
         case RETRO_DEVICE_ID_LIGHTGUN_AUX_C: return gb & kGunAuxC || (b >> RETRO_DEVICE_ID_JOYPAD_Y) & 1 ? 1 : 0;
         case RETRO_DEVICE_ID_LIGHTGUN_START: return gb & kGunStart || (b >> RETRO_DEVICE_ID_JOYPAD_START) & 1 ? 1 : 0;
         case RETRO_DEVICE_ID_LIGHTGUN_SELECT: return gb & kGunSelect || (b >> RETRO_DEVICE_ID_JOYPAD_SELECT) & 1 ? 1 : 0;
-        case RETRO_DEVICE_ID_LIGHTGUN_DPAD_UP: return (b >> RETRO_DEVICE_ID_JOYPAD_UP) & 1;
-        case RETRO_DEVICE_ID_LIGHTGUN_DPAD_DOWN: return (b >> RETRO_DEVICE_ID_JOYPAD_DOWN) & 1;
-        case RETRO_DEVICE_ID_LIGHTGUN_DPAD_LEFT: return (b >> RETRO_DEVICE_ID_JOYPAD_LEFT) & 1;
-        case RETRO_DEVICE_ID_LIGHTGUN_DPAD_RIGHT: return (b >> RETRO_DEVICE_ID_JOYPAD_RIGHT) & 1;
+        case RETRO_DEVICE_ID_LIGHTGUN_DPAD_UP: return gb & kGunUp || (b >> RETRO_DEVICE_ID_JOYPAD_UP) & 1 ? 1 : 0;
+        case RETRO_DEVICE_ID_LIGHTGUN_DPAD_DOWN: return gb & kGunDown || (b >> RETRO_DEVICE_ID_JOYPAD_DOWN) & 1 ? 1 : 0;
+        case RETRO_DEVICE_ID_LIGHTGUN_DPAD_LEFT: return gb & kGunLeft || (b >> RETRO_DEVICE_ID_JOYPAD_LEFT) & 1 ? 1 : 0;
+        case RETRO_DEVICE_ID_LIGHTGUN_DPAD_RIGHT: return gb & kGunRight || (b >> RETRO_DEVICE_ID_JOYPAD_RIGHT) & 1 ? 1 : 0;
         }
         return 0;
     }

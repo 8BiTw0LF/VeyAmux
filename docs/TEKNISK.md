@@ -1053,3 +1053,14 @@ første kort) eller første indstilling i menuens indhold (`Menu.inContent`); re
 læserækkefølge. Startskærmens dele kan slås fra (`ui/hidden`: capture, remote, games, media, demo). Tekst: hint-farverne
 (`muted`, `dim`) lysere i alle fire temaer (dim mindst 5,6:1 mod panelet), skriftstørrelser 12 → 13, 13 → 14,
 fanernes navne 14. Abyssal Gardens tastevejledning ligger over bundbjælken (`bottomBar.height + 12`).
+
+**Sinden, tjekket mod Sindens Linux-pakke (V2.08b / Linux 2.05).** Musetilstand (`LightgunMono.exe.config`):
+ButtonTrigger 1 = venstre, PumpAction / FrontLeft 3 = højre, FrontRight 2 = midter, RearLeft 9 / RearRight 13 = tasterne
+1 / 5, pile 74-77; skud uden for skærmen sendes som højre (ButtonTriggerOffscreen 3): passer med VeyAmux' tolkning.
+Joystick-tilstand (JoystickModeButton* 94-103 = joystick-knap 1-10: aftræk, pumpe, forreste venstre / højre, bageste
+venstre / højre, op, ned, venstre, højre), som Sinden anbefaler på Steam Deck: `LightGun.cpp` læser enheder med "Sinden"
+i navnet, absolut X / Y og joystick-knapper (`isSindenJoystick`, `joyButtonFor`: pumpe og forreste venstre = reload,
+forreste højre = aux A, bageste = start / mønt, d-pad = `kGunUp/Down/Left/Right`); `Gamepad.cpp` ignorerer dem som
+controllere. Joystick-enheder har uaccess, så to Sinden virker uden gruppen input. Kanterne: Sindens RetroArch-overlays
+er 1920×1080 med hvid kant 11 / 21 / 31 px (tynd / mellem / stor ≈ 1 / 2 / 3 %) om 4:3-billedet (x 240-1680) eller om hele
+skærmen (`_Wide`); VeyAmux tegner kanten om hele skærmen (som `_Wide`) og regner skærmkoordinater om til billedet.

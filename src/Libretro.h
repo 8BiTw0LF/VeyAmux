@@ -43,7 +43,8 @@ void setPad(int port, uint32_t buttons, double lx, double ly, double rx, double 
 void setKeys(uint32_t buttons);   // the keyboard: bits 0-15 player 1, bits 16-31 player 2 (an arcade's 2 / 6 keys)
 // light guns (players 1 and 2): x / y -1..1 across the game's picture. Off the picture (kGunOff), or with the reload
 // button, a shot goes off screen (how most gun games reload). Start / Select add to the player's controller.
-enum : uint32_t { kGunTrigger = 1, kGunReload = 2, kGunAuxA = 4, kGunAuxB = 8, kGunAuxC = 16, kGunStart = 32, kGunSelect = 64, kGunOff = 128 };
+enum : uint32_t { kGunTrigger = 1, kGunReload = 2, kGunAuxA = 4, kGunAuxB = 8, kGunAuxC = 16, kGunStart = 32, kGunSelect = 64, kGunOff = 128,
+                  kGunUp = 256, kGunDown = 512, kGunLeft = 1024, kGunRight = 2048 };   // (the gun's own d-pad: a Sinden's)
 void setGun(int gun, double x, double y, uint32_t buttons);
 // a touchscreen (Nintendo DS): libretro's pointer, x / y -1..1 across the whole picture (both screens), and down
 void setPointer(bool down, double x, double y);

@@ -29,6 +29,7 @@ struct Dev {
     int minX = 0, maxX = 1, minY = 0, maxY = 1, x = 0, y = 0;
     uint32_t buttons = 0;
     int player = -1;   // 0 / 1 once its trigger was pulled
+    bool joystick = false;   // a Sinden in joystick mode (its buttons are joystick buttons 1-10)
 };
 
 std::mutex g_m;
@@ -38,6 +39,18 @@ Callback g_cb;
 std::vector<Dev> g_devs;   // (the thread's; names / counts are read under g_m)
 
 bool bit(const unsigned long* bits, int n) { return (bits[n / (8 * sizeof(long))] >> (n % (8 * sizeof(long)))) & 1; }
+
+// a Sinden light gun in joystick mode (what Sinden's Linux software recommends on the Steam Deck): absolute X / Y and
+// joystick buttons, named "Sinden..." (any other joystick is left alone). Joystick devices are readable without the
+// "input" group (uaccess), so two Sindens work out of the box this way.
+bool isSindenJoystick(int fd, const char* name) {
+    if (!strcasestr(name, "sinden")) return false;
+    unsigned long ev[(EV_MAX + 8 * sizeof(long)) / (8 * sizeof(long))]{}, abs[(ABS_MAX + 8 * sizeof(long)) / (8 * sizeof(long))]{},
+        key[(KEY_MAX + 8 * sizeof(long)) / (8 * sizeof(long))]{};
+    if (ioctl(fd, EVIOCGBIT(0, sizeof ev), ev) < 0 || !bit(ev, EV_ABS) || !bit(ev, EV_KEY)) return false;
+    if (ioctl(fd, EVIOCGBIT(EV_ABS, sizeof abs), abs) < 0 || !bit(abs, ABS_X) || !bit(abs, ABS_Y)) return false;
+    return ioctl(fd, EVIOCGBIT(EV_KEY, sizeof key), key) >= 0 && (bit(key, BTN_TRIGGER) || bit(key, BTN_SOUTH)) && !bit(key, BTN_LEFT);
+}
 
 // an absolute pointing device that is not a touchscreen, touchpad, tablet or controller
 bool isGun(int fd) {
@@ -60,16 +73,18 @@ void scan() {
         if (std::any_of(g_devs.begin(), g_devs.end(), [&](const Dev& x) { return x.path == path; })) continue;
         const int fd = ::open(path.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
         if (fd < 0) continue;   // (not readable for this user: the window's pointer is used)
-        if (!isGun(fd)) { ::close(fd); continue; }
-        Dev v;
-        v.path = path; v.fd = fd;
         char name[128] = {};
         ioctl(fd, EVIOCGNAME(sizeof name - 1), name);
+        const bool joy = isSindenJoystick(fd, name);
+        if (!joy && !isGun(fd)) { ::close(fd); continue; }
+        Dev v;
+        v.path = path; v.fd = fd;
         v.name = name;
+        v.joystick = joy;
         input_absinfo ai{};
         if (ioctl(fd, EVIOCGABS(ABS_X), &ai) == 0) { v.minX = ai.minimum; v.maxX = std::max(ai.maximum, ai.minimum + 1); v.x = ai.value; }
         if (ioctl(fd, EVIOCGABS(ABS_Y), &ai) == 0) { v.minY = ai.minimum; v.maxY = std::max(ai.maximum, ai.minimum + 1); v.y = ai.value; }
-        std::fprintf(stderr, "Light guns: %s (%s)\n", v.name.c_str(), path.c_str());
+        std::fprintf(stderr, "Light guns: %s (%s%s)\n", v.name.c_str(), path.c_str(), joy ? ", joystick mode" : "");
         std::lock_guard l(g_m);
         g_devs.push_back(std::move(v));
     }
@@ -79,6 +94,18 @@ void scan() {
 void send(const Dev& v) {
     if (v.player < 0 || !g_cb) return;
     g_cb(v.player, double(v.x - v.minX) / double(v.maxX - v.minX), double(v.y - v.minY) / double(v.maxY - v.minY), v.buttons);
+}
+
+// Sinden's buttons, as its Linux software sends them by default. Mouse mode: trigger left, pump action and front left
+// right (reload; a shot off screen is also sent as right), front right middle, rear left / right the keys 1 / 5
+// (keyboard, through the window). Joystick mode: joystick buttons 1-10 = trigger, pump action, front left, front
+// right, rear left, rear right, up, down, left, right.
+uint32_t joyButtonFor(int code) {
+    const int i = code >= BTN_JOYSTICK && code < BTN_JOYSTICK + 16 ? code - BTN_JOYSTICK
+                : code >= BTN_GAMEPAD && code < BTN_GAMEPAD + 16 ? code - BTN_GAMEPAD : -1;
+    static const uint32_t map[10] = {retro::kGunTrigger, retro::kGunReload, retro::kGunReload, retro::kGunAuxA, retro::kGunStart,
+                                     retro::kGunSelect, retro::kGunUp, retro::kGunDown, retro::kGunLeft, retro::kGunRight};
+    return i >= 0 && i < 10 ? map[i] : 0;
 }
 
 uint32_t buttonFor(int code) {
@@ -113,7 +140,7 @@ void loop() {
                     if (e.type == EV_ABS && e.code == ABS_X) v.x = e.value;
                     else if (e.type == EV_ABS && e.code == ABS_Y) v.y = e.value;
                     else if (e.type == EV_KEY) {
-                        const uint32_t b = buttonFor(e.code);
+                        const uint32_t b = v.joystick ? joyButtonFor(e.code) : buttonFor(e.code);
                         if (e.value) v.buttons |= b; else v.buttons &= ~b;
                         if (b == retro::kGunTrigger && e.value && v.player < 0) {   // the next free player
                             std::lock_guard l(g_m);

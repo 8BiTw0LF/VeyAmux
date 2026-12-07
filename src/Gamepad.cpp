@@ -94,7 +94,8 @@ void GamepadInput::addPad(const QString& path, bool test) {
         // a PlayStation controller's touchpad is its own device; its click is the touchpad button (Remote Play)
         p->touchpad = keysOk && !testBit(keys, BTN_SOUTH) && testBit(keys, BTN_LEFT) && p->name.contains("Touchpad", Qt::CaseInsensitive)
                       && (p->name.contains("DualSense", Qt::CaseInsensitive) || p->name.contains("Wireless Controller", Qt::CaseInsensitive));
-        if (!keysOk || (!testBit(keys, BTN_SOUTH) && !p->touchpad)) {
+        // (a Sinden light gun in joystick mode is a gun, not a controller: LightGun.cpp reads it in gun games)
+        if (!keysOk || (!testBit(keys, BTN_SOUTH) && !p->touchpad) || p->name.contains("Sinden", Qt::CaseInsensitive)) {
             ::close(fd);
             delete p;
             ignored_.insert(path);   // remembered as "not a controller" until it disappears

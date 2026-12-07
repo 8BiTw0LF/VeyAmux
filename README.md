@@ -497,8 +497,9 @@ needed for its own frame generation**, and everything else works without it:
     shoots, reload (right button) shoots off screen, **1 / 5** are start / coin (**2 / 6** for player 2). Two guns are
     read from their own devices when `/dev/input` is readable (the `input` group); the gun fired first is player 1.
     *Light guns* and *Crosshair* are in the menu while an arcade game runs. A **Sinden** gun aims by a white border
-    around the screen: *Sinden border* (thin, medium, thick) draws it in gun games; play full screen and run Sinden's
-    Linux software (or OpenSinden) with its own border off.
+    around the screen: *Sinden border* (thin, medium, thick: 1 / 2 / 3 % of the screen, as Sinden's own borders) draws
+    it in gun games; play full screen and run Sinden's Linux software. Its joystick mode (`mono-service LightgunMono.exe
+    joystick`, what Sinden recommends on the Steam Deck) works too, and there two guns need no `input` group.
   - **Emulators:** found or fetched by themselves (libretro cores; your own RetroArch's are used first). Some need
     BIOS files (PlayStation's is optional, Mega-CD, Saturn and PC Engine CD need theirs): put them in the folder
     *BIOS* opens, or anywhere in your games folder.
