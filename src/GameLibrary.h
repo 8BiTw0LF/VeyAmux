@@ -119,6 +119,7 @@ private:
     void say(const QString& key, const QString& arg, bool error);
     void work(std::function<void()> fn);
     QString dataDir(const QString& sub) const;
+    static bool isGunGame(const Entry& e, const QStringList& learned);
     QVariantMap itemFor(const Entry& e) const;
 
     QString folder_, current_;

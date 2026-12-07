@@ -1,5 +1,6 @@
 // VeyAmux for Linux: the Games page (see GameLibrary.h).
 #include "GameLibrary.h"
+#include "LightgunGames.h"
 #include "Download.h"
 #include "Libretro.h"
 
@@ -594,15 +595,29 @@ void GameLibrary::scanThread(QString root) {
     }, Qt::QueuedConnection);
 }
 
+// a light gun game: one of FinalBurn Neo's (by its romset, LightgunGames.h), or one that was played with a gun
+bool GameLibrary::isGunGame(const Entry& e, const QStringList& learned) {
+    if (e.system != QLatin1String("arcade")) return false;
+    static const QSet<QString> known = [] {
+        QSet<QString> s;
+        for (const char* n : kLightgunGames) s.insert(QString::fromLatin1(n));
+        return s;
+    }();
+    return known.contains(QFileInfo(e.path).completeBaseName().toLower()) || learned.contains(e.path);
+}
+
 QVariantList GameLibrary::systems() const {
     QHash<QString, int> counts;
+    int guns = 0;
+    const QStringList learned = QSettings().value("games/gunGames").toStringList();
     {
         std::lock_guard l(m_);
-        for (const auto& e : entries_) counts[e.system]++;
+        for (const auto& e : entries_) { counts[e.system]++; if (isGunGame(e, learned)) ++guns; }
     }
     QVariantList out;
     const QStringList recent = QSettings().value("games/recent").toStringList();
     if (!recent.isEmpty()) out << QVariantMap{{"id", "recent"}, {"name", ""}, {"count", recent.size()}};
+    if (guns) out << QVariantMap{{"id", "lightgun"}, {"name", ""}, {"count", guns}};   // (found by themselves)
     for (const auto& s : gameSystems())
         if (counts.value(s.id)) out << QVariantMap{{"id", s.id}, {"name", s.name}, {"count", counts.value(s.id)}};
     return out;
@@ -682,6 +697,15 @@ QVariantList GameLibrary::itemsNow() const {
         std::lock_guard l(m_);
         for (const auto& p : recent)
             for (const auto& e : entries_) if (e.path == p) { out << itemFor(e); break; }
+        return out;
+    }
+    if (current_ == "lightgun") {   // the light gun games of every arcade folder, by title
+        const QStringList learned = QSettings().value("games/gunGames").toStringList();
+        std::vector<const Entry*> hits;
+        std::lock_guard l(m_);
+        for (const auto& e : entries_) if (isGunGame(e, learned)) hits.push_back(&e);
+        std::sort(hits.begin(), hits.end(), [](const Entry* a, const Entry* b) { return a->title.compare(b->title, Qt::CaseInsensitive) < 0; });
+        for (const Entry* e : hits) out << itemFor(*e);
         return out;
     }
     std::lock_guard l(m_);

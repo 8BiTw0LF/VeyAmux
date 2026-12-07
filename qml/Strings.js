@@ -8,6 +8,7 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "gamesLightgun": "Light gun games",
         "startParts": "On the start screen",
         "startPartsHint": "Turn off what you do not use, e.g. Capture card without a capture card or Media if you do not watch films. Nothing is deleted: turn it on again here.",
         "gunBorder": "Sinden border",
@@ -521,6 +522,7 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "gamesLightgun": "Lyspistolspil",
         "startParts": "På startskærmen",
         "startPartsHint": "Slå det fra, du ikke bruger, fx Capture-kort uden capture-kort eller Medier, hvis du ikke ser film. Intet slettes: slå det til igen her.",
         "gunBorder": "Sinden-kant",
@@ -1034,6 +1036,7 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "gamesLightgun": "Lichtpistolen-Spiele",
         "startParts": "Auf dem Startbildschirm",
         "startPartsHint": "Schalte aus, was du nicht nutzt, z. B. Capture-Karte ohne Capture-Karte oder Medien, wenn du keine Filme schaust. Nichts wird gelöscht: hier wieder einschalten.",
         "gunBorder": "Sinden-Rahmen",
@@ -1523,6 +1526,7 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "gamesLightgun": "Juegos de pistola de luz",
         "startParts": "En la pantalla de inicio",
         "startPartsHint": "Desactiva lo que no uses, p. ej. Capturadora si no tienes una o Multimedia si no ves películas. No se borra nada: vuelve a activarlo aquí.",
         "gunBorder": "Borde Sinden",
@@ -2012,6 +2016,7 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "gamesLightgun": "Jeux de pistolet optique",
         "startParts": "Sur l'écran d'accueil",
         "startPartsHint": "Désactivez ce que vous n'utilisez pas, p. ex. Carte de capture sans carte ou Médias si vous ne regardez pas de films. Rien n'est supprimé : réactivez-le ici.",
         "gunBorder": "Bordure Sinden",
@@ -2501,6 +2506,7 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "gamesLightgun": "Ljuspistolspel",
         "startParts": "På startskärmen",
         "startPartsHint": "Stäng av det du inte använder, t.ex. Capture-kort utan capture-kort eller Media om du inte ser film. Inget raderas: slå på det igen här.",
         "gunBorder": "Sinden-ram",
@@ -2990,6 +2996,7 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "gamesLightgun": "Lyspistolspill",
         "startParts": "På startskjermen",
         "startPartsHint": "Slå av det du ikke bruker, f.eks. Capture-kort uten capture-kort eller Medier hvis du ikke ser film. Ingenting slettes: slå det på igjen her.",
         "gunBorder": "Sinden-ramme",
@@ -3479,6 +3486,7 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "gamesLightgun": "Игры для светового пистолета",
         "startParts": "На стартовом экране",
         "startPartsHint": "Отключите то, чем не пользуетесь, например карту захвата без неё или медиа, если не смотрите фильмы. Ничего не удаляется: включите снова здесь.",
         "gunBorder": "Рамка Sinden",

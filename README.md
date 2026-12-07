@@ -496,9 +496,11 @@ needed for its own frame generation**, and everything else works without it:
     works as a mouse (Retro Shooter, Sinden, GUN4IR, AimTrak) or the mouse itself aims: the trigger (left button)
     shoots, reload (right button) shoots off screen, **1 / 5** are start / coin (**2 / 6** for player 2). Two guns are
     read from their own devices when `/dev/input` is readable (the `input` group); the gun fired first is player 1.
-    *Light guns* and *Crosshair* are in the menu while an arcade game runs. A **Sinden** gun aims by a white border
-    around the screen: *Sinden border* (thin, medium, thick: 1 / 2 / 3 % of the screen, as Sinden's own borders) draws
-    it in gun games; play full screen and run Sinden's Linux software. Its joystick mode (`mono-service LightgunMono.exe
+    *Light guns* and *Crosshair* are in the menu while an arcade game runs. **Light gun games** on the Games page lists
+    them by itself: FinalBurn Neo's 175 gun romsets (Operation Wolf, Point Blank, Time Crisis, The House of the Dead,
+    Virtua Cop, ...) found in your folder, and any other game once it has been played with a gun. A **Sinden** gun aims by a white border
+    around the screen: *Sinden border* (off by default; thin, medium, thick: 1 / 2 / 3 % of the screen, as Sinden's own
+    borders) draws it in gun games; play full screen and run Sinden's Linux software. Its joystick mode (`mono-service LightgunMono.exe
     joystick`, what Sinden recommends on the Steam Deck) works too, and there two guns need no `input` group.
   - **Emulators:** found or fetched by themselves (libretro cores; your own RetroArch's are used first). Some need
     BIOS files (PlayStation's is optional, Mega-CD, Saturn and PC Engine CD need theirs): put them in the folder

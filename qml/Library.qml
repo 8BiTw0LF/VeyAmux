@@ -61,10 +61,11 @@ Item {
     function sourceName(s) {
         if (s.kind === "local") return tr("mediaLocal")
         if (s.id === "recent") return tr("gamesRecent")
+        if (s.id === "lightgun") return tr("gamesLightgun")
         return s.name
     }
     function sourceIcon(s) {
-        if (!isMedia) return s.id === "recent" ? "icons/restore.svg" : "icons/joystick.svg"
+        if (!isMedia) return s.id === "recent" ? "icons/restore.svg" : s.id === "lightgun" ? "icons/crosshair.svg" : "icons/joystick.svg"
         return s.kind === "local" ? "icons/folder.svg" : "icons/tv.svg"
     }
     function itemTitle(it) { return it.virtual ? tr(it.title) : it.kind === "action" ? tr("mediaAddFolder") : it.title }

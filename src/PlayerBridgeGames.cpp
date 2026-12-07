@@ -26,6 +26,7 @@ void PlayerBridge::openGame(const QString& core, const QString& rom, const QStri
     veyamux::retro::Game g;
     g.core = core.toStdString();
     g.rom = rom.toStdString();
+    retroRom_ = rom;
     g.title = title.toStdString();
     g.systemDir = biosDir.toStdString();
     g.saveDir = (data + "saves/" + systemId).toStdString();
@@ -304,7 +305,13 @@ void PlayerBridge::pollRetroMessage() {
     // light guns: which players are guns in this game, and how many guns have a player
     const int guns = retroActive_ ? veyamux::retro::info().guns : 0;
     const int gp = lightgunsOn_ ? veyamux::lightgun::players() : 0;
-    if (guns != retroGuns_ || gp != retroGunPlayers_) { retroGuns_ = guns; retroGunPlayers_ = gp; emit retroGunsChanged(); }
+    if (guns != retroGuns_ || gp != retroGunPlayers_) {
+        if (guns && !retroGuns_ && !retroRom_.isEmpty()) {   // a light gun game: on the Games page's light gun list from now on
+            QStringList known = QSettings().value("games/gunGames").toStringList();
+            if (!known.contains(retroRom_)) { known << retroRom_; QSettings().setValue("games/gunGames", known); }
+        }
+        retroGuns_ = guns; retroGunPlayers_ = gp; emit retroGunsChanged();
+    }
     if (!retroActive_ && lightgunsOn_) { veyamux::lightgun::stop(); lightgunsOn_ = false; emit retroGunsChanged(); }
     if (!retroActive_) return;
     const std::string m = veyamux::retro::takeMessage();

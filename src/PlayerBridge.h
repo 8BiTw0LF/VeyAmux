@@ -1001,6 +1001,7 @@ private:
     bool touchEnabled_ = QSettings().value("ui/touch", true).toBool();
     int retroDiscs_ = 0, retroDisc_ = 0;
     int retroGuns_ = 0, retroGunPlayers_ = 0;
+    QString retroRom_;   // the running game's file (a light gun game is remembered: games/gunGames)
     bool lightgunsOn_ = false;
     std::mutex gunViewM_;
     double gunView_[4] = {0, 0, 1, 1};   // the picture on the screen: x, y, w, h (0..1)

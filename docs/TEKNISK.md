@@ -1064,3 +1064,10 @@ forreste højre = aux A, bageste = start / mønt, d-pad = `kGunUp/Down/Left/Righ
 controllere. Joystick-enheder har uaccess, så to Sinden virker uden gruppen input. Kanterne: Sindens RetroArch-overlays
 er 1920×1080 med hvid kant 11 / 21 / 31 px (tynd / mellem / stor ≈ 1 / 2 / 3 %) om 4:3-billedet (x 240-1680) eller om hele
 skærmen (`_Wide`); VeyAmux tegner kanten om hele skærmen (som `_Wide`) og regner skærmkoordinater om til billedet.
+
+**Lyspistolspil på Spil-siden.** En virtuel "system"-post `lightgun` (`GameLibrary::systems/itemsNow`, ikon
+`crosshair.svg`) med arkadespil (`system == arcade`), hvis romset står i `src/LightgunGames.h` (175 navne, lavet med
+`tools/lightgun-games.py` af FBNeo's `src/burn/drv`: drivere med `BurnGunInit` og en inputliste med en gun/crosshair-akse
+eller en spiller 1-akse på "mouse x-axis", der ikke er trackball/spinner/dial/paddle/rat), eller hvis sti står i
+`games/gunGames` (et spil, der kørte med lyspistol, `retroGuns != 0`, huskes af `pollRetroMessage`). Sinden-kanten er
+fra som standard (`games/<system>/gunBorder` 0).
