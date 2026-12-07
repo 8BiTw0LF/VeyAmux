@@ -8,6 +8,12 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "avSyncMeasure": "Measure A/V sync",
+        "avSyncBusy": "Measuring… (12 s)",
+        "avSyncApply": "Use %1 ms",
+        "avSyncResult": "The sound is %1 ms from the picture (+ = later). The button sets the delay that evens it out.",
+        "avSyncNone": "No steady flashes and beeps were found. Play an A/V sync test video on the source (full screen, sound on) and try again.",
+        "avSyncHint": "Play an A/V sync test video (a white flash with a beep each second) on the console or PC, then measure. VeyAmux compares when the flash is shown with when the beep is heard.",
         "gameSlots": "Save slots",
         "slotEmpty": "Empty",
         "slot": "Slot",
@@ -542,6 +548,12 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "avSyncMeasure": "Mål A/V-synk",
+        "avSyncBusy": "Måler… (12 s)",
+        "avSyncApply": "Brug %1 ms",
+        "avSyncResult": "Lyden er %1 ms fra billedet (+ = senere). Knappen sætter den forsinkelse, der udligner det.",
+        "avSyncNone": "Fandt ingen faste blink og bip. Afspil en A/V-synk-testvideo på kilden (fuld skærm, lyd til) og prøv igen.",
+        "avSyncHint": "Afspil en A/V-synk-testvideo (et hvidt blink med et bip hvert sekund) på konsollen eller pc'en, og mål så. VeyAmux sammenligner, hvornår blinket vises, med hvornår bippet høres.",
         "gameSlots": "Gemmepladser",
         "slotEmpty": "Tom",
         "slot": "Plads",
@@ -1076,6 +1088,12 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "avSyncMeasure": "A/V-Sync messen",
+        "avSyncBusy": "Messe… (12 s)",
+        "avSyncApply": "%1 ms verwenden",
+        "avSyncResult": "Der Ton liegt %1 ms vom Bild entfernt (+ = später). Die Taste setzt die ausgleichende Verzögerung.",
+        "avSyncNone": "Keine regelmäßigen Blitze und Pieptöne gefunden. Spiele ein A/V-Sync-Testvideo auf der Quelle ab (Vollbild, Ton an) und versuche es erneut.",
+        "avSyncHint": "Spiele ein A/V-Sync-Testvideo (ein weißer Blitz mit Piepton jede Sekunde) auf Konsole oder PC ab und miss dann. VeyAmux vergleicht, wann der Blitz gezeigt und wann der Piepton gehört wird.",
         "gameSlots": "Speicherplätze",
         "slotEmpty": "Leer",
         "slot": "Platz",
@@ -1586,6 +1604,12 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "avSyncMeasure": "Medir sincronía A/V",
+        "avSyncBusy": "Midiendo… (12 s)",
+        "avSyncApply": "Usar %1 ms",
+        "avSyncResult": "El sonido va %1 ms respecto a la imagen (+ = después). El botón aplica el retardo que lo compensa.",
+        "avSyncNone": "No se encontraron destellos y pitidos regulares. Reproduce un vídeo de prueba de sincronía A/V en la fuente (pantalla completa, con sonido) y vuelve a intentarlo.",
+        "avSyncHint": "Reproduce un vídeo de prueba de sincronía A/V (un destello blanco con un pitido cada segundo) en la consola o el PC y mide. VeyAmux compara cuándo se muestra el destello con cuándo se oye el pitido.",
         "gameSlots": "Ranuras de guardado",
         "slotEmpty": "Vacía",
         "slot": "Ranura",
@@ -2096,6 +2120,12 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "avSyncMeasure": "Mesurer la synchro A/V",
+        "avSyncBusy": "Mesure… (12 s)",
+        "avSyncApply": "Utiliser %1 ms",
+        "avSyncResult": "Le son est à %1 ms de l'image (+ = en retard). Le bouton règle le délai qui compense.",
+        "avSyncNone": "Aucun flash ni bip régulier trouvé. Lance une vidéo de test de synchro A/V sur la source (plein écran, son activé) et réessaie.",
+        "avSyncHint": "Lance une vidéo de test de synchro A/V (un flash blanc avec un bip chaque seconde) sur la console ou le PC, puis mesure. VeyAmux compare l'instant où le flash s'affiche à celui où le bip s'entend.",
         "gameSlots": "Emplacements",
         "slotEmpty": "Vide",
         "slot": "Emplacement",
@@ -2606,6 +2636,12 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "avSyncMeasure": "Mät A/V-synk",
+        "avSyncBusy": "Mäter… (12 s)",
+        "avSyncApply": "Använd %1 ms",
+        "avSyncResult": "Ljudet ligger %1 ms från bilden (+ = senare). Knappen ställer in fördröjningen som jämnar ut det.",
+        "avSyncNone": "Hittade inga jämna blixtar och pip. Spela en A/V-synktestvideo på källan (helskärm, ljud på) och försök igen.",
+        "avSyncHint": "Spela en A/V-synktestvideo (en vit blixt med ett pip varje sekund) på konsolen eller datorn och mät sedan. VeyAmux jämför när blixten visas med när pipet hörs.",
         "gameSlots": "Sparplatser",
         "slotEmpty": "Tom",
         "slot": "Plats",
@@ -3116,6 +3152,12 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "avSyncMeasure": "Mål A/V-synk",
+        "avSyncBusy": "Måler… (12 s)",
+        "avSyncApply": "Bruk %1 ms",
+        "avSyncResult": "Lyden er %1 ms fra bildet (+ = senere). Knappen setter forsinkelsen som jevner det ut.",
+        "avSyncNone": "Fant ingen jevne blink og pip. Spill av en A/V-synk-testvideo på kilden (fullskjerm, lyd på) og prøv igjen.",
+        "avSyncHint": "Spill av en A/V-synk-testvideo (et hvitt blink med et pip hvert sekund) på konsollen eller PC-en, og mål. VeyAmux sammenligner når blinket vises med når pipet høres.",
         "gameSlots": "Lagringsplasser",
         "slotEmpty": "Tom",
         "slot": "Plass",
@@ -3626,6 +3668,12 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "avSyncMeasure": "Измерить синхронизацию A/V",
+        "avSyncBusy": "Измерение… (12 с)",
+        "avSyncApply": "Применить %1 мс",
+        "avSyncResult": "Звук смещён на %1 мс от изображения (+ = позже). Кнопка задаёт компенсирующую задержку.",
+        "avSyncNone": "Регулярные вспышки и сигналы не найдены. Включите тестовое видео синхронизации A/V на источнике (полный экран, со звуком) и повторите.",
+        "avSyncHint": "Включите на консоли или ПК тестовое видео синхронизации A/V (белая вспышка со звуковым сигналом каждую секунду) и запустите измерение. VeyAmux сравнивает момент показа вспышки и момент звучания сигнала.",
         "gameSlots": "Слоты сохранений",
         "slotEmpty": "Пусто",
         "slot": "Слот",

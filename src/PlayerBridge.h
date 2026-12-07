@@ -23,6 +23,7 @@
 #include "Recorder.h"
 #include "MicInput.h"
 #include "AudioMeter.h"
+#include "AvSync.h"
 #include "ScreenCast.h"
 #include "ScreenCastPortal.h"
 #include <QImage>
@@ -118,6 +119,10 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(double volume READ volume WRITE setVolume NOTIFY audioChanged)
     // Audio offset in ms (positive = sound later); capture can only delay the sound
     Q_PROPERTY(int audioDelay READ audioDelay WRITE setAudioDelay NOTIFY audioChanged)
+    // A/V sync measurement with a sync test clip on the source: 0 idle, 1 measuring, 2 measured, 3 nothing found
+    Q_PROPERTY(int avSyncState READ avSyncState NOTIFY avSyncChanged)
+    Q_PROPERTY(int avSyncOffset READ avSyncOffset NOTIFY avSyncChanged)   // ms, + = the sound comes after the picture
+    Q_PROPERTY(int avSyncSuggest READ avSyncSuggest NOTIFY avSyncChanged) // the sound delay that evens it out
     // Output device (sink name, "" = system default) and loudness levelling
     Q_PROPERTY(QString audioOutput READ audioOutput WRITE setAudioOutput NOTIFY audioChanged)
     Q_PROPERTY(bool normalize READ normalize WRITE setNormalize NOTIFY audioChanged)
@@ -544,6 +549,11 @@ public:
 
     void setVolume(double v);
     int audioDelay() const { return audioDelay_; }
+    int avSyncState() const { return avSyncState_; }
+    int avSyncOffset() const { return avSyncOffset_; }
+    int avSyncSuggest() const { return std::clamp(int(std::lround((audioDelay_ - avSyncOffset_) / 10.0)) * 10, -300, 300); }
+    Q_INVOKABLE void avSyncMeasure();
+    Q_INVOKABLE void avSyncApply() { setAudioDelay(avSyncSuggest()); avSyncState_ = 0; emit avSyncChanged(); }
     void setAudioDelay(int ms) { audioDelay_ = std::clamp(ms, -300, 300); engine_.setAudioDelay(audioDelay_); QSettings().setValue("audio/delayMs", audioDelay_); emit audioChanged(); }
     void setMuted(bool m);
     void setEnhance(bool v);
@@ -970,6 +980,7 @@ signals:
     void retroDiscChanged();
     void micChanged();
     void micLevelChanged();
+    void avSyncChanged();
     void retroSlotsChanged();
     void retroGunsChanged();
     void retroOptionsChanged();
@@ -1052,6 +1063,9 @@ private:
     int demoPose_ = 0;
     std::vector<veyamux::CaptureMode> lastModes_;
     veyamux::AudioMeter meter_;
+    veyamux::AvSync avSync_;
+    int avSyncState_ = 0, avSyncOffset_ = 0;
+    bool recSinkRec_ = false;
     QString theme_;
     // measured game resolution for pixel-perfect "Measured": taken over once it has been the same for ~1.5 s
     int gridCandW_ = 0, gridCandH_ = 0, gridStable_ = 0;

@@ -612,6 +612,16 @@ Rectangle {
                     Sep {}
                     Param { label: tr("audioDelay"); from: -300; to: 300; decimals: 0; neutral: 0; value: player.audioDelay; onMoved: (v) => player.audioDelay = Math.round(v / 10) * 10 }
                     Hint { text: tr("audioDelayHint") }
+                    // measure it: an A/V sync test clip on the console / PC (a flash with a beep each second)
+                    Row {
+                        visible: player.live; spacing: 8
+                        Btn { text: player.avSyncState === 1 ? tr("avSyncBusy") : tr("avSyncMeasure"); enabled: player.avSyncState !== 1
+                              onClicked: player.avSyncMeasure() }
+                        Btn { visible: player.avSyncState === 2; text: tr("avSyncApply").arg(player.avSyncSuggest); onClicked: player.avSyncApply() }
+                    }
+                    Hint { visible: player.live
+                        text: player.avSyncState === 2 ? tr("avSyncResult").arg(player.avSyncOffset > 0 ? "+" + player.avSyncOffset : player.avSyncOffset)
+                            : player.avSyncState === 3 ? tr("avSyncNone") : tr("avSyncHint") }
                     SwitchRow { text: tr("normalize"); checked: player.normalize; onToggled: (v) => player.normalize = v }
                     SwitchRow { text: tr("surround"); checked: player.surround; onToggled: (v) => player.surround = v }
                     Hint { text: tr("surroundHint") }

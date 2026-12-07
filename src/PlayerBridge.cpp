@@ -283,6 +283,7 @@ PlayerBridge::PlayerBridge(const QString& shaderDir, QObject* parent)
     cb.onReleaseLive = [this] { if (liveVk_) liveVk_->dropPending(); };
     cb.onAudio = [this](const int16_t* pcm, int frames, std::chrono::steady_clock::time_point t) {
         meter_.push(pcm, frames);   // the source's sound, before volume and mute (also what recordings/streams get)
+        avSync_.pushAudio(pcm, frames, t);
         if (!protected_.load()) rec_->pushAudio(pcm, frames, t);   // (a streaming service's sound is never recorded)
     };
     {   // spectrum meter for the menu, ~30 updates per second while something moves
@@ -487,11 +488,34 @@ static QString stamp() { return QDateTime::currentDateTime().toString("yyyy-MM-d
 void PlayerBridge::updateRecordSource() {
     if (!liveVk_) return;
     liveVk_->setRecordFg(recWithFg() && !rec_->streaming());   // (a live stream: 60 fps at most, the real frames)
-    const int want = rec_->active() && !protected_.load() ? recHeight_ : -1;
-    if (want == recStreamH_) return;
+    const bool recording = rec_->active() && !protected_.load();
+    // (the A/V sync measurement looks at the shown pictures' brightness the same way; nothing is kept)
+    const int want = recording ? recHeight_ : avSync_.running() ? 360 : -1;
+    if (want == recStreamH_ && recording == recSinkRec_) return;
     recStreamH_ = want;
+    recSinkRec_ = recording;
     liveVk_->setRecord(want, want < 0 ? std::function<void(veyamux::EnhanceChain::RecFrame&&)>()
-                                      : [this](veyamux::EnhanceChain::RecFrame&& f) { rec_->pushVideo(std::move(f.nv12), f.w, f.h, f.t); });
+                                      : [this, recording](veyamux::EnhanceChain::RecFrame&& f) {
+                                            avSync_.pushVideo(f.nv12.data(), f.w, f.h, f.w, f.t);
+                                            if (recording) rec_->pushVideo(std::move(f.nv12), f.w, f.h, f.t);
+                                        });
+}
+
+void PlayerBridge::avSyncMeasure() {
+    if (avSyncState_ == 1 || !liveVulkanActive() || protected_.load()) return;
+    avSync_.start();
+    avSyncState_ = 1;
+    emit avSyncChanged();
+    updateRecordSource();
+    QTimer::singleShot(12000, this, [this] {
+        const auto r = avSync_.finish();
+        updateRecordSource();
+        avSyncOffset_ = int(std::lround(r.offsetMs));
+        avSyncState_ = r.ok ? 2 : 3;
+        qInfo("A/V sync: %d flashes, %d beeps, %d pairs, offset %.1f ms, spread %.1f ms", r.flashes, r.beeps, r.pairs,
+              r.offsetMs, r.spreadMs);
+        emit avSyncChanged();
+    });
 }
 
 void PlayerBridge::setReplay(bool v) {
