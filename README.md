@@ -372,7 +372,7 @@ needed for its own frame generation**, and everything else works without it:
 | Upscaling: NIS, SGSR, FSR 3.1.6, FSR 4 | ✅ | ✅ |
 | Noise reduction, anti-flicker, sharpness, anti-aliasing (FXAA, FSR 3.1.6 TAA), colour | ✅ | ✅ |
 | HDR capture, HDR video files, HDR output, VRR mode | ✅ | ✅ |
-| Retro TV (CRT-Geom), pixel-perfect scaling | ✅ | ✅ |
+| Retro TV (five CRT / LCD looks), pixel-perfect scaling | ✅ | ✅ |
 | Built-in demo scene, controller in the menu | ✅ | ✅ |
 | Instant replay, recording, screenshots, live streaming, OBS | ✅ | ✅ |
 | Sound output choice, sound meter, audio delay, profiles | ✅ | ✅ |
@@ -502,11 +502,20 @@ needed for its own frame generation**, and everything else works without it:
     around the screen: *Sinden border* (off by default; thin, medium, thick: 1 / 2 / 3 % of the screen, as Sinden's own
     borders) draws it in gun games; play full screen and run Sinden's Linux software. Its joystick mode (`mono-service LightgunMono.exe
     joystick`, what Sinden recommends on the Steam Deck) works too, and there two guns need no `input` group.
+  - **Light guns (consoles):** the NES Zapper, Super Scope and Justifier (SNES), Menacer and Justifier (Mega Drive /
+    Mega-CD), Light Phaser (Master System), GunCon and Justifier (PlayStation) and the Saturn's Virtua Gun, picked by
+    themselves for about 90 known gun games (Duck Hunt, Lethal Enforcers, Time Crisis, Point Blank, Virtua Cop, ...)
+    when the emulator offers that gun.
+  - **Netplay** (*Netplay* in the game menu): play with a friend over the network. Both run the same game file with
+    the same emulator; one hosts (player 1), the other joins with the host's address (player 2). VeyAmux checks that
+    it is the same game, picks the delay from the round trip and keeps both games identical (a side that drifts gets
+    the host's state again). Over the internet the host forwards TCP port 55435. Only play with people you trust.
   - **Emulators:** found or fetched by themselves (libretro cores; your own RetroArch's are used first). Some need
     BIOS files (PlayStation's is optional, Mega-CD, Saturn and PC Engine CD need theirs): put them in the folder
     *BIOS* opens, or anywhere in your games folder.
   - **Playing:** each controller is its own player (up to 4, rumble included); **Select + Start** opens the menu and
-    pauses the game. The menu also has run-ahead, rewind, the emulator, the controller layout and the disc. The keyboard: arrows, **Z / X** (B / A), **A / S** (Y / X), **Q / W** (L / R),
+    pauses the game. The menu also has run-ahead, rewind, the emulator, the controller layout and the disc.
+    **Save slots**: six states, each with a picture of the moment it was saved. The keyboard: arrows, **Z / X** (B / A), **A / S** (Y / X), **Q / W** (L / R),
     **Enter** (Start), **Shift** (Select). Save and load a state with the buttons in the bottom bar, **F2 / F4** or
     the menu; battery saves are kept by themselves.
   - The picture comes with its own pixel aspect, enlarged by a whole number, so *Retro TV*, *pixel-perfect scaling*
@@ -535,8 +544,10 @@ needed for its own frame generation**, and everything else works without it:
 - **Texture, clarity and dehaze** (from Veyra): texture brings out fine detail, clarity the contrast of mid-sized
   shapes, and dehaze takes away a grey veil. The colours stay as they are.
 - **Retro TV**: turns the picture into an old CRT television, with a slightly curved glass screen, rounded corners,
-  visible scanlines and red-green-blue phosphor stripes. This is CRT-Geom with the same settings as ShaderGlass'
-  `crt-geom` preset. Choose 240 lines (old consoles), 480 lines (PS2 / GameCube era) or the source's own lines.
+  visible scanlines and red-green-blue phosphor stripes. Five looks, the most used shader presets of the retro
+  community, ported from libretro's slang-shaders: **CRT-Geom** (ShaderGlass' `crt-geom` settings), **CRT-Lottes**,
+  **CRT-Easymode**, **zfast-CRT** (light, for handhelds) and **LCD** (zfast-LCD, a handheld's pixel grid). Choose 240
+  lines (old consoles), 480 lines (PS2 / GameCube era) or the source's own lines.
 - **Pixel-perfect scaling** (under Retro TV): the picture is enlarged by a whole number with sharp, square pixels, the
   way emulators do it, instead of being stretched soft. With *Game pixels* (*Auto*, 240p or 480p) VeyAmux first finds the
   retro game's own pixel grid inside the capture signal (a 320×240 game in a 1080p signal), so every game pixel becomes
@@ -590,6 +601,8 @@ it is drawn 1:1 instead of being stretched bilinearly: sharper when enlarged, no
   the live stream always get the sound.
 - **Even out loudness**, **audio delay** (−300 … +300 ms, to match the processed picture), and low-latency pass-through
   of the capture card's sound (5 ms blocks).
+- **Measure A/V sync**: play an A/V sync test video (a white flash with a beep each second) on the console or PC, and
+  VeyAmux measures when the flash is shown and the beep is heard, and offers the audio delay that evens it out.
 
 ### Record, replay and stream
 - **Instant replay** keeps the last 30, 60 or 120 seconds. **F9** saves them, **F10** records, and **F12** takes a
@@ -601,6 +614,12 @@ it is drawn 1:1 instead of being stretched bilinearly: sharper when enlarged, no
 - **Microphone** (*Record*): your voice as a commentary in recordings, the replay and the stream, never through your
   speakers, with **noise suppression** (RNNoise) that takes away fans, keyboards and hum. It listens only while
   something records, keeps a replay or streams.
+- **Webcam** (*Record*): your camera in a corner of recordings, the replay and the stream (four corners, three sizes),
+  not on your own screen. The camera only runs while one of those is on.
+- **Frame generation in recordings**: with VeyAmux's own frame generation the recording gets the in-between frames
+  too, so it is as smooth as the screen (*Record the generated frames*).
+- **GPU-direct recording** (experimental): the hardware encoder (VA-API) reads the picture straight from graphics
+  memory, with no copies through the processor; if the driver does not allow it, VeyAmux copies as before.
 - **Safe recordings**: a recording reaches the disk about every second while it runs, so a crash or a full disk loses
   at most the last second. When it ends it becomes an ordinary MP4 that every player and editor can seek in, and a
   recording that was cut off is repaired the next time VeyAmux starts.

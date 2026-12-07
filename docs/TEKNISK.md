@@ -190,6 +190,14 @@ Forskelle fra originalen (billedet er det samme):
   så hver simuleret linje tager gennemsnittet af de kilderækker, den dækker (op til 8), i stedet for at plukke én.
 - **Maske:** kun maske 1 er med.
 
+### Fem looks (2.6)
+De fem mest brugte CRT/LCD-forudindstillinger i retro-miljøet, porteret fra libretro slang-shaders (`a4f3aee`) som
+compute-shadere med fælles kode i `shaders/LxRetroCommon.hlsli` (simuleret størrelse, kildegamma, skrivning i lineært lys):
+`LxCrtGeom` (0), `LxCrtLottes` (1, Timothy Lottes, public domain), `LxCrtEasymode` (2, EasyMode, GPL-2+),
+`LxZfastCrt` (3, SoltanGris42, GPL-2+) og `LxZfastLcd` (4, GPL-2+). Valget er `EnhanceSettings::retroLook`; for 1–4
+er den simulerede bredde `simH * w / h`. CRT-Royale og Guest-Advanced er udeladt: mange pass og tunge for en
+handheld. Test: `veyamux-look-test <shaders> <mappe>` tegner alle fem og skriver PPM'er (CI).
+
 ## Demo-scene (Abyssal Garden)
 Kilden `demo:<fps>[:<højde>]` (`demo:60`, `demo:30:720`) er **Abyssal Garden** (https://github.com/Noniv/abyssal-garden, MIT, © 2026 Maksymilian
 Dendura, commit `a596354`), oversat fra JavaScript/WebGPU til C++ i `src/abyssal/`.
@@ -536,6 +544,21 @@ kerner og henter covers; `src/PlayerBridgeGames.cpp` starter spillet.
 - **Covers:** `thumbnails.libretro.com/<system>/Named_Boxarts/<navn>.png`, ellers GitHub (`libretro-thumbnails`;
   symlinks følges); nærmeste navn fra serverens liste eller GitHubs git-træ (gemt en uge). Arkade: titler fra FBNeo's
   DAT (`games/arcade-names.tsv`). Ikke fundne gemmes i `games/covers-missing.txt` til næste scanning.
+- **Gemmepladser:** `<stateDir>/<rom>.state1`–`.state6`, hver med `<state>.png` (skærmbilledet ved gemning, 320 bred).
+  Plads 0 er F2/F4's hurtige plads.
+- **Lyspistoler, konsoller:** `kConsoleGunGames` i `src/LightgunGames.h` (~90 titler: system, titel, enhedsnavn,
+  porte). Enheden findes ved navn i kernens controller-info (zapper, scope, menacer, justifier, phaser, guncon, gun);
+  `gunOf[port]` kobler port til pistol; Mesens Zapper læser POINTER/MOUSE.
+- **Netspil** (`src/RetroNetplay.cpp`): lockstep med inputforsinkelse over én TCP-forbindelse (port 55435, IPv4+IPv6),
+  ingen rollback. Værten er spiller 1. Håndtryk: HELLO (version, kernens navn, filstørrelse, CRC32 af filens første
+  4 MB) → afvist eller PING/PONG → forsinkelse `ceil(rtt/2 / billedtid) + 1` (1–8) → START + værtens state. Hvert
+  billede sender hver side sin controller for billede `f + forsinkelse` og kører `f`, når begge er der (venter højst
+  10 s). Hvert 120. billede sender værten CRC32 af sin state; afviger den anden sides, beder den om værtens state,
+  indlæser den og kører de mellemliggende billeder igen uden billede og lyd (gemt input for de sidste 600). Under
+  netspil: ingen rewind, run-ahead, indlæsning, nulstilling eller diskskift, og menuen sætter ikke spillet på pause.
+  Beskeder er `[type u8][længde u32]`, højst 96 MB. Barnprocessen får kommandoerne `nethost`, `netjoin`, `netstop`;
+  status deles i den delte hukommelse. Test: `veyamux-netplay-test` (to peers i én proces, forkert spil afvises,
+  afvigelse rettes) og `run_retro_test.sh` (to processer med Gambatte over loopback i 3 s).
 - **Test:** `veyamux-retro-test <kerne> <spil> [crash-kerne [gl-kerne]]` og `tests/run_retro_test.sh` (Gambatte + dmg-acid2,
   Genesis Plus GX; alt igen i egen proces; `tests/crash_core.c` crasher efter 40 billeder; `tests/gl_core.c` tegner med OpenGL),
   `VEYAMUX_TEST_GAME=<fil>`, `VEYAMUX_TEST_COVERS=1`, `VEYAMUX_TEST_PAGE=media|games|audio`, `VEYAMUX_GRAB_SIZE=1920x1080`.
@@ -615,6 +638,27 @@ VkEvent pr. slot (som OBS-kopien), så visningen ikke venter. `src/Recorder.cpp`
 Pakkerne ligger i en ringbuffer (replay) og/eller skrives direkte til en fragmenteret MP4 (optagelse – kan afspilles,
 selv hvis programmet lukkes brat). Replay gemmes fra et keyframe i en baggrundstråd. Målt: A/V-synk i testfil 0 ms
 afvigelse. libva bundles ikke i AppImage'en (værtens libva finder værtens VA-driver).
+
+2.6:
+- **Encoder-rækkefølge:** VA-API → NVENC → libx264. Fragmenteret MP4 med `max_interleave_delta` 0,5 s og
+  `AVFMT_FLAG_FLUSH_PACKETS` (før lå intet på disken de første 10 s); efter stop remuxes til en almindelig MP4 med
+  `+faststart`, og en afbrudt optagelse (`rec/unfinished`) repareres ved næste start.
+- **Mikrofon:** `src/MicInput.cpp` (pa_simple, 48 kHz mono) med RNNoise (`third_party/rnnoise`, v0.1.1), mixet ind i
+  Recorder. Test: `veyamux-rec-test`.
+- **Frame generation i optagelser:** `recordFg` giver optagelsen mellembillederne med tiderne `recRealT_ + dt·k/m`
+  (12 slots). Ikke under livestream (højst 60 fps). Test i `veyamux-live-test`.
+- **Webcam** (`src/Webcam.cpp`): V4L2 via `CaptureSource` (≤1280 bred, ≥24 fps), tegnet i et hjørne af NV12-billedet
+  (BT.709 limited) til optagelse/replay og med QPainter i OBS/stream-billedet. Kører kun, mens en af dem tager billeder;
+  et billede ældre end 2 s tegnes ikke.
+- **GPU-direkte optagelse** (eksperimentel, `rec/direct`): NV12-kopien skrives i host-synlig hukommelse eksporteret som
+  DMA-BUF (`VK_EXT_external_memory_dma_buf`, rækker 256-byte-justeret) og mappes som en VA-API-surface
+  (`AV_PIX_FMT_DRM_PRIME` → `av_hwframe_map`). Slotten er optaget, til encoderen slipper billedet. Afviser driveren
+  hukommelsen eller mappingen, kopieres der fra samme hukommelse som før. Test i `veyamux-live-test` (lavapipe afviser
+  hukommelsen og tester derfor fallback).
+- **A/V-synk-måling** (`src/AvSync.cpp`): i 12 s gennemsnitlig luma af billedets midte (de viste billeder, via
+  optagelsens NV12-kopi i 360p) og peak pr. 5 ms lydblok med de tider, lyden høres. Blink og bip findes som
+  stigende kanter (halvvejs mellem stille niveau og top, 300 ms imellem), parres inden for ±450 ms, og medianen giver
+  forskydningen (godkendt ved spredning ≤ 60 ms). Forslag: `lydforsinkelse − forskydning`. Test: `veyamux-avsync-test`.
 
 ## GPU-tid og latens
 Vulkan-timestamps pr. trin (input, støjreduktion, kantudjævning, opskalering, finish, output) i hver frame-slot, læst når
