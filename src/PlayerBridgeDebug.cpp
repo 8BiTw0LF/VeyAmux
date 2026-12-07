@@ -515,6 +515,10 @@ void PlayerBridge::startBenchmark() {
         add(G, "Frame generation: VeyAmux 3x", [](EnhanceSettings& e) { e.frameGen = veyamux::FrameGenMode::VeyAmux; e.fgMult = 3; }, false, true);
         add(G, "Frame generation: VeyAmux 4x", [](EnhanceSettings& e) { e.frameGen = veyamux::FrameGenMode::VeyAmux; e.fgMult = 4; }, false, true);
         add(G, "Frame generation: VeyAmux + MihawkGen", [](EnhanceSettings& e) { e.frameGen = veyamux::FrameGenMode::VeyAmux; e.fgNeural = 1; }, false, true);
+        // the default since 2.5.1 (VeyAmux + MihawkGen) at 3x / 4x and with the HUD lock, for the release notes' numbers
+        add(G, "Frame generation: VeyAmux + MihawkGen 3x", [](EnhanceSettings& e) { e.frameGen = veyamux::FrameGenMode::VeyAmux; e.fgNeural = 1; e.fgMult = 3; }, false, true);
+        add(G, "Frame generation: VeyAmux + MihawkGen 4x", [](EnhanceSettings& e) { e.frameGen = veyamux::FrameGenMode::VeyAmux; e.fgNeural = 1; e.fgMult = 4; }, false, true);
+        add(G, "Frame generation: VeyAmux + MihawkGen + HUD lock", [](EnhanceSettings& e) { e.frameGen = veyamux::FrameGenMode::VeyAmux; e.fgNeural = 1; e.hudLock = true; }, false, true);
         add(G, "Frame generation: MihawkGen alone", [](EnhanceSettings& e) { e.frameGen = veyamux::FrameGenMode::VeyAmux; e.fgNeural = 2; }, false, true);
         add(G, "Frame generation: MihawkGen alone 4x", [](EnhanceSettings& e) { e.frameGen = veyamux::FrameGenMode::VeyAmux; e.fgNeural = 2; e.fgMult = 4; }, false, true);
     } else {

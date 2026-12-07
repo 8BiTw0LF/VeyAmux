@@ -233,6 +233,8 @@ class PlayerBridge : public QObject {
     // the microphone in recordings, the replay and the live stream (never the speakers): on, its input, RNNoise noise
     // suppression, volume 0..2, and the level now (0..1, while it runs)
     Q_PROPERTY(bool micOn READ micOn WRITE setMicOn NOTIFY micChanged)
+    // recordings and the replay get frame generation's in-between frames too (as smooth as the screen)
+    Q_PROPERTY(bool recWithFg READ recWithFg WRITE setRecWithFg NOTIFY micChanged)
     Q_PROPERTY(QString micDevice READ micDevice WRITE setMicDevice NOTIFY micChanged)
     Q_PROPERTY(bool micDenoise READ micDenoise WRITE setMicDenoise NOTIFY micChanged)
     Q_PROPERTY(double micGain READ micGain WRITE setMicGain NOTIFY micChanged)
@@ -738,6 +740,8 @@ public slots:
     QString captureHelp() const;   // why no capture card is listed (device files without access, another program), or empty
     QVariantList audioSources();
     Q_INVOKABLE QVariantList audioSinks();   // [{name, desc}] from pactl
+    bool recWithFg() const { return QSettings().value("rec/withFg", true).toBool(); }
+    void setRecWithFg(bool on) { QSettings().setValue("rec/withFg", on); if (liveVk_) liveVk_->setRecordFg(on && !rec_->streaming()); emit micChanged(); }
     bool micOn() const { return QSettings().value("rec/mic", false).toBool(); }
     void setMicOn(bool on) { QSettings().setValue("rec/mic", on); mic_.clearError(); updateMic(); emit micChanged(); }
     QString micDevice() const { return QSettings().value("rec/micDevice").toString(); }

@@ -8,6 +8,8 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "recWithFg": "Record the generated frames",
+        "recWithFgHint": "With VeyAmux's frame generation, recordings and the replay get the in-between frames too, so they are as smooth as your screen (30 fps x 2 = 60 fps). Screen recorders at 60 fps miss most of them on a 120 Hz screen. While a live stream runs, only the real frames are used.",
         "micTitle": "Microphone",
         "micHint": "Your voice in recordings, the instant replay and the live stream (a commentary track). It is never played through your speakers. It listens only while something records, keeps a replay or streams.",
         "micDenoise": "Noise suppression (RNNoise)",
@@ -531,6 +533,8 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "recWithFg": "Optag de genererede billeder",
+        "recWithFgHint": "Med VeyAmux' frame generation får optagelser og replay også mellembillederne, så de er lige så glatte som din skærm (30 fps x 2 = 60 fps). Skærmoptagere på 60 fps misser de fleste af dem på en 120 Hz-skærm. Mens en livestream kører, bruges kun de rigtige billeder.",
         "micTitle": "Mikrofon",
         "micHint": "Din stemme i optagelser, instant replay og livestream (et kommentarspor). Den afspilles aldrig i dine højttalere. Den lytter kun, mens noget optages, holder et replay eller streames.",
         "micDenoise": "Støjfjernelse (RNNoise)",
@@ -1054,6 +1058,8 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "recWithFg": "Generierte Bilder aufnehmen",
+        "recWithFgHint": "Mit VeyAmux' Frame Generation bekommen Aufnahmen und das Replay auch die Zwischenbilder, so flüssig wie dein Bildschirm (30 fps x 2 = 60 fps). Bildschirmrekorder mit 60 fps verpassen die meisten davon auf einem 120-Hz-Bildschirm. Während ein Livestream läuft, werden nur die echten Bilder verwendet.",
         "micTitle": "Mikrofon",
         "micHint": "Deine Stimme in Aufnahmen, im Instant Replay und im Livestream (eine Kommentarspur). Sie wird nie über deine Lautsprecher wiedergegeben. Sie hört nur zu, während etwas aufnimmt, ein Replay hält oder streamt.",
         "micDenoise": "Rauschunterdrückung (RNNoise)",
@@ -1553,6 +1559,8 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "recWithFg": "Grabar los fotogramas generados",
+        "recWithFgHint": "Con la generación de fotogramas de VeyAmux, las grabaciones y la repetición también reciben los fotogramas intermedios, tan fluidos como tu pantalla (30 fps x 2 = 60 fps). Los grabadores de pantalla a 60 fps pierden la mayoría en una pantalla de 120 Hz. Mientras hay una emisión en directo, solo se usan los fotogramas reales.",
         "micTitle": "Micrófono",
         "micHint": "Tu voz en las grabaciones, la repetición instantánea y la emisión en directo (una pista de comentarios). Nunca suena por tus altavoces. Solo escucha mientras algo graba, guarda una repetición o emite.",
         "micDenoise": "Supresión de ruido (RNNoise)",
@@ -2052,6 +2060,8 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "recWithFg": "Enregistrer les images générées",
+        "recWithFgHint": "Avec la génération d'images de VeyAmux, les enregistrements et le replay reçoivent aussi les images intermédiaires, aussi fluides que votre écran (30 ips x 2 = 60 ips). Les enregistreurs d'écran à 60 ips en manquent la plupart sur un écran 120 Hz. Pendant un direct, seules les vraies images sont utilisées.",
         "micTitle": "Microphone",
         "micHint": "Votre voix dans les enregistrements, le replay instantané et le direct (une piste de commentaire). Elle n'est jamais jouée sur vos haut-parleurs. Elle n'écoute que pendant un enregistrement, un replay ou un direct.",
         "micDenoise": "Suppression du bruit (RNNoise)",
@@ -2551,6 +2561,8 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "recWithFg": "Spela in de genererade bilderna",
+        "recWithFgHint": "Med VeyAmux frame generation får inspelningar och replay även mellanbilderna, lika jämna som din skärm (30 fps x 2 = 60 fps). Skärminspelare på 60 fps missar de flesta på en 120 Hz-skärm. Medan en livestream pågår används bara de riktiga bilderna.",
         "micTitle": "Mikrofon",
         "micHint": "Din röst i inspelningar, instant replay och livestream (ett kommentarspår). Den spelas aldrig upp i dina högtalare. Den lyssnar bara medan något spelas in, håller en replay eller streamas.",
         "micDenoise": "Brusreducering (RNNoise)",
@@ -3050,6 +3062,8 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "recWithFg": "Ta opp de genererte bildene",
+        "recWithFgHint": "Med VeyAmux' frame generation får opptak og replay også mellombildene, like jevne som skjermen din (30 fps x 2 = 60 fps). Skjermopptakere på 60 fps går glipp av de fleste på en 120 Hz-skjerm. Mens en livestrøm pågår, brukes bare de ekte bildene.",
         "micTitle": "Mikrofon",
         "micHint": "Stemmen din i opptak, instant replay og livestrøm (et kommentarspor). Den spilles aldri av i høyttalerne dine. Den lytter bare mens noe tas opp, holder en replay eller strømmes.",
         "micDenoise": "Støyfjerning (RNNoise)",
@@ -3549,6 +3563,8 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "recWithFg": "Записывать сгенерированные кадры",
+        "recWithFgHint": "С генерацией кадров VeyAmux записи и повтор получают и промежуточные кадры, так же плавно, как на экране (30 к/с x 2 = 60 к/с). Программы записи экрана с 60 к/с пропускают большинство из них на экране 120 Гц. Во время трансляции используются только настоящие кадры.",
         "micTitle": "Микрофон",
         "micHint": "Ваш голос в записях, мгновенном повторе и трансляции (дорожка комментариев). Он никогда не звучит в ваших колонках. Микрофон слушает только во время записи, повтора или трансляции.",
         "micDenoise": "Шумоподавление (RNNoise)",

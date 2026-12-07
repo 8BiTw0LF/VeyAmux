@@ -486,6 +486,7 @@ static QString stamp() { return QDateTime::currentDateTime().toString("yyyy-MM-d
 
 void PlayerBridge::updateRecordSource() {
     if (!liveVk_) return;
+    liveVk_->setRecordFg(recWithFg() && !rec_->streaming());   // (a live stream: 60 fps at most, the real frames)
     const int want = rec_->active() && !protected_.load() ? recHeight_ : -1;
     if (want == recStreamH_) return;
     recStreamH_ = want;

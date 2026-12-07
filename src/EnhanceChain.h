@@ -170,6 +170,9 @@ public:
     // (0 = original size) and copied to host memory, like the OBS stream. pollRecord() returns the finished copies.
     struct RecFrame { std::vector<uint8_t> nv12; int w = 0, h = 0; std::chrono::steady_clock::time_point t{}; };
     void setRecordMaxHeight(int h) { recMaxH_ = h; }
+    // the recording (and the replay) also gets frame generation's in-between frames, at their own times between the
+    // real ones, so it is as smooth as the screen (VeyAmux's own interpolation; not with a comparison clip)
+    void setRecordFg(bool on) { recFg_ = on; }
     void pollRecord(std::vector<RecFrame>& out);
     // Comparison clips (live path, while recording): the recorded picture is the original next to VeyAmux's.
     // mode 0 off, 1 split, 2 side by side, 3 vertical 1080x1920, 4 reveal (a sweeping line). Labels: RGBA8 pictures
@@ -197,9 +200,12 @@ private:
         ImageRes y, uv; BufferRes buf; VkEvent ev = VK_NULL_HANDLE;
         bool pending = false; uint64_t seq = 0; std::chrono::steady_clock::time_point t{};
     };
-    static constexpr int kRecSlots = 6;
+    static constexpr int kRecSlots = 12;   // (with frame generation up to 4 frames per real one)
     RecSlot rec_[kRecSlots];
     std::atomic<int> recMaxH_{-1};
+    std::atomic<bool> recFg_{true};
+    const ImageRes* fgShownRec_ = nullptr;   // the last in-between frame shown (fgOut_ or its HUD-locked copy)
+    std::chrono::steady_clock::time_point recRealT_{};   // the last real frame given to the recording
     uint64_t recSeq_ = 0;
     void recordRec(VkCommandBuffer cb, const ImageRes& src, std::chrono::steady_clock::time_point t, bool keepSize = false);
     std::atomic<int> cmpMode_{0};

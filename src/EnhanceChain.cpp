@@ -676,18 +676,35 @@ bool EnhanceChain::recordLive(VkCommandBuffer cb, int slot, const LiveInput& in,
     // to a screen with another scale) does not change their resolution
     const ImageRes& canvas = (pre8_.image && (dw_ != ow_ || dh_ != oh_)) ? pre8_ : out8_;
     if (streamMaxH_.load() >= 0) { recordStream(cb, canvas, 0); timer_.mark(cb, GpuTimer::Output); }
+    // with frame generation the recording takes the in-between frames too (after it, below), then the real one
+    const bool fgRec = s.fsrFg() && recFg_.load() && recMaxH_.load() >= 0 && cmpMode_.load() == 0 && &canvas == &out8_ &&
+                       (fgInterp_ == FsrFrameGen::kVeyAmux || fgInterp_ == FsrFrameGen::kMihawk);
     if (recMaxH_.load() >= 0) {
         const int cm = cmpMode_.load();
         const ImageRes* c = cm > 0 ? recordCompare(cm) : nullptr;
         if (c) recordRec(cb, *c, in.time, cm == 3);   // vertical clips keep their 1080x1920
-        else recordRec(cb, canvas, in.time);
+        else if (!fgRec) recordRec(cb, canvas, in.time);
     }
     if (shotWanted_.exchange(false)) recordShot(cb, out8_);
     counters_.end(cb, sl);   // the enhancement work (frame generation, after this, is not in the counters)
 
     // FSR frame generation: the generated frame goes to the display image now, the real one half a frame later.
     if (s.fsrFg()) {
-        if (recordFg(cb)) return true;
+        const bool ok = recordFg(cb);
+        if (fgRec) {
+            if (ok && fgRealPending_ && fgShownRec_ && recRealT_.time_since_epoch().count() && in.time > recRealT_ &&
+                in.time - recRealT_ < std::chrono::milliseconds(200)) {
+                // the in-between frames at their places between the last real frame and this one
+                const auto dt = in.time - recRealT_;
+                const int m = fgExtraN_ + 2;
+                ctx_.computeBarrier();
+                recordRec(cb, *fgShownRec_, recRealT_ + dt / m);
+                for (int i = 0; i < fgExtraN_; ++i) recordRec(cb, fgExtra_[i], recRealT_ + dt * (i + 2) / m);
+            }
+            recordRec(cb, out8_, in.time);
+            recRealT_ = in.time;
+        }
+        if (ok) return true;
     } else if (fgActive_) {
         fgActive_ = fgRealPending_ = false;   // back to showing out8_ directly
         fgReset_ = true;
@@ -859,6 +876,7 @@ bool EnhanceChain::recordFg(VkCommandBuffer cb) {
     }
     timer_.mark(cb, GpuTimer::FrameGen);   // FSR frame generation (+ HUD lock)
     copyToDisplay(cb, reset ? out8_ : *shown);
+    fgShownRec_ = reset ? nullptr : shown;
     fgRealPending_ = !reset;
     fgExtraN_ = reset ? 0 : extraN;
     fgNextExtra_ = 0;

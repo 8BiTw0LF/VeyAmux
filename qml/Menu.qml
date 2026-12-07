@@ -582,6 +582,10 @@ Rectangle {
                     width: parent.width; spacing: 16
                     RecordSection { width: parent.width; tr: menu.tr }
                     Sep {}
+                    // frame generation's in-between frames in recordings and the replay
+                    SwitchRow { text: tr("recWithFg"); checked: player.recWithFg; onToggled: (v) => player.recWithFg = v }
+                    Hint { text: tr("recWithFgHint") }
+                    Sep {}
                     // the microphone: a commentary track in recordings, the replay and the live stream
                     Column {
                         id: micPage
