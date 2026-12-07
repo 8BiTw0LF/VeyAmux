@@ -4,6 +4,8 @@
 #include "Libretro.h"
 #include "Achievements.h"
 #include "LightGun.h"
+#include <QHostAddress>
+#include <QNetworkInterface>
 #include <QMutexLocker>
 #include <QImage>
 #include <QUrl>
@@ -154,6 +156,35 @@ void PlayerBridge::retroSaveSlot(int slot) {
     };
     if (liveVulkanActive()) liveVk_->requestScreenshot(save);
     else { QImage img; { QMutexLocker l(&imgMutex_); img = image_; } save(img); }
+}
+
+QVariantMap PlayerBridge::retroNetStatus() {
+    const auto s = veyamux::retro::netStatus();
+    return {{"state", s.state}, {"ping", s.pingMs}, {"delay", s.delay}, {"port", s.port}};
+}
+void PlayerBridge::retroNetHost(int port) { if (retroActive()) veyamux::retro::netHost(std::clamp(port, 1024, 65535)); }
+void PlayerBridge::retroNetJoin(const QString& address) {
+    if (!retroActive()) return;
+    QString host = address.trimmed();
+    int port = 55435;
+    // host:port (an IPv6 address in brackets: [::1]:55435)
+    if (host.startsWith('[')) {
+        const int end = host.indexOf(']');
+        if (end > 0) { if (host.mid(end + 1).startsWith(':')) port = host.mid(end + 2).toInt(); host = host.mid(1, end - 1); }
+    } else if (host.count(':') == 1) {
+        port = host.section(':', 1).toInt();
+        host = host.section(':', 0, 0);
+    }
+    if (host.isEmpty() || port <= 0 || port > 65535) return;
+    QSettings().setValue("games/netJoin", address.trimmed());
+    veyamux::retro::netJoin(host.toStdString(), port);
+}
+void PlayerBridge::retroNetStop() { veyamux::retro::netStop(); }
+QStringList PlayerBridge::localAddresses() {
+    QStringList out;
+    for (const QHostAddress& a : QNetworkInterface::allAddresses())
+        if (!a.isLoopback() && !a.isLinkLocal() && a.protocol() == QAbstractSocket::IPv4Protocol) out << a.toString();
+    return out;
 }
 
 void PlayerBridge::retroLoadSlot(int slot) { if (retroActive() && slot >= 1 && slot <= 6) veyamux::retro::loadState(slot); }

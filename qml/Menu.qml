@@ -20,6 +20,24 @@ Rectangle {
     readonly property real fit: contentScale
     // a control inside the scrolling settings (not the header with the tabs): where the controller starts
     function inContent(t) { for (var p = t; p; p = p.parent) if (p === flickArea.contentItem) return true; return false }
+    property bool netOpen: false
+    property var net: ({ state: 0, ping: 0, delay: 0, port: 0 })
+    property var netAddrs: []
+    component NetField: Rectangle {
+        id: nf
+        property alias text: nfIn.text
+        property string placeholder
+        signal accepted()
+        height: 34; radius: 9 * Theme.round; color: Theme.surface; border.color: nfIn.activeFocus ? Theme.accentLine : Theme.border
+        TextInput {
+            id: nfIn; anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+            verticalAlignment: TextInput.AlignVCenter; color: Theme.text; font.pixelSize: 15; clip: true; selectByMouse: true; maximumLength: 260
+            onAccepted: nf.accepted()
+            Text { font.family: Theme.font; anchors.verticalCenter: parent.verticalCenter; visible: !parent.text && !parent.activeFocus
+                text: nf.placeholder; color: Theme.dim; font.pixelSize: 15; width: parent.width; elide: Text.ElideRight }
+        }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: nfIn.forceActiveFocus() }
+    }
     property bool slotsOpen: false
     property var slots: []
     function switchTab(step) { tab = (tab + step + tabs.length) % tabs.length; flickArea.contentY = 0 }
@@ -148,7 +166,31 @@ Rectangle {
         Btn { visible: player.retroActive; text: tr("gameLoad"); onClicked: player.retroLoadState() }
         Btn { visible: player.retroActive; text: tr("gameSlots") + (menu.slotsOpen ? " ▴" : " ▾")
             onClicked: { menu.slotsOpen = !menu.slotsOpen; if (menu.slotsOpen) menu.slots = player.retroSlots() } }
+        Btn { visible: player.retroActive; text: tr("netTitle") + (menu.netOpen ? " ▴" : " ▾")
+            onClicked: { menu.netOpen = !menu.netOpen; if (menu.netOpen) { menu.net = player.retroNetStatus(); menu.netAddrs = player.localAddresses() } } }
         Btn { visible: player.retroActive; text: tr("gameReset"); onClicked: player.retroReset() }
+        // netplay: two VeyAmux with the same game; the host is player 1
+        Column {
+            visible: player.retroActive && menu.netOpen
+            width: parent.width; spacing: 8
+            Timer { interval: 500; repeat: true; running: menu.open && menu.netOpen && player.retroActive; onTriggered: menu.net = player.retroNetStatus() }
+            Text { width: parent.width; wrapMode: Text.Wrap; font.family: Theme.font; font.pixelSize: 14
+                color: menu.net.state === 3 ? Theme.ok : Theme.muted
+                text: menu.net.state === 3 ? tr("netPlaying").arg(menu.net.ping).arg(menu.net.delay)
+                    : menu.net.state === 1 ? tr("netWaiting").arg(menu.netAddrs.length ? menu.netAddrs.join(", ") : "?").arg(menu.net.port)
+                    : menu.net.state === 2 ? tr("netConnecting") : tr("netHint") }
+            Row {
+                visible: !menu.net.state; spacing: 8
+                Btn { text: tr("netHost"); onClicked: player.retroNetHost(55435) }
+            }
+            Row {
+                visible: !menu.net.state; spacing: 8
+                NetField { id: netAddr; width: Math.min(240, nowBar.width - 120); placeholder: "192.168.1.20"; text: player.retroNetLastJoin()
+                    onAccepted: player.retroNetJoin(text) }
+                Btn { text: tr("netJoin"); onClicked: player.retroNetJoin(netAddr.text) }
+            }
+            Btn { visible: menu.net.state > 0; text: tr("netStop"); danger: true; onClicked: player.retroNetStop() }
+        }
         // save states 1-6 with a picture of the moment each was saved
         Grid {
             visible: player.retroActive && menu.slotsOpen

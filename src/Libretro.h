@@ -77,6 +77,12 @@ int discCount();
 int discIndex();
 void nextDisc();
 void setPaused(bool p);
+// netplay (RetroNetplay.h): two VeyAmux with the same game; the host is player 1, the one who joins player 2
+void netHost(int port);
+void netJoin(const std::string& host, int port);
+void netStop();
+struct NetStatus { int state = 0; int pingMs = 0, delay = 0, port = 0; };   // state: 0 off, 1 waiting, 2 connecting, 3 playing
+NetStatus netStatus();
 // the last thing that went wrong, or a done message ("State saved") for the UI; cleared when read
 std::string takeMessage();
 

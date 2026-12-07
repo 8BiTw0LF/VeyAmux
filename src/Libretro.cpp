@@ -1,5 +1,6 @@
 // VeyAmux for Linux: a minimal libretro frontend. See Libretro.h.
 #include "Libretro.h"
+#include "RetroNetplay.h"
 #include "CaptureSource.h"   // RawFrame
 #include "RetroRemote.h"     // the same, in a child process (VeyAmux), forwarded from the functions below
 #include "Achievements.h"
@@ -118,6 +119,9 @@ int rumbleStrong = 0, rumbleWeak = 0;
 std::mutex msgM;
 std::string message;
 void say(const std::string& m) { std::lock_guard l(msgM); message = m; }
+
+// netplay (RetroNetplay.h): used on the core thread only; its state / ping / delay are atomics read by anyone
+Netplay gNet;
 
 // the thread that runs the core, and what it shares with the readers
 struct Runner {
@@ -782,9 +786,49 @@ void coreThread(Runner* r, Game g) {
     std::deque<std::vector<uint8_t>> rewindBuf;
     uint64_t frameNo = 0;
     bool runAheadBroken = hwWanted;   // (OpenGL cores: no run-ahead - their states are heavy and the GPU work doubles)
+    // netplay: who we are (the emulator, the game file) and how a frame runs for it
+    Netplay::Hooks net;
+    net.core = coreName;
+    net.fps = fpsNow;
+    {
+        std::vector<uint8_t> head;
+        if (!romData.empty()) { net.romSize = romData.size(); head.assign(romData.begin(), romData.begin() + std::min<size_t>(romData.size(), 4u << 20)); }
+        else {
+            std::error_code ec;
+            net.romSize = uint64_t(fs::file_size(romPath, ec));
+            if (FILE* f = std::fopen(romPath.c_str(), "rb")) { head.resize(4u << 20); head.resize(std::fread(head.data(), 1, head.size(), f)); std::fclose(f); }
+        }
+        net.romCrc = Netplay::crc32(head.data(), head.size());
+    }
+    net.serialize = [&](std::vector<uint8_t>& o) { return serialize(o); };
+    net.unserialize = [&](const std::vector<uint8_t>& i) { return core.unserialize(i.data(), i.size()); };
+    net.runSilent = [&](const NetInput& in) {
+        for (int p = 0; p < 2; ++p) { latchedButtons[p] = in.buttons[p]; for (int a = 0; a < 4; ++a) latchedAxes[p][a] = in.axes[p][a]; }
+        suppressVideo = suppressAudio = true;
+        core.run();
+        suppressVideo = suppressAudio = false;
+    };
+    net.abort = [&] { return r->quit.load(); };
+    net.say = [](const std::string& m) { say(m); };
     auto frame = [&] {
         ++frameNo;
         latchInput();
+        // netplay: the frame runs with both players' controllers once they are both here (nothing else: no rewind,
+        // no run-ahead - those would make the two sides differ)
+        if (gNet.active()) {
+            NetInput in;
+            const int16_t la[4] = {latchedAxes[0][0], latchedAxes[0][1], latchedAxes[0][2], latchedAxes[0][3]};
+            if (gNet.step(net, latchedButtons[0], la, in)) {
+                for (int p = 0; p < 4; ++p) {
+                    latchedButtons[p] = p < 2 ? in.buttons[p] : 0;
+                    for (int a = 0; a < 4; ++a) latchedAxes[p][a] = p < 2 ? in.axes[p][a] : 0;
+                }
+                core.run();
+                cheevos::frame();
+                gNet.after(net);
+                return;
+            }
+        }
         // rewind: one kept state back per frame while held (shown, without its sound)
         if (rewindHeld.load() && rewindWanted.load()) {
             if (rewindBuf.empty()) return;
@@ -840,7 +884,8 @@ void coreThread(Runner* r, Game g) {
         std::vector<std::function<void()>> cmds;
         { std::lock_guard l(r->cmdM); cmds.swap(r->cmds); }
         for (auto& c : cmds) c();
-        if (r->paused.load()) { cheevos::idle(); std::this_thread::sleep_for(std::chrono::milliseconds(10)); next = clk::now(); continue; }
+        if (r->paused.load() && !gNet.active()) {   // (netplay: the other side goes on)
+            cheevos::idle(); std::this_thread::sleep_for(std::chrono::milliseconds(10)); next = clk::now(); continue; }
         frame();
         if (resumePending && frameNo >= 1) tryResume(), resumePending = false;
         if (diskCount) { disksNow = int(diskCount()); if (diskGetIndex) diskNow = int(diskGetIndex()); }
@@ -852,6 +897,7 @@ void coreThread(Runner* r, Game g) {
         else std::this_thread::sleep_until(next);
         if (now - lastSaveCheck > std::chrono::seconds(10)) { saveBattery(); lastSaveCheck = now; }
     }
+    gNet.stop();
     saveBattery();
     // the automatic state for "Continue" (not when the game shut itself down)
     if (!shutdownAsked && frameNo > 30) {
@@ -1023,6 +1069,7 @@ void loadState(int slot) {
     if (remote::on()) { remote::command("load " + std::to_string(slot)); return; }
     const std::string path = statePathFor(slot);
     post([path] {
+        if (gNet.playing()) { say("Not while playing over the network"); return; }
         auto unser = reinterpret_cast<bool (*)(const void*, size_t)>(coreSym("retro_unserialize"));
         std::vector<uint8_t> d;
         if (!readFile(path, d) || d.empty()) { say("No saved state yet"); return; }
@@ -1043,6 +1090,7 @@ int discIndex() { return remote::on() ? remote::discIndex() : diskNow.load(); }
 void nextDisc() {
     if (remote::on()) { remote::command("disc"); return; }
     post([] {
+        if (gNet.playing()) { say("Not while playing over the network"); return; }
         if (!diskCount || !diskSetIndex || !diskEject || diskCount() < 2) return;
         const unsigned n = diskCount(), i = diskGetIndex ? diskGetIndex() : 0;
         diskEject(true);
@@ -1056,12 +1104,41 @@ void nextDisc() {
 void reset() {
     if (remote::on()) { remote::command("reset"); return; }
     post([] {
+        if (gNet.playing()) { say("Not while playing over the network"); return; }
         if (auto f = reinterpret_cast<void (*)()>(coreSym("retro_reset"))) f();
         cheevos::reset();
     });
 }
 
 void setPaused(bool p) { if (remote::on()) remote::setPaused(p); else if (auto r = get()) r->paused = p; }
+
+void netHost(int port) {
+    if (remote::on()) { remote::command("nethost " + std::to_string(port)); return; }
+    post([port] {
+        std::string e;
+        if (gNet.host(port, e)) say("Netplay: waiting for player 2 on port " + std::to_string(gNet.localPort()));
+        else say("Netplay: could not open port " + std::to_string(port) + ": " + e);
+    });
+}
+void netJoin(const std::string& host, int port) {
+    if (remote::on()) { remote::command("netjoin " + std::to_string(port) + " " + host); return; }
+    post([host, port] {
+        std::string e;
+        if (gNet.join(host, port, e)) say("Netplay: connecting to " + host + "...");
+        else say("Netplay: " + host + ": " + e);
+    });
+}
+void netStop() {
+    if (remote::on()) { remote::command("netstop"); return; }
+    post([] { if (gNet.active()) { gNet.stop(); say("Netplay: stopped"); } });
+}
+NetStatus netStatus() {
+    if (remote::on()) return remote::netStatus();
+    NetStatus s;
+    if (!running()) return s;
+    s.state = int(gNet.state()); s.pingMs = gNet.pingMs(); s.delay = gNet.delay(); s.port = gNet.localPort();
+    return s;
+}
 
 std::string takeMessage() {
     if (remote::on()) return remote::takeMessage();

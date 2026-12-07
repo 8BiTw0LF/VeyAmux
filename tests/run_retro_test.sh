@@ -28,6 +28,10 @@ cc -shared -fPIC -O1 -o "$WORK/gun_libretro.so" "$SRC/gun_core.c"
 cc -shared -fPIC -O1 -DCONSOLE_ZAPPER -o "$WORK/zapper_libretro.so" "$SRC/gun_core.c"
 "$BUILD/veyamux-retro-test" "$WORK/gambatte_libretro.so" "$WORK/dmg-acid2.gb" "$WORK/crash_libretro.so" "$WORK/gl_libretro.so" \
     "$WORK/gun_libretro.so" "$WORK/zapper_libretro.so"
+# netplay: two of them with the same game over the loopback, the host player 1
+"$BUILD/veyamux-retro-test" --netplay host "$WORK/gambatte_libretro.so" "$WORK/dmg-acid2.gb" 55499 & NETHOST=$!
+"$BUILD/veyamux-retro-test" --netplay join "$WORK/gambatte_libretro.so" "$WORK/dmg-acid2.gb" 55499
+wait $NETHOST
 # again with an X display (Xvfb): the OpenGL core must then get GLX, as PPSSPP's GLEW needs
 if command -v xvfb-run >/dev/null 2>&1; then
     xvfb-run -a -s "-screen 0 640x480x24" "$BUILD/veyamux-retro-test" "$WORK/gambatte_libretro.so" "$WORK/dmg-acid2.gb" \

@@ -42,6 +42,7 @@ bool running();
 void command(const std::string& cmd);   // "save 0", "load 0", "reset", "disc"
 int discCount();
 int discIndex();
+NetStatus netStatus();
 std::string takeMessage();
 struct InfoOut { std::string core; double fps = 0, sampleRate = 0; int w = 0, h = 0; float aspect = 0; int guns = 0; };
 InfoOut info();

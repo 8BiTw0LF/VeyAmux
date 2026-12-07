@@ -842,6 +842,13 @@ public slots:
     Q_INVOKABLE QVariantList retroSlots();
     Q_INVOKABLE void retroSaveSlot(int slot);
     Q_INVOKABLE void retroLoadSlot(int slot);
+    // netplay (Libretro.h): {state 0 off / 1 waiting / 2 connecting / 3 playing, ping, delay, port}
+    Q_INVOKABLE QVariantMap retroNetStatus();
+    Q_INVOKABLE void retroNetHost(int port);
+    Q_INVOKABLE void retroNetJoin(const QString& address);   // "host" or "host:port"
+    Q_INVOKABLE void retroNetStop();
+    Q_INVOKABLE QStringList localAddresses();                 // this machine's addresses (for the other player)
+    Q_INVOKABLE QString retroNetLastJoin() const { return QSettings().value("games/netJoin").toString(); }
     void retroLoadState();
     void retroReset();
     void retroPause(bool paused);                  // while the menu is open

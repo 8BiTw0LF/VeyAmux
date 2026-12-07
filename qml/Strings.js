@@ -8,6 +8,14 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "netTitle": "Netplay",
+        "netHint": "Play with a friend over the network: both run the same game file with the same emulator in VeyAmux. One hosts (player 1), the other joins with the host's address (player 2). Over the internet the host must forward TCP port 55435. Only play with people you trust.",
+        "netHost": "Host (player 1)",
+        "netJoin": "Join (player 2)",
+        "netStop": "Stop netplay",
+        "netWaiting": "Waiting for player 2. Your address: %1 (port %2)",
+        "netConnecting": "Connecting to the host…",
+        "netPlaying": "Playing together · %1 ms · %2 frames delay",
         "recDirect": "GPU-direct recording (experimental)",
         "recDirectHint": "The hardware encoder (VA-API) reads the picture straight from graphics memory, with no copies through the processor. Lower CPU load, most noticeable in 4K. If the driver does not allow it, VeyAmux copies as before.",
         "camTitle": "Webcam",
@@ -557,6 +565,14 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "netTitle": "Netspil",
+        "netHint": "Spil med en ven over netværket: I kører begge den samme spilfil med den samme emulator i VeyAmux. Den ene er vært (spiller 1), den anden tilslutter sig med værtens adresse (spiller 2). Over internettet skal værten videresende TCP-port 55435. Spil kun med folk, du stoler på.",
+        "netHost": "Vær vært (spiller 1)",
+        "netJoin": "Tilslut (spiller 2)",
+        "netStop": "Stop netspil",
+        "netWaiting": "Venter på spiller 2. Din adresse: %1 (port %2)",
+        "netConnecting": "Forbinder til værten…",
+        "netPlaying": "Spiller sammen · %1 ms · %2 billeders forsinkelse",
         "recDirect": "GPU-direkte optagelse (eksperimentel)",
         "recDirectHint": "Hardware-encoderen (VA-API) læser billedet direkte fra grafikhukommelsen, uden kopier gennem processoren. Mindre CPU-belastning, mest mærkbart i 4K. Tillader driveren det ikke, kopierer VeyAmux som før.",
         "camTitle": "Webcam",
@@ -1106,6 +1122,14 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "netTitle": "Netzwerkspiel",
+        "netHint": "Spiele mit Freunden über das Netzwerk: Beide starten dieselbe Spieldatei mit demselben Emulator in VeyAmux. Einer hostet (Spieler 1), der andere tritt mit der Adresse des Hosts bei (Spieler 2). Über das Internet muss der Host TCP-Port 55435 weiterleiten. Spiele nur mit Leuten, denen du vertraust.",
+        "netHost": "Hosten (Spieler 1)",
+        "netJoin": "Beitreten (Spieler 2)",
+        "netStop": "Netzwerkspiel beenden",
+        "netWaiting": "Warte auf Spieler 2. Deine Adresse: %1 (Port %2)",
+        "netConnecting": "Verbinde mit dem Host…",
+        "netPlaying": "Spielt zusammen · %1 ms · %2 Frames Verzögerung",
         "recDirect": "GPU-direkte Aufnahme (experimentell)",
         "recDirectHint": "Der Hardware-Encoder (VA-API) liest das Bild direkt aus dem Grafikspeicher, ohne Kopien über den Prozessor. Weniger CPU-Last, am deutlichsten in 4K. Lässt der Treiber es nicht zu, kopiert VeyAmux wie bisher.",
         "camTitle": "Webcam",
@@ -1631,6 +1655,14 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "netTitle": "Juego en red",
+        "netHint": "Juega con un amigo por la red: los dos ejecutáis el mismo archivo de juego con el mismo emulador en VeyAmux. Uno es anfitrión (jugador 1) y el otro se une con su dirección (jugador 2). Por internet, el anfitrión debe redirigir el puerto TCP 55435. Juega solo con gente de confianza.",
+        "netHost": "Ser anfitrión (jugador 1)",
+        "netJoin": "Unirse (jugador 2)",
+        "netStop": "Detener juego en red",
+        "netWaiting": "Esperando al jugador 2. Tu dirección: %1 (puerto %2)",
+        "netConnecting": "Conectando con el anfitrión…",
+        "netPlaying": "Jugando juntos · %1 ms · %2 fotogramas de retardo",
         "recDirect": "Grabación directa en GPU (experimental)",
         "recDirectHint": "El codificador por hardware (VA-API) lee la imagen directamente de la memoria gráfica, sin copias por el procesador. Menos carga de CPU, sobre todo en 4K. Si el controlador no lo permite, VeyAmux copia como antes.",
         "camTitle": "Cámara web",
@@ -2156,6 +2188,14 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "netTitle": "Jeu en réseau",
+        "netHint": "Joue avec un ami en réseau : vous lancez tous deux le même fichier de jeu avec le même émulateur dans VeyAmux. L'un héberge (joueur 1), l'autre rejoint avec l'adresse de l'hôte (joueur 2). Par internet, l'hôte doit rediriger le port TCP 55435. Ne joue qu'avec des gens de confiance.",
+        "netHost": "Héberger (joueur 1)",
+        "netJoin": "Rejoindre (joueur 2)",
+        "netStop": "Arrêter le jeu en réseau",
+        "netWaiting": "En attente du joueur 2. Ton adresse : %1 (port %2)",
+        "netConnecting": "Connexion à l'hôte…",
+        "netPlaying": "En jeu ensemble · %1 ms · %2 images de délai",
         "recDirect": "Enregistrement direct GPU (expérimental)",
         "recDirectHint": "L'encodeur matériel (VA-API) lit l'image directement dans la mémoire graphique, sans copie par le processeur. Moins de charge CPU, surtout en 4K. Si le pilote ne le permet pas, VeyAmux copie comme avant.",
         "camTitle": "Webcam",
@@ -2681,6 +2721,14 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "netTitle": "Nätspel",
+        "netHint": "Spela med en vän över nätverket: båda kör samma spelfil med samma emulator i VeyAmux. En är värd (spelare 1), den andra ansluter med värdens adress (spelare 2). Över internet måste värden vidarebefordra TCP-port 55435. Spela bara med folk du litar på.",
+        "netHost": "Var värd (spelare 1)",
+        "netJoin": "Anslut (spelare 2)",
+        "netStop": "Stoppa nätspel",
+        "netWaiting": "Väntar på spelare 2. Din adress: %1 (port %2)",
+        "netConnecting": "Ansluter till värden…",
+        "netPlaying": "Spelar tillsammans · %1 ms · %2 bildrutors fördröjning",
         "recDirect": "GPU-direkt inspelning (experimentell)",
         "recDirectHint": "Hårdvaruenkodern (VA-API) läser bilden direkt från grafikminnet, utan kopior via processorn. Lägre CPU-last, mest märkbart i 4K. Tillåter inte drivrutinen det kopierar VeyAmux som förut.",
         "camTitle": "Webbkamera",
@@ -3206,6 +3254,14 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "netTitle": "Nettspill",
+        "netHint": "Spill med en venn over nettverket: begge kjører den samme spillfilen med den samme emulatoren i VeyAmux. Den ene er vert (spiller 1), den andre kobler til med vertens adresse (spiller 2). Over internett må verten videresende TCP-port 55435. Spill bare med folk du stoler på.",
+        "netHost": "Vær vert (spiller 1)",
+        "netJoin": "Koble til (spiller 2)",
+        "netStop": "Stopp nettspill",
+        "netWaiting": "Venter på spiller 2. Din adresse: %1 (port %2)",
+        "netConnecting": "Kobler til verten…",
+        "netPlaying": "Spiller sammen · %1 ms · %2 bilders forsinkelse",
         "recDirect": "GPU-direkte opptak (eksperimentell)",
         "recDirectHint": "Maskinvarekoderen (VA-API) leser bildet rett fra grafikkminnet, uten kopier gjennom prosessoren. Mindre CPU-belastning, mest merkbart i 4K. Tillater ikke driveren det, kopierer VeyAmux som før.",
         "camTitle": "Webkamera",
@@ -3731,6 +3787,14 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "netTitle": "Сетевая игра",
+        "netHint": "Играйте с другом по сети: у обоих в VeyAmux запущен один и тот же файл игры с тем же эмулятором. Один создаёт игру (игрок 1), другой подключается по его адресу (игрок 2). Через интернет хосту нужно пробросить TCP-порт 55435. Играйте только с теми, кому доверяете.",
+        "netHost": "Создать (игрок 1)",
+        "netJoin": "Подключиться (игрок 2)",
+        "netStop": "Остановить сетевую игру",
+        "netWaiting": "Ожидание игрока 2. Ваш адрес: %1 (порт %2)",
+        "netConnecting": "Подключение к хосту…",
+        "netPlaying": "Совместная игра · %1 мс · задержка %2 кадр.",
         "recDirect": "Запись напрямую с GPU (эксперимент.)",
         "recDirectHint": "Аппаратный кодировщик (VA-API) читает кадр прямо из видеопамяти, без копирования через процессор. Меньше нагрузка на CPU, особенно в 4K. Если драйвер не позволяет, VeyAmux копирует как раньше.",
         "camTitle": "Веб-камера",

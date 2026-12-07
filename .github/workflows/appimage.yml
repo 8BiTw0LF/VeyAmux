@@ -55,6 +55,7 @@ jobs:
           # recording: an ordinary MP4 at the end, the microphone mixed in, a cut-off file repaired, RNNoise
           ./build/veyamux-rec-test /tmp/veyamux-rec-test
           ./build/veyamux-avsync-test
+          ./build/veyamux-netplay-test
           # Retro TV's five looks draw a picture with scanlines / a grid
           mkdir -p /tmp/veyamux-looks && ./build/veyamux-look-test build/shaders /tmp/veyamux-looks
           # Moonlight: pairing, apps and launch against a pretend Sunshine host
