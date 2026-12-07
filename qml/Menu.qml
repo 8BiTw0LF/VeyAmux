@@ -680,6 +680,39 @@ Rectangle {
                         }
                     }
                     Sep {}
+                    // a webcam in a corner of recordings, the replay and the stream
+                    Column {
+                        id: camPage
+                        width: parent.width; spacing: 10
+                        property var cams: []
+                        Component.onCompleted: cams = player.cameras()
+                        Connections { target: menu; function onOpenChanged() { if (menu.open) camPage.cams = player.cameras() } }
+                        Title { text: tr("camTitle") }
+                        Hint { text: tr("camHint") }
+                        Column {
+                            width: parent.width; spacing: 4
+                            Repeater {
+                                model: [{ path: "", name: tr("camNone") }].concat(camPage.cams.slice(0, 6))
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    readonly property bool sel: player.camDevice === modelData.path
+                                    width: camPage.width; height: 32; radius: 8 * Theme.round
+                                    color: camMa.containsMouse ? Theme.surfaceHover : Theme.surface
+                                    gradient: sel ? Theme.sunset : null
+                                    Text { font.family: Theme.font; anchors { left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                                        text: modelData.name; elide: Text.ElideRight; font.pixelSize: 15; color: parent.sel ? Theme.accentInk : Theme.text }
+                                    MouseArea { id: camMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: player.camDevice = modelData.path }
+                                }
+                            }
+                        }
+                        Label_ { visible: player.camDevice !== ""; text: tr("camCorner") }
+                        Segmented { visible: player.camDevice !== ""; width: parent.width; model: tr("camCorners"); current: player.camCorner; onPicked: (i) => player.camCorner = i }
+                        Label_ { visible: player.camDevice !== ""; text: tr("camSize") }
+                        Segmented { visible: player.camDevice !== ""; width: parent.width; model: tr("camSizes")
+                            readonly property var pct: [15, 22, 30]
+                            current: Math.max(0, pct.indexOf(player.camSize)); onPicked: (i) => player.camSize = pct[i] }
+                    }
+                    Sep {}
                     // comparison clips and markers
                     Column {
                         width: parent.width; spacing: 10

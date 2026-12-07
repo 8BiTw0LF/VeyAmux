@@ -8,6 +8,13 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "camTitle": "Webcam",
+        "camHint": "Your camera in a corner of recordings, the instant replay and the stream. It is not shown on the screen, and the camera only runs while one of those is on.",
+        "camNone": "None",
+        "camCorner": "Corner",
+        "camCorners": ["Bottom right", "Bottom left", "Top right", "Top left"],
+        "camSize": "Size",
+        "camSizes": ["Small", "Medium", "Large"],
         "avSyncMeasure": "Measure A/V sync",
         "avSyncBusy": "Measuring… (12 s)",
         "avSyncApply": "Use %1 ms",
@@ -548,6 +555,13 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "camTitle": "Webcam",
+        "camHint": "Dit kamera i et hjørne af optagelser, instant replay og streamen. Det vises ikke på skærmen, og kameraet kører kun, mens en af dem er i gang.",
+        "camNone": "Ingen",
+        "camCorner": "Hjørne",
+        "camCorners": ["Nederst højre", "Nederst venstre", "Øverst højre", "Øverst venstre"],
+        "camSize": "Størrelse",
+        "camSizes": ["Lille", "Mellem", "Stor"],
         "avSyncMeasure": "Mål A/V-synk",
         "avSyncBusy": "Måler… (12 s)",
         "avSyncApply": "Brug %1 ms",
@@ -1088,6 +1102,13 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "camTitle": "Webcam",
+        "camHint": "Deine Kamera in einer Ecke von Aufnahmen, dem Instant Replay und dem Stream. Auf dem Bildschirm wird sie nicht gezeigt, und die Kamera läuft nur, solange eines davon aktiv ist.",
+        "camNone": "Keine",
+        "camCorner": "Ecke",
+        "camCorners": ["Unten rechts", "Unten links", "Oben rechts", "Oben links"],
+        "camSize": "Größe",
+        "camSizes": ["Klein", "Mittel", "Groß"],
         "avSyncMeasure": "A/V-Sync messen",
         "avSyncBusy": "Messe… (12 s)",
         "avSyncApply": "%1 ms verwenden",
@@ -1604,6 +1625,13 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "camTitle": "Cámara web",
+        "camHint": "Tu cámara en una esquina de las grabaciones, la repetición instantánea y la emisión. No se muestra en pantalla y la cámara solo funciona mientras alguna de ellas esté activa.",
+        "camNone": "Ninguna",
+        "camCorner": "Esquina",
+        "camCorners": ["Abajo dcha.", "Abajo izq.", "Arriba dcha.", "Arriba izq."],
+        "camSize": "Tamaño",
+        "camSizes": ["Pequeño", "Mediano", "Grande"],
         "avSyncMeasure": "Medir sincronía A/V",
         "avSyncBusy": "Midiendo… (12 s)",
         "avSyncApply": "Usar %1 ms",
@@ -2120,6 +2148,13 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "camTitle": "Webcam",
+        "camHint": "Ta caméra dans un coin des enregistrements, du replay instantané et du stream. Elle n'apparaît pas à l'écran, et la caméra ne tourne que pendant l'un d'eux.",
+        "camNone": "Aucune",
+        "camCorner": "Coin",
+        "camCorners": ["Bas droite", "Bas gauche", "Haut droite", "Haut gauche"],
+        "camSize": "Taille",
+        "camSizes": ["Petit", "Moyen", "Grand"],
         "avSyncMeasure": "Mesurer la synchro A/V",
         "avSyncBusy": "Mesure… (12 s)",
         "avSyncApply": "Utiliser %1 ms",
@@ -2636,6 +2671,13 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "camTitle": "Webbkamera",
+        "camHint": "Din kamera i ett hörn av inspelningar, instant replay och streamen. Den visas inte på skärmen, och kameran körs bara medan någon av dem är igång.",
+        "camNone": "Ingen",
+        "camCorner": "Hörn",
+        "camCorners": ["Nere höger", "Nere vänster", "Uppe höger", "Uppe vänster"],
+        "camSize": "Storlek",
+        "camSizes": ["Liten", "Mellan", "Stor"],
         "avSyncMeasure": "Mät A/V-synk",
         "avSyncBusy": "Mäter… (12 s)",
         "avSyncApply": "Använd %1 ms",
@@ -3152,6 +3194,13 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "camTitle": "Webkamera",
+        "camHint": "Kameraet ditt i et hjørne av opptak, instant replay og strømmen. Det vises ikke på skjermen, og kameraet kjører bare mens en av dem er i gang.",
+        "camNone": "Ingen",
+        "camCorner": "Hjørne",
+        "camCorners": ["Nede høyre", "Nede venstre", "Oppe høyre", "Oppe venstre"],
+        "camSize": "Størrelse",
+        "camSizes": ["Liten", "Middels", "Stor"],
         "avSyncMeasure": "Mål A/V-synk",
         "avSyncBusy": "Måler… (12 s)",
         "avSyncApply": "Bruk %1 ms",
@@ -3668,6 +3717,13 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "camTitle": "Веб-камера",
+        "camHint": "Ваша камера в углу записей, мгновенного повтора и трансляции. На экране она не показывается и работает только пока идёт что-то из этого.",
+        "camNone": "Нет",
+        "camCorner": "Угол",
+        "camCorners": ["Внизу справа", "Внизу слева", "Вверху справа", "Вверху слева"],
+        "camSize": "Размер",
+        "camSizes": ["Малый", "Средний", "Большой"],
         "avSyncMeasure": "Измерить синхронизацию A/V",
         "avSyncBusy": "Измерение… (12 с)",
         "avSyncApply": "Применить %1 мс",

@@ -24,6 +24,7 @@
 #include "MicInput.h"
 #include "AudioMeter.h"
 #include "AvSync.h"
+#include "Webcam.h"
 #include "ScreenCast.h"
 #include "ScreenCastPortal.h"
 #include <QImage>
@@ -243,6 +244,10 @@ class PlayerBridge : public QObject {
     // recordings and the replay get frame generation's in-between frames too (as smooth as the screen)
     Q_PROPERTY(bool recWithFg READ recWithFg WRITE setRecWithFg NOTIFY micChanged)
     Q_PROPERTY(QString micDevice READ micDevice WRITE setMicDevice NOTIFY micChanged)
+    // a webcam in a corner of recordings, the replay and the stream ("" = none); corner 0-3; size in % of the width
+    Q_PROPERTY(QString camDevice READ camDevice WRITE setCamDevice NOTIFY camChanged)
+    Q_PROPERTY(int camCorner READ camCorner WRITE setCamCorner NOTIFY camChanged)
+    Q_PROPERTY(int camSize READ camSize WRITE setCamSize NOTIFY camChanged)
     Q_PROPERTY(bool micDenoise READ micDenoise WRITE setMicDenoise NOTIFY micChanged)
     Q_PROPERTY(double micGain READ micGain WRITE setMicGain NOTIFY micChanged)
     Q_PROPERTY(double micLevel READ micLevel NOTIFY micLevelChanged)
@@ -760,6 +765,15 @@ public slots:
     bool micOn() const { return QSettings().value("rec/mic", false).toBool(); }
     void setMicOn(bool on) { QSettings().setValue("rec/mic", on); mic_.clearError(); updateMic(); emit micChanged(); }
     QString micDevice() const { return QSettings().value("rec/micDevice").toString(); }
+    QString camDevice() const { return QSettings().value("cam/device").toString(); }
+    int camCorner() const { return QSettings().value("cam/corner", 0).toInt(); }
+    int camSize() const { return QSettings().value("cam/size", 22).toInt(); }
+    void setCamDevice(const QString& d) { QSettings().setValue("cam/device", d); cam_->stop(); updateCam(); emit camChanged(); }
+    void setCamCorner(int c) { QSettings().setValue("cam/corner", std::clamp(c, 0, 3)); updateCam(); emit camChanged(); }
+    void setCamSize(int s) { QSettings().setValue("cam/size", std::clamp(s, 5, 50)); updateCam(); emit camChanged(); }
+    // the webcams (video devices that are not the capture card in use)
+    Q_INVOKABLE QVariantList cameras();
+    void updateCam();
     void setMicDevice(const QString& d) { QSettings().setValue("rec/micDevice", d); mic_.stop(); mic_.clearError(); updateMic(); emit micChanged(); }
     bool micDenoise() const { return QSettings().value("rec/micDenoise", true).toBool(); }
     void setMicDenoise(bool on) { QSettings().setValue("rec/micDenoise", on); mic_.setDenoise(on); emit micChanged(); }
@@ -980,6 +994,7 @@ signals:
     void retroDiscChanged();
     void micChanged();
     void micLevelChanged();
+    void camChanged();
     void avSyncChanged();
     void retroSlotsChanged();
     void retroGunsChanged();
@@ -1064,6 +1079,7 @@ private:
     std::vector<veyamux::CaptureMode> lastModes_;
     veyamux::AudioMeter meter_;
     veyamux::AvSync avSync_;
+    std::shared_ptr<veyamux::Webcam> cam_ = std::make_shared<veyamux::Webcam>();
     int avSyncState_ = 0, avSyncOffset_ = 0;
     bool recSinkRec_ = false;
     QString theme_;

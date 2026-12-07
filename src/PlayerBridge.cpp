@@ -470,7 +470,32 @@ void PlayerBridge::updateObsSource() {
     const int want = obs_.wantsFrames() && !protected_.load() ? obs_.maxHeight() : -1;
     if (want == obsStreamH_) return;
     obsStreamH_ = want;
-    liveVk_->setStream(want, want < 0 ? std::function<void(QImage, int)>() : [this](QImage img, int delayMs) { obs_.pushFrame(std::move(img), delayMs); });
+    liveVk_->setStream(want, want < 0 ? std::function<void(QImage, int)>() : [this, cam = cam_](QImage img, int delayMs) {
+        cam->draw(img);
+        obs_.pushFrame(std::move(img), delayMs);
+    });
+    updateCam();
+}
+
+// the camera runs only while a recording, the replay or the stream takes pictures
+void PlayerBridge::updateCam() {
+    cam_->setLayout(camCorner(), camSize());
+    const bool want = !camDevice().isEmpty() && liveVk_ && !protected_.load() && (recSinkRec_ || obsStreamH_ >= 0);
+    if (want) cam_->start(camDevice().toStdString());
+    else if (cam_->running()) cam_->stop();
+}
+
+QVariantList PlayerBridge::cameras() {
+    QVariantList out;
+    for (const auto& d : veyamux::listCaptureDevices()) {
+        const QString path = QString::fromStdString(d.path);
+        if (path == curDevice_) continue;
+        QVariantMap m;
+        m["path"] = path;
+        m["name"] = QString::fromStdString(d.name);
+        out << m;
+    }
+    return out;
 }
 
 // ---------------------------------------------------------------- instant replay / recording / screenshots
@@ -495,10 +520,13 @@ void PlayerBridge::updateRecordSource() {
     recStreamH_ = want;
     recSinkRec_ = recording;
     liveVk_->setRecord(want, want < 0 ? std::function<void(veyamux::EnhanceChain::RecFrame&&)>()
-                                      : [this, recording](veyamux::EnhanceChain::RecFrame&& f) {
+                                      : [this, recording, cam = cam_](veyamux::EnhanceChain::RecFrame&& f) {
                                             avSync_.pushVideo(f.nv12.data(), f.w, f.h, f.w, f.t);
-                                            if (recording) rec_->pushVideo(std::move(f.nv12), f.w, f.h, f.t);
+                                            if (!recording) return;
+                                            cam->drawNv12(f.nv12.data(), f.w, f.h);
+                                            rec_->pushVideo(std::move(f.nv12), f.w, f.h, f.t);
                                         });
+    updateCam();
 }
 
 void PlayerBridge::avSyncMeasure() {
