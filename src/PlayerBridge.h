@@ -558,7 +558,8 @@ public:
     int audioDelay() const { return audioDelay_; }
     int avSyncState() const { return avSyncState_; }
     int avSyncOffset() const { return avSyncOffset_; }
-    int avSyncSuggest() const { return std::clamp(int(std::lround((audioDelay_ - avSyncOffset_) / 10.0)) * 10, -300, 300); }
+    // (live sound can only be held back: 0 ... 300 ms; a negative setting acts as 0 there)
+    int avSyncSuggest() const { return std::clamp(int(std::lround((std::max(0, audioDelay_) - avSyncOffset_) / 10.0)) * 10, 0, 300); }
     Q_INVOKABLE void avSyncMeasure();
     Q_INVOKABLE void avSyncApply() { setAudioDelay(avSyncSuggest()); avSyncState_ = 0; emit avSyncChanged(); }
     void setAudioDelay(int ms) { audioDelay_ = std::clamp(ms, -300, 300); engine_.setAudioDelay(audioDelay_); QSettings().setValue("audio/delayMs", audioDelay_); emit audioChanged(); }
@@ -602,6 +603,7 @@ public:
     void setScreenTiming(ScreenTiming* t) { screenTiming_ = t; }
     void setLiveVulkan(LiveVulkan* l) {
         liveVk_ = l;
+        if (!l) cam_->stop();   // (no live path: nothing takes the camera's pictures)
         if (l) { fsr4Dir_ = fsr4InstalledDir(); l->setFsr4Dir(fsr4Dir_); }
         engine_.setFsr4Dir(fsr4Dir_.toStdString());
         // QML has already read the properties that depend on the live path (hardware counters, FSR 4)

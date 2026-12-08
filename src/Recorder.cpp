@@ -205,7 +205,7 @@ Recorder::~Recorder() {
     { std::lock_guard l(qm_); quit_ = true; recStopPending_ = true; }
     qcv_.notify_all();
     if (thread_.joinable()) thread_.join();
-    { std::lock_guard l(saverM_); for (auto& t : savers_) if (t.joinable()) t.join(); }
+    { std::lock_guard l(saverM_); for (auto& s : savers_) if (s.t.joinable()) s.t.join(); }
     std::lock_guard l(ringM_);
     for (auto& p : ring_) av_packet_free(&p.p);
     ring_.clear();
@@ -621,8 +621,7 @@ void Recorder::finishRecording() {
     // the index to the front (a copy of the packets, in the background); the fragmented file stays if that fails
     const std::string file = recFile_;
     std::lock_guard l(saverM_);
-    savers_.erase(std::remove_if(savers_.begin(), savers_.end(), [](std::thread& t) { return !t.joinable(); }), savers_.end());
-    savers_.emplace_back([this, file] {
+    runSaver([this, file] {
         std::string e;
         if (!remuxToIndexed(file, e)) std::fprintf(stderr, "Recorder: %s kept as fragmented MP4 (%s)\n", file.c_str(), e.c_str());
         message("recording-saved", false);
@@ -631,7 +630,7 @@ void Recorder::finishRecording() {
 
 void Recorder::finishFile(const std::string& path) {
     std::lock_guard l(saverM_);
-    savers_.emplace_back([this, path] {
+    runSaver([this, path] {
         std::string e;
         if (remuxToIndexed(path, e)) message("recording-repaired:" + path, false);
         else message("An interrupted recording could not be repaired (" + e + "): " + path, true);
@@ -640,6 +639,14 @@ void Recorder::finishFile(const std::string& path) {
 
 // Copies every packet that can be read (a cut-off file ends at its last whole fragment) into <path>.part, an MP4 with
 // its index at the front (+faststart), then puts it in place of path.
+void Recorder::runSaver(std::function<void()> work) {
+    for (auto it = savers_.begin(); it != savers_.end();) {
+        if (it->done->load()) { it->t.join(); it = savers_.erase(it); } else ++it;
+    }
+    auto done = std::make_shared<std::atomic<bool>>(false);
+    savers_.push_back({std::thread([work = std::move(work), done] { work(); done->store(true); }), done});
+}
+
 bool Recorder::remuxToIndexed(const std::string& path, std::string& err) {
     AVFormatContext* in = nullptr;
     int e = avformat_open_input(&in, path.c_str(), nullptr, nullptr);
@@ -713,6 +720,7 @@ void Recorder::encodeVideo(Job& j) {
         AVFrame* hw = nullptr;
         if (mapDirect(j, hw)) {
             directUsed_ = true;
+            hw->width = j.w; hw->height = j.h;
             hw->pts = pts;
             hw->color_range = AVCOL_RANGE_MPEG;
             hw->colorspace = AVCOL_SPC_BT709;
@@ -848,8 +856,7 @@ bool Recorder::saveReplay(const std::string& path) {
     }
     if (copy.empty()) return false;
     std::lock_guard l(saverM_);
-    savers_.erase(std::remove_if(savers_.begin(), savers_.end(), [](std::thread& t) { return !t.joinable(); }), savers_.end());
-    savers_.emplace_back([this, path, par, copy = std::move(copy)]() mutable {
+    runSaver([this, path, par, copy = std::move(copy)]() mutable {
         Mux m;
         std::string err;
         bool ok = m.open(path, *par, false, err);

@@ -137,6 +137,7 @@ void Netplay::sendState(Hooks& h) {
     std::vector<uint8_t> st;
     if (!h.serialize || !h.serialize(st)) { stop(); if (h.say) h.say("Netplay: this emulator cannot save states, so it cannot play over the network"); return; }
     std::vector<uint8_t> p;
+    p.reserve(st.size() + 4);
     put32(p, frame_);
     p.insert(p.end(), st.begin(), st.end());
     send(StateMsg, p);

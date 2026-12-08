@@ -191,7 +191,7 @@ Forskelle fra originalen (billedet er det samme):
 - **Maske:** kun maske 1 er med.
 
 ### Fem looks (2.6)
-De fem mest brugte CRT/LCD-forudindstillinger i retro-miljøet, porteret fra libretro slang-shaders (`a4f3aee`) som
+De fem mest brugte CRT/LCD-forudindstillinger i retro-miljøet, porteret fra libretro slang-shaders (`04d615b`; CRT-Geom fra `a4f3aee`) som
 compute-shadere med fælles kode i `shaders/LxRetroCommon.hlsli` (simuleret størrelse, kildegamma, skrivning i lineært lys):
 `LxCrtGeom` (0), `LxCrtLottes` (1, Timothy Lottes, public domain), `LxCrtEasymode` (2, EasyMode, GPL-2+),
 `LxZfastCrt` (3, SoltanGris42, GPL-2+) og `LxZfastLcd` (4, GPL-2+). Valget er `EnhanceSettings::retroLook`; for 1–4
@@ -556,6 +556,7 @@ kerner og henter covers; `src/PlayerBridgeGames.cpp` starter spillet.
   10 s). Hvert 120. billede sender værten CRC32 af sin state; afviger den anden sides, beder den om værtens state,
   indlæser den og kører de mellemliggende billeder igen uden billede og lyd (gemt input for de sidste 600). Under
   netspil: ingen rewind, run-ahead, indlæsning, nulstilling eller diskskift, og menuen sætter ikke spillet på pause.
+  Alle lokale controllere er denne sides spiller. Pistol, mus og touch sendes ikke, så pistolspil afvises.
   Beskeder er `[type u8][længde u32]`, højst 96 MB. Barnprocessen får kommandoerne `nethost`, `netjoin`, `netstop`;
   status deles i den delte hukommelse. Test: `veyamux-netplay-test` (to peers i én proces, forkert spil afvises,
   afvigelse rettes) og `run_retro_test.sh` (to processer med Gambatte over loopback i 3 s).

@@ -12,7 +12,7 @@
 <p align="center">
   Upscaling (NIS · SGSR · FSR&nbsp;3.1.6 · <b>FSR&nbsp;4</b> AI upscaling) · AMD Anti-Lag / NVIDIA Reflex · noise reduction · anti-flicker · FSR&nbsp;3.1.6 TAA · <b>VeyAmux frame generation</b> 2× to 4× (free) or Lossless Scaling ·
   HDR · <b>Remote Play</b>: PlayStation (PS5 / PS4, at home or over the internet), your PC (Sunshine), GeForce NOW and Xbox Cloud · <b>Media</b>: your folders, Jellyfin, Plex and streaming services, with subtitles ·
-  <b>Games</b>: 30 retro consoles up to N64, Dreamcast and PSP, from your own folder, with box art and RetroAchievements · Retro TV (CRT) and pixel-perfect scaling · replay, recording and
+  <b>Games</b>: 30 retro consoles up to N64, Dreamcast and PSP, from your own folder, with box art, RetroAchievements, light guns and netplay · Retro TV (five CRT / LCD looks) and pixel-perfect scaling · replay, recording (microphone, webcam) and
   live streaming · window or screen as a source · built-in 3D demo · controller support · Steam Deck · one-click Steam
   shortcut with artwork · moving start screen with music · 8 languages
   <br>
@@ -25,6 +25,36 @@
 </p>
 
 ---
+
+## New in 2.6
+
+**Light guns, netplay and a lot more for recording.**
+
+- **Light guns:** arcade gun games (FinalBurn Neo, 175 romsets: Operation Wolf, Point Blank, Time Crisis, The House of
+  the Dead, ...) and console guns (NES Zapper, Super Scope, Justifier, Menacer, Light Phaser, GunCon, Virtua Gun) in
+  about 90 known console gun games. Any PC light gun that works as a mouse (Retro Shooter, Sinden, GUN4IR, AimTrak),
+  two guns at once, and the Sinden's white border (off by default) and joystick mode. **Light gun games** on the Games
+  page finds them by itself.
+- **Netplay:** play a retro game with a friend over the network. One hosts, the other joins with the host's address;
+  VeyAmux checks that it is the same game and keeps both games identical.
+- **Save slots:** six save states per game, each with a picture of the moment it was saved.
+- **Retro TV has five looks:** CRT-Geom, CRT-Lottes, CRT-Easymode, zfast-CRT and LCD, the most used shader presets of
+  the retro community.
+- **Recording:**
+  - **Microphone** with noise suppression (RNNoise), as a commentary in recordings, the replay and the stream.
+  - **Webcam** in a corner of recordings, the replay and the stream.
+  - **Frame generation in recordings:** the in-between frames are recorded too.
+  - **NVENC** on NVIDIA graphics cards.
+  - **Safe recordings:** on disk about every second, an ordinary MP4 when they end, and repaired if cut off.
+  - **GPU-direct recording** (experimental): the encoder reads the picture straight from graphics memory.
+- **Measure A/V sync** for capture cards, with a flash-and-beep test video, and the audio delay that evens it out.
+- **Controller:** steering the start screen and the menu is more predictable (the first press only shows where you
+  are, each page remembers its place, and up / down / left / right go to what is really there). Under Steam, **X** opens
+  Steam's keyboard, always at the bottom of the screen.
+- **Start screen:** *System → On the start screen* turns off what you do not use (Capture card, Remote Play, Games,
+  Media). The Games page has an icon for each system.
+- **Easier to read:** brighter secondary text and larger small text across the menus.
+- **Fixes:** the demo's controls are no longer hidden under the Retro theme's bottom bar.
 
 ## New in 2.5
 
@@ -509,7 +539,8 @@ needed for its own frame generation**, and everything else works without it:
   - **Netplay** (*Netplay* in the game menu): play with a friend over the network. Both run the same game file with
     the same emulator; one hosts (player 1), the other joins with the host's address (player 2). VeyAmux checks that
     it is the same game, picks the delay from the round trip and keeps both games identical (a side that drifts gets
-    the host's state again). Over the internet the host forwards TCP port 55435. Only play with people you trust.
+    the host's state again). Over the internet the host forwards TCP port 55435. Light guns, the mouse and touch are
+    not sent, so light gun games cannot be played this way. Only play with people you trust.
   - **Emulators:** found or fetched by themselves (libretro cores; your own RetroArch's are used first). Some need
     BIOS files (PlayStation's is optional, Mega-CD, Saturn and PC Engine CD need theirs): put them in the folder
     *BIOS* opens, or anywhere in your games folder.
@@ -902,7 +933,10 @@ sudo apt install cmake ninja-build g++ pkg-config patchelf file python3 glslang-
   - [PS5 MihawkGen](https://github.com/mihawk-99/PS5_MihawkGen) by Mihawk (GPL-3.0-or-later): its small neural frame
     generation network, which runs beside VeyAmux's own frame generation (the default since 2.5.1)
   - NVIDIA Image Scaling SDK (MIT)
-  - CRT-Geom by cgwg, Themaister and DOLLS (GPL-2.0+), as used in [ShaderGlass](https://github.com/mausimus/ShaderGlass)
+  - CRT-Geom by cgwg, Themaister and DOLLS (GPL-2.0+), as used in [ShaderGlass](https://github.com/mausimus/ShaderGlass);
+    CRT-Lottes (Timothy Lottes, public domain), CRT-Easymode (EasyMode, GPL) and zfast-CRT / zfast-LCD (GPL-2.0+)
+    from [libretro's slang-shaders](https://github.com/libretro/slang-shaders)
+  - [RNNoise](https://github.com/xiph/rnnoise) (BSD-3-Clause): the microphone's noise suppression
   - Qt 6 and FFmpeg (LGPL)
   - PipeWire headers (MIT)
   - Press Start 2P and Cinzel fonts (SIL OFL 1.1)

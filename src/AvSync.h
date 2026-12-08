@@ -3,6 +3,7 @@
 // screen and the sound as it is heard (the times recordings use), finds each flash and each beep, pairs them and takes
 // the median gap. A positive offset: the sound comes after the picture.
 #pragma once
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <mutex>
@@ -29,7 +30,7 @@ public:
 
 private:
     std::mutex m_;
-    bool running_ = false;
+    std::atomic<bool> running_{false};
     Clock::time_point t0_{};
     std::vector<std::pair<double, float>> luma_;   // (ms since start, mean 0..255)
     std::vector<std::pair<double, float>> env_;    // (ms, peak 0..32767 of a 5 ms block)

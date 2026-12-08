@@ -158,7 +158,10 @@ private:
     std::deque<Pkt> ring_;
     std::string encName_;
 
-    std::vector<std::thread> savers_;
+    // file work after a recording / replay (remux, save), each in its own thread; finished ones are joined on the next
+    struct Saver { std::thread t; std::shared_ptr<std::atomic<bool>> done; };
+    std::vector<Saver> savers_;
+    void runSaver(std::function<void()> work);   // (with saverM_ held)
     std::mutex saverM_;
     std::atomic<bool> busySaving_{false};
 };

@@ -817,8 +817,10 @@ void coreThread(Runner* r, Game g) {
         // no run-ahead - those would make the two sides differ)
         if (gNet.active()) {
             NetInput in;
+            // (every controller here is this side's player)
+            const uint32_t lb = latchedButtons[0] | latchedButtons[1] | latchedButtons[2] | latchedButtons[3];
             const int16_t la[4] = {latchedAxes[0][0], latchedAxes[0][1], latchedAxes[0][2], latchedAxes[0][3]};
-            if (gNet.step(net, latchedButtons[0], la, in)) {
+            if (gNet.step(net, lb, la, in)) {
                 for (int p = 0; p < 4; ++p) {
                     latchedButtons[p] = p < 2 ? in.buttons[p] : 0;
                     for (int a = 0; a < 4; ++a) latchedAxes[p][a] = p < 2 ? in.axes[p][a] : 0;
@@ -1115,6 +1117,7 @@ void setPaused(bool p) { if (remote::on()) remote::setPaused(p); else if (auto r
 void netHost(int port) {
     if (remote::on()) { remote::command("nethost " + std::to_string(port)); return; }
     post([port] {
+        if (gunPorts.load()) { say("Netplay: not in light gun games (the guns are not sent over the network)"); return; }
         std::string e;
         if (gNet.host(port, e)) say("Netplay: waiting for player 2 on port " + std::to_string(gNet.localPort()));
         else say("Netplay: could not open port " + std::to_string(port) + ": " + e);
@@ -1123,6 +1126,7 @@ void netHost(int port) {
 void netJoin(const std::string& host, int port) {
     if (remote::on()) { remote::command("netjoin " + std::to_string(port) + " " + host); return; }
     post([host, port] {
+        if (gunPorts.load()) { say("Netplay: not in light gun games (the guns are not sent over the network)"); return; }
         std::string e;
         if (gNet.join(host, port, e)) say("Netplay: connecting to " + host + "...");
         else say("Netplay: " + host + ": " + e);
