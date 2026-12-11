@@ -24,6 +24,7 @@
 #include "DemoSource.h"
 #include "Watcher.h"
 #include <cstring>
+#include <sys/prctl.h>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickGraphicsDevice>
@@ -108,10 +109,14 @@ static UiChoice chooseUi(const QStringList& args, bool probing) {
     const QString platform = QGuiApplication::platformName();
     // On Wayland, XWayland is the tested, stable path (Lossless Scaling pacing, resizing). Native Wayland is used only
     // for HDR output, which XWayland cannot do.
-    const bool native = q.value("enh/hdrOut", false).toBool() && qEnvironmentVariable("VEYAMUX_HDR_OUT") != "0";
+    // (or when asked for with VEYAMUX_WAYLAND=1. Not from QT_QPA_PLATFORM: some sessions set that for every program.)
+    const bool asked = platform == "wayland" && qEnvironmentVariable("VEYAMUX_WAYLAND") == "1";
+    const bool native = asked || (q.value("enh/hdrOut", false).toBool() && qEnvironmentVariable("VEYAMUX_HDR_OUT") != "0");
     const QString key = "ui/backend/" + platform + "/" + QCoreApplication::applicationVersion() + (native ? "/native" : "");
     if (args.contains("--reset-ui")) q.remove(key);
     QString cached = q.value(key).toString();
+    if (cached == "wayland" || cached == "native") cached = "vulkan";   // (hand-edited: the platform's own Vulkan path)
+    if (cached != "vulkan" && cached != "xcb" && cached != "software") cached.clear();   // anything else: test again
     if (cached.isEmpty()) {
         const bool canX = platform == "wayland" && qEnvironmentVariableIsSet("DISPLAY");
         if (!native && canX && probeVulkan("xcb")) cached = "xcb";
@@ -147,8 +152,11 @@ int main(int argc, char** argv) {
     {
         // the UI probe and the card watcher are helper processes: no log file of their own
         bool helper = false;
-        for (int i = 1; i < argc; ++i)
+        for (int i = 1; i < argc; ++i) {
             if (std::strcmp(argv[i], "--probe-ui") == 0 || std::strcmp(argv[i], "--watch") == 0) helper = true;
+            // a probe that fails is expected: no core dump, so the desktop's crash reporter (DrKonqi) stays quiet
+            if (std::strcmp(argv[i], "--probe-ui") == 0) prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
+        }
         veyamux::diag::install(!helper);
     }
     // VeyAmux Debug: the switches of the Debug tab are environment variables, set here for this run

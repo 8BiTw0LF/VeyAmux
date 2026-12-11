@@ -598,7 +598,9 @@ needed for its own frame generation**, and everything else works without it:
   estimate and come down by themselves to what the screen shows. About 3 ms per generated 4K frame on an RX 9070 XT,
   2.5× less than the AMD FSR 3.1.6 frame generation it replaced in 2.5 (see [New in 2.5](#new-in-25)). The real frame is
   shown half a frame later (a third / a quarter at 3× / 4×). *Lock the HUD* keeps still text, maps and gauges from
-  warping in the generated frames. It sits next to the Lossless Scaling modes, so you can switch between them.
+  warping in the generated frames. **Protected areas** (up to four, drawn on the picture or picked from the corners
+  and a bottom strip) keep the real frame there, for a minimap, health bars or subtitles that the HUD lock does not
+  catch. It sits next to the Lossless Scaling modes, so you can switch between them.
 - **Smarter input**: a 30 fps game in a 60 Hz signal repeats every picture. VeyAmux drops the repeats, so frame
   generation turns 30 distinct frames into smooth 60. Every pixel of the picture is compared, so even a small movement
   seen from a still camera counts as a new frame and is not thrown away.
@@ -819,6 +821,7 @@ display. Turn VRR / adaptive sync off for VeyAmux.
 | "Device or resource busy" | Another program (or a hung VeyAmux) uses the capture card. VeyAmux retries for 5 seconds and shows which program holds it. |
 | No 4K @ 60 HDR mode | Many cards only send HDR (P010) at 4K30 or 1440p60 over USB. Use 4K60 NV12 (SDR), 1440p60 P010 with upscaling, or 4K30 P010 with frame generation. |
 | HDR games look washed out | Choose a **P010 (HDR)** mode under Capture (C), and set *HDR capture: source peak brightness* to the game's HDR calibration. |
+| No window with native Wayland (`QT_QPA_PLATFORM=wayland`), only sound | Fixed in 2.6.1: the AppImage has Qt's Wayland plugins. VeyAmux uses XWayland on Wayland by default (the tested path); `VEYAMUX_WAYLAND=1` asks for native Wayland, `--reset-ui` tests the graphics path again. |
 | HDR output says "no HDR swapchain" | Turn on HDR for the display (KDE: *Display & Monitor → High Dynamic Range*) and restart VeyAmux. On Bazzite, also set `ENABLE_HDR_WSI=1`. |
 | *Window or screen* is missing or does nothing | It needs a Wayland desktop with xdg-desktop-portal and PipeWire (standard on KDE Plasma and GNOME). |
 | "Sound from the source" says *No sound* | Choose the capture card's audio under Capture (C). With a window or screen, the program plays its own sound. |

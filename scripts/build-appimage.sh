@@ -43,9 +43,20 @@ export EXTRA_PLATFORM_PLUGINS="libqwayland-generic.so;libqwayland-egl.so"
 export EXTRA_QT_PLUGINS="svg;wayland-decoration-client;wayland-graphics-integration-client;wayland-shell-integration;platforminputcontexts;xcbglintegrations"
 export PATH="$T/appimage:$PATH"
 
-# Pass 1: collect libraries + Qt plugins (no packaging yet).
+# The Wayland client's own plugins (linuxdeploy's Qt plugin does not take them from EXTRA_QT_PLUGINS): without a shell
+# integration a native Wayland window never appears (HDR output uses native Wayland). Only the client's: xdg-shell,
+# the EGL buffer integration and the default decorations.
+QTPLUG="$("$QMAKE" -query QT_INSTALL_PLUGINS)"
+WLPLUG=(wayland-shell-integration/libxdg-shell.so wayland-graphics-integration-client/libqt-plugin-wayland-egl.so
+        wayland-decoration-client/libbradient.so)
+for p in "${WLPLUG[@]}"; do install -Dm755 "$QTPLUG/$p" "$APPDIR/usr/plugins/$p"; done
+
+# Pass 1: collect libraries + Qt plugins (no packaging yet); the Wayland plugins' libraries too.
 "$T/appimage/linuxdeploy-x86_64.AppImage" --appdir "$APPDIR" --plugin qt \
-  -d "$DESKTOP" -i "$APPDIR/usr/share/icons/hicolor/scalable/apps/veyamux.svg"
+  -d "$DESKTOP" -i "$APPDIR/usr/share/icons/hicolor/scalable/apps/veyamux.svg" \
+  $(for p in "${WLPLUG[@]}"; do printf -- '--deploy-deps-only %s ' "$APPDIR/usr/plugins/$p"; done)
+for p in "${WLPLUG[@]}"; do test -f "$APPDIR/usr/plugins/$p" || { echo "missing Qt Wayland plugin $p" >&2; exit 1; }; done
+test -f "$APPDIR"/usr/lib/libQt6WaylandEglClientHwIntegration.so.6 || { echo "missing libQt6WaylandEglClientHwIntegration" >&2; exit 1; }
 
 # The Vulkan loader and every GPU driver must come from the HOST (RADV/ANV/NVIDIA ICDs live there).
 find "$APPDIR" \( -name 'libvulkan.so*' -o -name 'libGL.so*' -o -name 'libEGL.so*' -o -name 'libGLX*.so*' -o -name 'libOpenGL.so*' \
