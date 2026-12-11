@@ -190,6 +190,13 @@ Forskelle fra originalen (billedet er det samme):
   så hver simuleret linje tager gennemsnittet af de kilderækker, den dækker (op til 8), i stedet for at plukke én.
 - **Maske:** kun maske 1 er med.
 
+### Beskyttede områder (2.6.1)
+Op til 4 rektangler (`EnhanceSettings::hudZones`, x y b h i 0–1 af billedet; `enh/hudZones` = `x,y,w,h;…`). I
+`LxHudCompose` er et mellembillede inden for et område lig det rigtige billede, der følger (`out8_`); HUD-låsen
+(`useLock`) virker uden for dem. Uden HUD-lås springes `LxHudUpdate` over. Redigeres i `qml/ZoneEditor.qml` (træk på
+billedet, hurtige hjørner og et nederste bånd, ✕). Kun VeyAmux' egen frame generation. Test i `veyamux-live-test`
+(venstre halvdel beskyttet: 0 i forskel til det rigtige billede). `VEYAMUX_TEST_PAGE=zones` åbner editoren.
+
 ### Fem looks (2.6)
 De fem mest brugte CRT/LCD-forudindstillinger i retro-miljøet, porteret fra libretro slang-shaders (`04d615b`; CRT-Geom fra `a4f3aee`) som
 compute-shadere med fælles kode i `shaders/LxRetroCommon.hlsli` (simuleret størrelse, kildegamma, skrivning i lineært lys):
@@ -716,6 +723,11 @@ MJPEG dekodes til NV12 (se *MJPEG-afkodning* nedenfor) og går samme vej.
   `RawFrame::reset`, så de temporale trin starter forfra. `VEYAMUX_FILE_GPU=0` bruger den gamle vej.
 Start-logik: programmet afprøver Vulkan-UI i en barneproces og gemmer resultatet; på Wayland prøves XWayland, før det
 falder tilbage til software. `VEYAMUX_UI=software|vulkan` tvinger valg, `--reset-ui` nulstiller det gemte valg.
+`VEYAMUX_WAYLAND=1` vælger native Wayland frem for XWayland (som HDR-output). Et gemt valg, der ikke er `vulkan`, `xcb`
+eller `software`, testes igen (`wayland` læses som `vulkan`). Testprocessen (`--probe-ui`) laver ingen core dump
+(`PR_SET_DUMPABLE` 0), så en forventet fejl ikke dukker op i skrivebordets crash-rapportør. AppImage'en har Qt's
+Wayland-klientplugins (`wayland-shell-integration/libxdg-shell.so`, `wayland-graphics-integration-client/libqt-plugin-wayland-egl.so`,
+`wayland-decoration-client/libbradient.so`); bygget fejler, hvis de mangler.
 
 ## Capture-kort
 Tryk **C** (eller kamera-ikonet). Vælg enhed, tilstand (★ = anbefalet, ≥50 fps foretrækkes) og lydkilde. Start direkte fra terminal:
@@ -869,7 +881,7 @@ holdes til VeyAmux lukker. Gennemsnit kommer i rapporten og som `counters`-kolon
 ## Miljøvariabler
 `VEYAMUX_HDR_OUT=0` (slå HDR-output fra) · `VEYAMUX_HDR_MODE=hdr10|scrgb` · `VEYAMUX_GAMESCOPE=0` · `VEYAMUX_AUDIO_MS=<ms>` ·
 `--fullscreen` · `--capture last` · `VEYAMUX_REC_SOFTWARE=1` (optag med libx264) ·
-`VEYAMUX_UI=software|vulkan` · `VEYAMUX_VSYNC=1|0` · `--reset-ui` · `VEYAMUX_LSFG=0` (slå lsfg-vk fra) · `VEYAMUX_DEBUG_FG=1` (logger frame generation og opskalering i den direkte capture-vej) · `VEYAMUX_NO_GPU=1` (slå Vulkan-kæden fra) · `VEYAMUX_HWDEC=0` (slå VAAPI fra) · `VEYAMUX_PS_SWDECODE=1` (Remote Play: software-afkodning) · `VEYAMUX_FILE_GPU=0` (videofiler: gammel CPU-vej) · `VEYAMUX_CAPTURE_COPY=1` (capture: kopi som før) · `VEYAMUX_DEDUP_SPARSE=1` (dublet-fjernelse med det gamle glisne gitter) · `VEYAMUX_NO_UPDATE_CHECK=1` (ingen automatisk søgning efter opdateringer) · `VEYAMUX_DEBUG_PACE=1` (logger for hvert billede: capture → pacer → renderer → tegning) · `VEYAMUX_QT_UPDATE=1` (tegn via Qt's update() som før, der venter på compositorens frame callback) · `VEYAMUX_GAMESCOPE_KEEPALIVE=0` (gamescope: slå hold-markøren-i-live fra) · `VEYAMUX_BENCH_FAST=1` (VeyAmux Debug: en meget kort benchmark, til test) · `VEYAMUX_FSR_OWN_MOTION=1` (FSR 3.1 beregner sin egen bevægelse som før 1.9 i stedet for at genbruge kædens fælles bevægelsesfelt) · `VEYAMUX_VK_OPTIONAL=0` (ingen ekstra Vulkan-udvidelser) · `VEYAMUX_LOW_LATENCY_LAYER=0|1` · `VEYAMUX_FSR4_DIR=<mappe>` · `VEYAMUX_FSR4_FP8=0|emulate` · `VEYAMUX_FENCE_TIMEOUT_S=<s>` · `VEYAMUX_SCREEN_TIMING=1` (Debug: capture → skærm)
+`VEYAMUX_UI=software|vulkan` · `VEYAMUX_WAYLAND=1` (native Wayland) · `VEYAMUX_VSYNC=1|0` · `--reset-ui` · `VEYAMUX_LSFG=0` (slå lsfg-vk fra) · `VEYAMUX_DEBUG_FG=1` (logger frame generation og opskalering i den direkte capture-vej) · `VEYAMUX_NO_GPU=1` (slå Vulkan-kæden fra) · `VEYAMUX_HWDEC=0` (slå VAAPI fra) · `VEYAMUX_PS_SWDECODE=1` (Remote Play: software-afkodning) · `VEYAMUX_FILE_GPU=0` (videofiler: gammel CPU-vej) · `VEYAMUX_CAPTURE_COPY=1` (capture: kopi som før) · `VEYAMUX_DEDUP_SPARSE=1` (dublet-fjernelse med det gamle glisne gitter) · `VEYAMUX_NO_UPDATE_CHECK=1` (ingen automatisk søgning efter opdateringer) · `VEYAMUX_DEBUG_PACE=1` (logger for hvert billede: capture → pacer → renderer → tegning) · `VEYAMUX_QT_UPDATE=1` (tegn via Qt's update() som før, der venter på compositorens frame callback) · `VEYAMUX_GAMESCOPE_KEEPALIVE=0` (gamescope: slå hold-markøren-i-live fra) · `VEYAMUX_BENCH_FAST=1` (VeyAmux Debug: en meget kort benchmark, til test) · `VEYAMUX_FSR_OWN_MOTION=1` (FSR 3.1 beregner sin egen bevægelse som før 1.9 i stedet for at genbruge kædens fælles bevægelsesfelt) · `VEYAMUX_VK_OPTIONAL=0` (ingen ekstra Vulkan-udvidelser) · `VEYAMUX_LOW_LATENCY_LAYER=0|1` · `VEYAMUX_FSR4_DIR=<mappe>` · `VEYAMUX_FSR4_FP8=0|emulate` · `VEYAMUX_FENCE_TIMEOUT_S=<s>` · `VEYAMUX_SCREEN_TIMING=1` (Debug: capture → skærm)
 
 **VeyAmux Debug** bygges med `VEYAMUX_FLAVOR=debug scripts/build-appimage.sh` (CMake: `-DVEYAMUX_DEBUG_BUILD=ON`, RelWithDebInfo, `VEYAMUX_BUILD_NUMBER`). Den hedder `VeyAmux-Debug` over for Qt (egne indstillinger og datamappe), opdaterer sig fra pre-releasen `debug-build`, som CI flytter ved hvert push til main, og har Debug-fanen (src/PlayerBridgeDebug.cpp, src/Diagnostics.cpp). CI-jobbet `sanitizers` bygger testene med ASan + UBSan. · `--tab=N` (åbn menuen på fane N, med `--panel`) · `VEYAMUX_VAAPI_DEVICE=/dev/dri/renderD128` · `VEYAMUX_VK_DEVICE=n` · `VEYAMUX_SHADER_DIR`
 

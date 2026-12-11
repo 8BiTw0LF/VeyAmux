@@ -241,7 +241,7 @@ qt_add_resources(veyamux "xcloud" PREFIX "/" FILES xcloud/extension/manifest.jso
 qt_add_resources(veyamux "music" PREFIX "/" FILES assets/music/nexus3.opus)
 qt_add_resources(veyamux "vice" PREFIX "/" FILES assets/vice/vice-bg.jpg assets/vice/vice-off.jpg assets/vice/vice-signs.png assets/vice/vice-palms0.png assets/vice/vice-palms1.png assets/vice/vice-palms2.png)
 qt_add_resources(veyamux "qml" PREFIX "/" FILES
-  qml/qmldir qml/Theme.qml qml/Strings.js qml/Main.qml qml/Menu.qml qml/CaptureDialog.qml qml/RemotePlayDialog.qml qml/Library.qml qml/FrameGenSection.qml qml/ObsSection.qml qml/RecordSection.qml qml/IconButton.qml qml/VSlider.qml qml/Segmented.qml qml/ToggleSwitch.qml
+  qml/qmldir qml/Theme.qml qml/Strings.js qml/Main.qml qml/Menu.qml qml/CaptureDialog.qml qml/RemotePlayDialog.qml qml/Library.qml qml/FrameGenSection.qml qml/ZoneEditor.qml qml/ObsSection.qml qml/RecordSection.qml qml/IconButton.qml qml/VSlider.qml qml/Segmented.qml qml/ToggleSwitch.qml
   qml/icons/capture.svg qml/icons/play.svg qml/icons/pause.svg qml/icons/volume.svg qml/icons/mute.svg qml/icons/fullscreen.svg
   qml/icons/exitfs.svg qml/icons/folder.svg qml/icons/sparkles.svg qml/icons/back10.svg qml/icons/fwd10.svg qml/icons/logo.svg
   qml/icons/picture.svg qml/icons/display.svg qml/icons/record.svg qml/icons/system.svg qml/icons/gamepad.svg qml/icons/svc-ps.svg qml/icons/svc-moonlight.svg qml/icons/svc-gfn.svg qml/icons/svc-xbox.svg qml/icons/music.svg qml/icons/music-off.svg qml/icons/power.svg qml/icons/download.svg qml/icons/check.svg qml/icons/close.svg qml/icons/waves.svg qml/icons/bug.svg

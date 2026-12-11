@@ -590,6 +590,8 @@ bool EnhanceChain::recordLive(VkCommandBuffer cb, int slot, const LiveInput& in,
     if (!ensureLive(in.w, in.h, ow, oh, error, dw, dh, in.reuse ? 0 : in.size)) return false;
     if (in.reuse && !uploadValid_) { error.clear(); return false; }   // the images were just made again
     hudLock_ = s.hudLock;
+    zoneCount_ = std::clamp(s.hudZoneCount, 0, 4);
+    std::memcpy(zones_, s.hudZones, sizeof zones_);
     fgInterp_ = s.frameGen == FrameGenMode::VeyAmux ? int(s.fgNeural == 2 ? FsrFrameGen::kMihawk : FsrFrameGen::kVeyAmux) : s.fgInterp;
     fgNeural_ = s.fgNeural;
     fgMult_ = std::clamp(s.fgMult, 2, 4);
@@ -850,7 +852,7 @@ bool EnhanceChain::recordFg(VkCommandBuffer cb) {
     fgError_.clear();
     fgReset_ = false;
     const ImageRes* shown = &fgOut_;
-    if (hudLock_) {
+    if (hudLock_ || zoneCount_) {
         // HUD lock: learn which pixels stand still with an edge (from the real frames), then take those pixels of the
         // generated frame from the real one, so text, maps and gauges do not warp
         const uint32_t w = out8_.width, h = out8_.height;
@@ -865,14 +867,17 @@ bool EnhanceChain::recordFg(VkCommandBuffer cb) {
         }
         if (hudState_.image && hudPrev_[0].image && hudPrev_[1].image && hudOut_.image) {
             ctx_.computeBarrier();
-            const int prev = hudCur_;
-            hudCur_ ^= 1;
-            struct { uint32_t w, h, reset, pq; } up{w, h, (reset || hudReset_) ? 1u : 0u, outPq_ ? 1u : 0u};
-            run("LxHudUpdate", {&out8_, &hudPrev_[prev]}, {&hudState_, &hudPrev_[hudCur_]}, &up, sizeof up, int(w), int(h), 16);
-            hudReset_ = false;
+            if (hudLock_) {
+                const int prev = hudCur_;
+                hudCur_ ^= 1;
+                struct { uint32_t w, h, reset, pq; } up{w, h, (reset || hudReset_) ? 1u : 0u, outPq_ ? 1u : 0u};
+                run("LxHudUpdate", {&out8_, &hudPrev_[prev]}, {&hudState_, &hudPrev_[hudCur_]}, &up, sizeof up, int(w), int(h), 16);
+                hudReset_ = false;
+            } else {
+                hudReset_ = true;
+            }
             if (!reset) {
-                struct { uint32_t w, h, p0, p1; } cp{w, h, 0, 0};
-                run("LxHudCompose", {&fgOut_, &out8_, &hudState_}, {&hudOut_}, &cp, sizeof cp, int(w), int(h), 16);
+                composeHud(fgOut_, hudLock_);
                 shown = &hudOut_;
             }
             ctx_.computeBarrier();
@@ -891,12 +896,18 @@ bool EnhanceChain::recordFg(VkCommandBuffer cb) {
 
 // HUD lock for a later in-between frame (3x / 4x), when it is shown: its static pixels from the real frame
 const ImageRes& EnhanceChain::hudFor(const ImageRes& gen) {
-    if (!hudLock_ || !hudState_.image || !hudOut_.image) return gen;
+    if ((!hudLock_ && !zoneCount_) || !hudState_.image || !hudOut_.image) return gen;
     ctx_.computeBarrier();
-    struct { uint32_t w, h, p0, p1; } cp{out8_.width, out8_.height, 0, 0};
-    run("LxHudCompose", {&gen, &out8_, &hudState_}, {&hudOut_}, &cp, sizeof cp, int(out8_.width), int(out8_.height), 16);
+    composeHud(gen, hudLock_);
     ctx_.computeBarrier();
     return hudOut_;
+}
+
+// a generated frame with the real frame's pixels where the HUD lock found still overlays and in the protected areas
+void EnhanceChain::composeHud(const ImageRes& gen, bool useLock) {
+    struct { uint32_t w, h, zones, lock; float z[4][4]; } cp{out8_.width, out8_.height, uint32_t(zoneCount_), useLock ? 1u : 0u, {}};
+    std::memcpy(cp.z, zones_, sizeof cp.z);
+    run("LxHudCompose", {&gen, &out8_, &hudState_}, {&hudOut_}, &cp, sizeof cp, int(out8_.width), int(out8_.height), 16);
 }
 
 void EnhanceChain::recordShowReal(VkCommandBuffer cb) {

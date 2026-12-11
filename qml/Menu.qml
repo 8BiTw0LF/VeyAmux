@@ -13,6 +13,7 @@ Rectangle {
     property bool compact: false
     signal closeRequested()
     signal quitRequested()
+    signal zonesRequested()   // the protected areas' editor on the picture (Main.qml)
 
     // the controller (Main.qml padNav): what it steers, and how LB / RB move between the tabs
     readonly property Item scopeItem: tabContent
@@ -519,7 +520,7 @@ Rectangle {
                 Column {
                     visible: menu.tab === 1
                     width: parent.width; spacing: 16
-                    FrameGenSection { width: parent.width; tr: menu.tr }
+                    FrameGenSection { width: parent.width; tr: menu.tr; onEditZones: menu.zonesRequested() }
                 }
 
                 // ======================================== Display

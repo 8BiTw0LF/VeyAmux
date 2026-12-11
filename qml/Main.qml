@@ -21,6 +21,7 @@ Window {
     readonly property real screenMm: Screen.pixelDensity > 0 ? Screen.width * Screen.devicePixelRatio / Screen.pixelDensity : 1000
     readonly property bool compactMenu: handheld || Qt.application.arguments.indexOf("--compact-menu") >= 0 || screenMm < 260 || width < 1000
     property bool panelOpen: startPanel
+    property bool zoneEdit: false   // the protected areas' editor is open (ZoneEditor.qml)
     // the demo stops swimming and a game stands still while the menu is open
     onPanelOpenChanged: { if (panelOpen) player.demoRelease(); player.retroPause(panelOpen) }
     Binding { target: player; property: "meterWanted"; value: win.panelOpen }   // the spectrum is only updated while it shows
@@ -862,6 +863,7 @@ Window {
             if (win.panelOpen) padOpenTimer.restart(); else Qt.callLater(padNav.reset)
         }
         function onButton(name) {
+            if (win.zoneEdit) { if (name === "b" || name === "a") { win.zoneEdit = false; keyRoot.forceActiveFocus() } return }
             if (hdrRoot.kbField) { if (name === "x") hdrRoot.closeKeyboard(); return }   // (Steam's keyboard has the controller)
             if (name === "x") { hdrRoot.openKeyboard(); return }
             if (name === "y") return
@@ -1003,7 +1005,18 @@ Window {
         compact: win.compactMenu
         onCloseRequested: win.panelOpen = false
         onQuitRequested: win.quitApp()
+        onZonesRequested: { win.panelOpen = false; win.zoneEdit = true }
         onAwake: { wake(); padNav.active = false }
+    }
+
+    // protected areas for frame generation, drawn on the picture (ZoneEditor.qml; win.zoneEdit)
+    ZoneEditor {
+        id: zoneEd
+        anchors.fill: parent; z: 95
+        visible: win.zoneEdit
+        tr: win.t
+        aspect: player.pictureAspect > 0 ? player.pictureAspect : 16 / 9
+        onDone: { win.zoneEdit = false; keyRoot.forceActiveFocus() }
     }
 
     // the Media and Games pages (Library.qml); when what was started there is closed, the page comes back
@@ -1190,7 +1203,8 @@ Window {
         hideTimer.start()
         if (startDialog) capDlg.openDialog()
         if (player.signalTestResults.length > 0) { capDlg.openDialog(); capDlg.testView = true }   // VEYAMUX_TEST_SIGNALTEST
-        if (testPage === "audio") Qt.callLater(function () { trackPopup.toggle("audio", audioBtn) })   // VEYAMUX_TEST_PAGE=audio
+        if (testPage === "zones") win.zoneEdit = true                                              // VEYAMUX_TEST_PAGE=zones
+        else if (testPage === "audio") Qt.callLater(function () { trackPopup.toggle("audio", audioBtn) })   // VEYAMUX_TEST_PAGE=audio
         else if (testPage !== "") lib.openPage(testPage)                                          // VEYAMUX_TEST_PAGE
         else if (startPageNow !== "") lib.openPage(startPageNow)                                  // System -> Start in
         if (testMenu > 0) testMenuTimer.start()

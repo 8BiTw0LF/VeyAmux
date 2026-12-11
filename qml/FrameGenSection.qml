@@ -4,6 +4,7 @@ import QtQuick
 Column {
     id: root
     property var tr: function (k) { return k }
+    signal editZones()
     spacing: 6
 
     readonly property string ls: player.lsfgState
@@ -126,6 +127,19 @@ Column {
         visible: player.frameGenMode === 7
         title: tr("hudLock"); detail: tr("hudLockHint")
         checked: player.hudLock; onToggled: (v) => player.hudLock = v
+    }
+    // protected areas: frame generation leaves them alone (a HUD, a minimap, subtitles)
+    Item {
+        visible: player.frameGenMode === 7
+        width: root.width; height: zCol.implicitHeight + 10
+        Column {
+            id: zCol
+            x: 34; y: 5; width: parent.width - 34; spacing: 6
+            Text { font.family: Theme.font; width: parent.width; wrapMode: Text.Wrap; font.pixelSize: 16; font.weight: Font.Medium; color: Theme.text
+                text: tr("zonesTitle") + (player.hudZones.length ? "  (" + player.hudZones.length + ")" : "") }
+            Text { font.family: Theme.font; width: parent.width; wrapMode: Text.Wrap; text: tr("zonesHint"); color: Theme.muted; font.pixelSize: 15 }
+            LinkButton { text: tr("zonesEdit"); onClicked: root.editZones() }
+        }
     }
 
     // afmf-linux (test builds): an AFMF-like Vulkan layer the user installed himself; set up when VeyAmux starts

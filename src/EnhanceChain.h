@@ -56,6 +56,10 @@ struct EnhanceSettings {
     // resampled to it (LxFit, Catmull-Rom) so Qt draws it 1:1 instead of stretching it bilinearly
     int fitW = 0, fitH = 0;
     bool hudLock = false;     // FSR frame generation: still HUD pixels in generated frames come from the real frame   // live with frame generation: re-time a locked game's unevenly shown pictures (MediaEngine)
+    // protected areas (up to 4, x y w h in 0..1 of the picture): VeyAmux's frame generation leaves them alone there, the
+    // generated frames show the real frame's pixels (a HUD, a minimap, subtitles: no warping or ghosting)
+    float hudZones[4][4]{};
+    int hudZoneCount = 0;
     int fxaaQuality = 1;      // 0 medium, 1 high, 2 ultra (VeyAmux AaFxaa3/4/5; SMAA medium / high / ultra)
     bool smaa = false;        // anti-aliasing with SMAA 1x instead of FXAA (when fxaa is on)
     // Colour effects (Veyra's ColorDetail): fine texture, midtone clarity, dehaze; -1..1, 0 = off
@@ -286,6 +290,8 @@ private:
     ImageRes hudState_, hudPrev_[2], hudOut_;
     int hudCur_ = 0;
     bool hudLock_ = false, hudReset_ = true;
+    float zones_[4][4]{}; int zoneCount_ = 0;
+    void composeHud(const ImageRes& gen, bool useLock);   // LxHudCompose into hudOut_
     int fgInterp_ = 0;
     bool fgActive_ = false, fgRealPending_ = false, fgReset_ = true;
     std::string fgError_;

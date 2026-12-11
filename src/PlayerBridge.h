@@ -218,6 +218,8 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(bool lowLatency READ lowLatency WRITE setLowLatencyOn NOTIFY enhanceChanged)
     Q_PROPERTY(QString lowLatencyMethod READ lowLatencyMethod NOTIFY enhanceChanged)   // set after the window exists (main.cpp)
     Q_PROPERTY(bool hudLock READ hudLock WRITE setHudLock NOTIFY enhanceChanged)
+    // protected areas for frame generation: [[x, y, w, h], ...] in 0..1 of the picture, up to 4
+    Q_PROPERTY(QVariantList hudZones READ hudZones WRITE setHudZones NOTIFY enhanceChanged)
     // VeyAmux Debug: which in-between frames FSR frame generation makes (0 FSR 3.1.6, 1 afmf-linux's, 2 VeyAmux's own)
     Q_PROPERTY(int fgInterp READ fgInterp WRITE setFgInterp NOTIFY enhanceChanged)
     Q_PROPERTY(int fgMult READ fgMult WRITE setFgMult NOTIFY enhanceChanged)
@@ -446,6 +448,9 @@ public:
     bool pacingRepair() const { return s_.pacingRepair; }
     bool hudLock() const { return s_.hudLock; }
     void setHudLock(bool v) { s_.hudLock = v; QSettings().setValue("enh/hudLock", v); applyEnhance(); }
+    QVariantList hudZones() const;
+    void setHudZones(const QVariantList& zones);
+    void loadHudZones(const QString& saved);   // "x,y,w,h;x,y,w,h" (settings)
     int fgInterp() const { return s_.fgInterp; }
     void setFgInterp(int v) { s_.fgInterp = std::clamp(v, 0, 2); QSettings().setValue("enh/fgInterp", s_.fgInterp); applyEnhance(); }
     int fgMult() const { return s_.fgMult; }

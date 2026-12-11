@@ -1085,6 +1085,7 @@ void PlayerBridge::loadSettings() {
     s_.vrr = q.value("enh/vrr", false).toBool();
     s_.pacingRepair = q.value("enh/pacingRepair", false).toBool();
     s_.hudLock = q.value("enh/hudLock", false).toBool();
+    loadHudZones(q.value("enh/hudZones").toString());
     s_.fgInterp = veyamux::diag::kDebugBuild ? std::clamp(q.value("enh/fgInterp", 0).toInt(), 0, 2) : 0;   // (test builds only)
     s_.fgMult = std::clamp(q.value("enh/fgMult", 2).toInt(), 2, 4);
     s_.fgNeural = std::clamp(q.value("enh/fgNeural", 1).toInt(), 0, 2);   // (2.5.1: VeyAmux + MihawkGen by default, the least noise)
@@ -1513,12 +1514,50 @@ void PlayerBridge::setSharpen(double v) { s_.sharpen = float(qBound(0.0, v, 1.0)
 void PlayerBridge::setExposure(double v) { s_.exposure = float(qBound(-3.0, v, 3.0)); applyEnhance(); }
 void PlayerBridge::setContrast(double v) { s_.contrast = float(qBound(0.6, v, 1.4)); applyEnhance(); }
 void PlayerBridge::setSaturation(double v) { s_.saturation = float(qBound(0.0, v, 2.0)); applyEnhance(); }
+QVariantList PlayerBridge::hudZones() const {
+    QVariantList out;
+    for (int i = 0; i < s_.hudZoneCount; ++i)
+        out << QVariant(QVariantList{s_.hudZones[i][0], s_.hudZones[i][1], s_.hudZones[i][2], s_.hudZones[i][3]});
+    return out;
+}
+
+void PlayerBridge::setHudZones(const QVariantList& zones) {
+    int n = 0;
+    for (const QVariant& z : zones) {
+        const QVariantList r = z.toList();
+        if (r.size() != 4 || n >= 4) continue;
+        // inside the picture, at least 1 % each way
+        const float x = std::clamp(r[0].toFloat(), 0.0f, 0.99f), y = std::clamp(r[1].toFloat(), 0.0f, 0.99f);
+        const float w = std::clamp(r[2].toFloat(), 0.01f, 1.0f - x), h = std::clamp(r[3].toFloat(), 0.01f, 1.0f - y);
+        s_.hudZones[n][0] = x; s_.hudZones[n][1] = y; s_.hudZones[n][2] = w; s_.hudZones[n][3] = h;
+        ++n;
+    }
+    s_.hudZoneCount = n;
+    QStringList saved;
+    for (int i = 0; i < n; ++i)
+        saved << QString("%1,%2,%3,%4").arg(s_.hudZones[i][0]).arg(s_.hudZones[i][1]).arg(s_.hudZones[i][2]).arg(s_.hudZones[i][3]);
+    QSettings().setValue("enh/hudZones", saved.join(';'));
+    applyEnhance();
+}
+
+void PlayerBridge::loadHudZones(const QString& saved) {
+    int n = 0;
+    for (const QString& part : saved.split(';', Qt::SkipEmptyParts)) {
+        const QStringList v = part.split(',');
+        if (v.size() != 4 || n >= 4) continue;
+        for (int k = 0; k < 4; ++k) s_.hudZones[n][k] = std::clamp(v[k].toFloat(), 0.0f, 1.0f);
+        ++n;
+    }
+    s_.hudZoneCount = n;
+}
+
 void PlayerBridge::resetEnhance() {
     // picture settings only: frame generation and VRR (which may need a restart) are kept
     const auto keep = s_;
     s_ = veyamux::EnhanceSettings{};
     s_.enabled = keep.enabled; s_.frameGen = keep.frameGen; s_.vrr = keep.vrr; s_.hdrPeak = keep.hdrPeak; s_.hdrOut = keep.hdrOut; s_.displayPeak = keep.displayPeak; s_.fgPaused = keep.fgPaused;
     s_.pacingRepair = keep.pacingRepair; s_.hudLock = keep.hudLock; s_.fitW = keep.fitW; s_.fitH = keep.fitH;
+    std::memcpy(s_.hudZones, keep.hudZones, sizeof s_.hudZones); s_.hudZoneCount = keep.hudZoneCount;
     activeProfile_.clear();
     emit profilesChanged();
     applyEnhance();

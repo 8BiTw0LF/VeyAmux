@@ -9,13 +9,22 @@ Texture2D<float4> generatedTex : register(t0);
 Texture2D<float4> heldTex : register(t1);
 Texture2D<float4> stateTex : register(t2);
 RWTexture2D<float4> outputTex : register(u0);
-cbuffer Constants : register(b0) { uint width; uint height; uint p0; uint p1; };
+// VeyAmux 2.6.1: protected areas (x, y, w, h in 0..1), where the generated frame is the real one; useLock 0: areas only
+cbuffer Constants : register(b0) { uint width; uint height; uint zoneCount; uint useLock; float4 zones[4]; };
+float inZones(uint2 p) {
+    const float2 uv = (float2(p) + 0.5) / float2(width, height);
+    float w = 0;
+    [unroll] for (uint i = 0; i < 4; ++i)
+        if (i < zoneCount && all(uv >= zones[i].xy) && all(uv <= zones[i].xy + zones[i].zw)) w = 1;
+    return w;
+}
 float stillOf(float2 s) { return smoothstep(0.80, 0.95, s.x); }
 float edgeOf(float2 s) { return smoothstep(0.04, 0.10, s.y); }
 [numthreads(16, 16, 1)]
 void main(uint3 id : SV_DispatchThreadID) {
     if (id.x >= width || id.y >= height) return;
-    const float still = stillOf(stateTex[id.xy].xy);
+    const float zone = inZones(id.xy);
+    const float still = useLock != 0 && zone == 0 ? stillOf(stateTex[id.xy].xy) : 0;
     float edge = 0;
     if (still > 0) {
         [unroll] for (int y = -1; y <= 1; ++y)
@@ -24,7 +33,7 @@ void main(uint3 id : SV_DispatchThreadID) {
                 edge = max(edge, edgeOf(q) * stillOf(q));
             }
     }
-    const float w = still * edge;
+    const float w = max(zone, still * edge);
     const float4 g = generatedTex[id.xy];
     outputTex[id.xy] = w > 0 ? float4(lerp(g.rgb, heldTex[id.xy].rgb, w), g.a) : g;
 }
