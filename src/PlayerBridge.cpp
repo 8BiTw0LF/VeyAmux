@@ -323,6 +323,8 @@ PlayerBridge::PlayerBridge(const QString& shaderDir, QObject* parent)
     }
     // the track lists follow the source (a game after a film has none)
     connect(this, &PlayerBridge::mediaChanged, this, &PlayerBridge::subtitlesChanged);
+    connect(this, &PlayerBridge::mediaChanged, this, &PlayerBridge::updateAwake);
+    connect(this, &PlayerBridge::playingChanged, this, &PlayerBridge::updateAwake);
     tick_.setInterval(100);
     connect(&tick_, &QTimer::timeout, this, [this] {
         if (rec_->recording() || rec_->streaming()) emit recTick();

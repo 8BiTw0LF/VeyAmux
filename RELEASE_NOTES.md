@@ -1,66 +1,24 @@
-## VeyAmux-V.2.6
+## VeyAmux-V.2.6.1
 
-### Light guns
-- **Arcade:** FinalBurn Neo's gun games (175 romsets: Operation Wolf, Point Blank, Time Crisis, The House of the Dead,
-  Virtua Cop, ...). Players 1 and 2 become light guns.
-- **Consoles:** the NES Zapper, Super Scope and Justifier (SNES), Menacer and Justifier (Mega Drive / Mega-CD), Light
-  Phaser (Master System), GunCon and Justifier (PlayStation) and the Saturn's Virtua Gun, picked by themselves for
-  about 90 known gun games when the emulator offers that gun.
-- **Guns:** any PC light gun that works as a mouse (Retro Shooter, Sinden, GUN4IR, AimTrak) or the mouse itself. Two
-  guns are read from their own devices when `/dev/input` is readable (the `input` group); the gun fired first is
-  player 1. The **Sinden** gun gets its white border (*Sinden border*, off by default: 1 / 2 / 3 % of the screen) and
-  its joystick mode works too.
-- **Light gun games** on the Games page lists them by itself.
-
-### Netplay
-Play a retro game with a friend over the network (*Netplay* in the game menu). Both run the same game file with the
-same emulator; one hosts (player 1), the other joins with the host's address (player 2). VeyAmux checks that it is the
-same game, picks the delay from the round trip and keeps both games identical. Over the internet the host forwards
-TCP port 55435. Light guns, the mouse and touch are not sent, so gun games cannot be played this way. Only play with
-people you trust.
-
-### Games
-- **Save slots:** six save states per game in the game menu, each with a picture of the moment it was saved. F2 / F4
-  stay the quick slot.
-- **Retro TV has five looks:** CRT-Geom, CRT-Lottes, CRT-Easymode, zfast-CRT (light, for handhelds) and LCD (a
-  handheld's pixel grid), the most used shader presets of the retro community, ported from libretro's slang-shaders.
-- **Icons** for every system on the Games page.
-
-### Recording, replay and stream
-- **Microphone** (*Record*): your voice as a commentary, never through your speakers, with **noise suppression**
-  (RNNoise) that takes away fans, keyboards and hum. It listens only while something records, keeps a replay or
-  streams.
-- **Webcam** (*Record*): your camera in a corner of recordings, the replay and the stream (four corners, three
-  sizes), not on your own screen. The camera only runs while one of those is on.
-- **Frame generation in recordings:** with VeyAmux's own frame generation the recording gets the in-between frames
-  too, so it is as smooth as the screen.
-- **NVENC** on NVIDIA graphics cards (after VA-API, before the CPU).
-- **Safe recordings:** a recording reaches the disk about every second (before, nothing was written for the first
-  10 seconds), becomes an ordinary MP4 that every player and editor can seek in when it ends, and is repaired the
-  next time VeyAmux starts if it was cut off.
-- **GPU-direct recording** (experimental, off by default): the hardware encoder (VA-API) reads the picture straight
-  from graphics memory, with no copies through the processor. If the driver does not allow it, VeyAmux copies as
-  before.
-
-### Sound
-- **Measure A/V sync** (*Sound*, capture cards): play an A/V sync test video (a white flash with a beep each second)
-  on the console or PC, and VeyAmux measures when the flash is shown and the beep is heard, and offers the audio delay
-  that evens it out.
-
-### Controller and menus
-- **Steering with a controller** is more predictable: the first press only shows where you are, each page remembers
-  its place, and the directions go to what is really there in that direction.
-- **Steam's keyboard** opens on **X** (not Y) and always at the bottom of the screen.
-- **Start screen parts:** *System → On the start screen* turns off what you do not use (Capture card, Remote Play,
-  Games, Media). Nothing is deleted.
-- **Easier to read:** brighter secondary text and larger small text across the menus.
-- **VeyAmux Debug:** benchmark steps for VeyAmux + MihawkGen 3×, 4× and with the HUD lock.
+### New
+- **Protected areas for frame generation** (*Frame generation → Protected areas*): draw up to four rectangles on the
+  picture, or add a corner or a bottom strip with one tap. VeyAmux's frame generation leaves them alone, so a
+  minimap, health bars, a speedometer or subtitles show the real frame there and never warp or ghost, also where
+  *Lock the HUD* does not catch them. ([#5](https://github.com/8BiTw0LF/VeyAmux/issues/5))
+- **The screen stays on while something plays:** a capture card, Remote Play, a game or a film that is not paused no
+  longer lets the desktop blank the screen, lock it or go to sleep, even when you only use a controller. Through the
+  desktop portal (KDE, GNOME and others) and systemd-logind; *System → Keep the screen on while something plays*
+  turns it off. ([#6](https://github.com/8BiTw0LF/VeyAmux/issues/6))
 
 ### Fixes
-- The demo's controls are no longer hidden under the Retro theme's bottom bar.
+- **Native Wayland:** the AppImage now carries Qt's Wayland plugins (xdg-shell, the EGL buffer integration and the
+  window decorations). Without them a native Wayland window never appeared, only the sound (HDR output uses native
+  Wayland). XWayland stays the default; `VEYAMUX_WAYLAND=1` asks for native Wayland. A failed graphics test at start
+  no longer shows up in the desktop's crash reporter, and a hand-edited graphics choice is read sensibly or tested
+  again. ([#4](https://github.com/8BiTw0LF/VeyAmux/issues/4))
 
-Everything new in 2.5 (VeyAmux's own frame generation, 2× to 4×) is in the
-[2.5 release notes](https://github.com/8BiTw0LF/VeyAmux/releases/tag/VeyAmux-V.2.5).
+Everything new in 2.6 (light guns, netplay, save slots, five Retro TV looks, microphone, webcam and more) is in the
+[2.6 release notes](https://github.com/8BiTw0LF/VeyAmux/releases/tag/VeyAmux-V.2.6).
 
 ### Download
 Already on 1.6 or newer? VeyAmux offers the update by itself (on the start screen and under *System*). Otherwise,

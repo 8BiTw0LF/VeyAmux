@@ -214,6 +214,7 @@ QString PlayerBridge::perfReport() {
     if (s_.vrr) fg += ", VRR mode";
     r << "Frame generation: " + fg + QString(", pacing repair %1, HUD lock %2").arg(s_.pacingRepair ? "on" : "off").arg(s_.hudLock ? "on" : "off")
          + QString(", protected areas %1").arg(s_.hudZoneCount);
+    r << QString("Keep the screen on: %1%2").arg(keepAwake() ? "on" : "off").arg(awake_.active() ? " (held: " + awake_.how() + ")" : "");
     r << "HDR: capture peak " + QString::number(int(s_.hdrPeak)) + " nits, output " + (hdrOutputActive() ? "on" : "off");
     if (liveVulkanActive()) {
         r << QString("Delay in VeyAmux: %1 ms, GPU %2 ms per picture").arg(liveVk_->pipelineMs(), 0, 'f', 1).arg(liveVk_->gpuMs(), 0, 'f', 2);

@@ -25,6 +25,7 @@
 #include "AudioMeter.h"
 #include "AvSync.h"
 #include "Webcam.h"
+#include "IdleInhibit.h"
 #include "ScreenCast.h"
 #include "ScreenCastPortal.h"
 #include <QImage>
@@ -48,6 +49,8 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(bool hasMedia READ hasMedia NOTIFY mediaChanged)
     Q_PROPERTY(bool musicOn READ musicOn WRITE setMusicOn NOTIFY musicChanged)   // the start music
     Q_PROPERTY(bool animatedBackground READ animatedBackground WRITE setAnimatedBackground NOTIFY musicChanged)
+    // the screen stays on (no blanking, lock or sleep) while something plays (System; on by default)
+    Q_PROPERTY(bool keepAwake READ keepAwake WRITE setKeepAwake NOTIFY musicChanged)
     // the start screen's parts turned off in System (no capture card, no interest in films, ...): "capture", "remote",
     // "games", "media", "demo"
     Q_PROPERTY(QStringList startHidden READ startHidden NOTIFY startHiddenChanged)
@@ -805,6 +808,10 @@ public slots:
     // the start screen's moving background (one per theme), kept; also under System
     bool animatedBackground() const { return QSettings().value("ui/animBg", true).toBool(); }
     void setAnimatedBackground(bool v) { QSettings().setValue("ui/animBg", v); emit musicChanged(); }
+    bool keepAwake() const { return QSettings().value("ui/keepAwake", true).toBool(); }
+    void setKeepAwake(bool v) { QSettings().setValue("ui/keepAwake", v); updateAwake(); emit musicChanged(); }
+    // a live source (capture card, Remote Play, a game, the demo) or a film that is not paused
+    void updateAwake() { awake_.set(keepAwake() && hasMedia() && (live() || playing())); }
     QStringList startHidden() const { return QSettings().value("ui/hidden").toStringList(); }
     Q_INVOKABLE void setStartShown(const QString& part, bool shown) {
         QStringList h = startHidden();
@@ -1098,6 +1105,7 @@ private:
     veyamux::AudioMeter meter_;
     veyamux::AvSync avSync_;
     std::shared_ptr<veyamux::Webcam> cam_ = std::make_shared<veyamux::Webcam>();
+    veyamux::IdleInhibit awake_;   // the screen stays on while something plays
     int avSyncState_ = 0, avSyncOffset_ = 0;
     bool recSinkRec_ = false;
     QString theme_;

@@ -190,6 +190,11 @@ Forskelle fra originalen (billedet er det samme):
   så hver simuleret linje tager gennemsnittet af de kilderækker, den dækker (op til 8), i stedet for at plukke én.
 - **Maske:** kun maske 1 er med.
 
+### Skærmen holdes tændt (2.6.1)
+`src/IdleInhibit.cpp`: mens `hasMedia() && (live() || playing())` og `ui/keepAwake` (standard til) holdes
+`org.freedesktop.portal.Inhibit` (idle + suspend), ellers `org.freedesktop.ScreenSaver.Inhibit`, og desuden en
+systemd-logind `idle`-lås (som `systemd-inhibit --what=idle`). Slippes, når intet spiller; rapporten viser hvilke.
+
 ### Beskyttede områder (2.6.1)
 Op til 4 rektangler (`EnhanceSettings::hudZones`, x y b h i 0–1 af billedet; `enh/hudZones` = `x,y,w,h;…`). I
 `LxHudCompose` er et mellembillede inden for et område lig det rigtige billede, der følger (`out8_`); HUD-låsen

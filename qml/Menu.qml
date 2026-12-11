@@ -878,6 +878,9 @@ Rectangle {
                         SwitchRow { text: tr("musicSetting"); checked: player.musicOn; onToggled: (v) => player.musicOn = v }
                         SwitchRow { text: tr("animBgSetting"); checked: player.animatedBackground; onToggled: (v) => player.animatedBackground = v }
                         Hint { text: tr("musicHint") }
+                        // the screen stays on while something plays
+                        SwitchRow { text: tr("keepAwake"); checked: player.keepAwake; onToggled: (v) => player.keepAwake = v }
+                        Hint { text: tr("keepAwakeHint") }
                         // a click or tap on the picture, and the touchscreen
                         Title { text: tr("clickTitle") }
                         Segmented { width: parent.width; model: tr("clickModes"); current: player.clickAction; onPicked: (i) => player.clickAction = i }

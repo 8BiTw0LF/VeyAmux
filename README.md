@@ -28,6 +28,10 @@
 
 ## New in 2.6
 
+**2.6.1:** *Protected areas* for frame generation (draw up to four on the picture: a minimap, health bars or subtitles
+keep the real frame), the screen stays on while something plays, and a native Wayland window works (Qt's Wayland
+plugins were missing from the AppImage).
+
 **Light guns, netplay and a lot more for recording.**
 
 - **Light guns:** arcade gun games (FinalBurn Neo, 175 romsets: Operation Wolf, Point Blank, Time Crisis, The House of
@@ -698,6 +702,8 @@ it is drawn 1:1 instead of being stretched bilinearly: sharper when enlarged, no
   back.
 - **The bottom bar** while something plays follows the theme (colours, icons, Retro's grey panel and pixel font), and
   on handhelds and small screens its buttons are about half again as big, for a finger.
+- **The screen stays on** while a capture card, Remote Play, a game or a film (not paused) plays, even with only a
+  controller in hand: no blanking, lock or sleep (*System → Keep the screen on while something plays*).
 - **Updates from inside the app**: VeyAmux looks for a new version on GitHub (at most twice a day, or when you ask).
   One click downloads it, checks it against the release's checksum and puts it in place of the AppImage; it starts at
   the next restart. Gear Lever and AppImageUpdate still work too.

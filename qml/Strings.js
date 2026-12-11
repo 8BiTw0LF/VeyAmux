@@ -8,6 +8,8 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "keepAwake": "Keep the screen on while something plays",
+        "keepAwakeHint": "No blanking, screen lock or sleep while a capture card, Remote Play, a game or a film (not paused) is on, even when you only use a controller. The desktop's own settings apply again when it stops.",
         "zonesTitle": "Protected areas",
         "zonesHint": "Parts of the picture that frame generation leaves alone: a HUD, a minimap, health bars or subtitles show the real frame there and never warp or ghost. Also where Lock the HUD does not catch them. (VeyAmux's frame generation; not Lossless Scaling.)",
         "zonesEdit": "Draw areas on the picture",
@@ -576,6 +578,8 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "keepAwake": "Hold skærmen tændt, mens noget spiller",
+        "keepAwakeHint": "Ingen slukket skærm, skærmlås eller dvale, mens et capture-kort, Remote Play, et spil eller en film (ikke på pause) kører, heller ikke når du kun bruger en controller. Skrivebordets egne indstillinger gælder igen, når det stopper.",
         "zonesTitle": "Beskyttede områder",
         "zonesHint": "Dele af billedet, som frame generation lader være: en HUD, et minikort, livsbjælker eller undertekster viser det rigtige billede dér og hverken vrides eller laver skygger. Også hvor Lås HUD'en ikke fanger dem. (VeyAmux' frame generation; ikke Lossless Scaling.)",
         "zonesEdit": "Tegn områder på billedet",
@@ -1144,6 +1148,8 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "keepAwake": "Bildschirm anlassen, solange etwas läuft",
+        "keepAwakeHint": "Kein Abschalten, keine Bildschirmsperre und kein Ruhezustand, solange eine Capture-Karte, Remote Play, ein Spiel oder ein Film (nicht pausiert) läuft, auch wenn du nur einen Controller benutzt. Danach gelten wieder die Einstellungen des Desktops.",
         "zonesTitle": "Geschützte Bereiche",
         "zonesHint": "Bildbereiche, die die Frame-Generierung in Ruhe lässt: ein HUD, eine Minikarte, Lebensbalken oder Untertitel zeigen dort das echte Bild und verzerren oder ghosten nie. Auch wo HUD sperren sie nicht erfasst. (VeyAmux' Frame-Generierung; nicht Lossless Scaling.)",
         "zonesEdit": "Bereiche auf dem Bild zeichnen",
@@ -1688,6 +1694,8 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "keepAwake": "Mantener la pantalla encendida mientras algo se reproduce",
+        "keepAwakeHint": "Sin apagado de pantalla, bloqueo ni suspensión mientras haya una capturadora, Remote Play, un juego o una película (sin pausa), aunque solo uses un mando. Al parar, vuelven a regir los ajustes del escritorio.",
         "zonesTitle": "Zonas protegidas",
         "zonesHint": "Partes de la imagen que la generación de fotogramas no toca: un HUD, un minimapa, barras de vida o subtítulos muestran ahí el fotograma real y nunca se deforman ni dejan estelas. También donde Bloquear el HUD no los detecta. (La generación de VeyAmux; no Lossless Scaling.)",
         "zonesEdit": "Dibujar zonas en la imagen",
@@ -2232,6 +2240,8 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "keepAwake": "Garder l'écran allumé pendant la lecture",
+        "keepAwakeHint": "Pas d'extinction, de verrouillage ni de veille tant qu'une carte d'acquisition, Remote Play, un jeu ou un film (pas en pause) tourne, même avec seulement une manette. Les réglages du bureau reprennent ensuite.",
         "zonesTitle": "Zones protégées",
         "zonesHint": "Parties de l'image que la génération d'images laisse tranquilles : un HUD, une mini-carte, des barres de vie ou des sous-titres y montrent l'image réelle et ne se déforment ni ne laissent de traînées. Aussi là où Verrouiller le HUD ne les repère pas. (La génération de VeyAmux ; pas Lossless Scaling.)",
         "zonesEdit": "Dessiner des zones sur l'image",
@@ -2776,6 +2786,8 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "keepAwake": "Håll skärmen på medan något spelas",
+        "keepAwakeHint": "Ingen släckt skärm, skärmlås eller vila medan ett capture-kort, Remote Play, ett spel eller en film (inte pausad) körs, även när du bara använder en handkontroll. Skrivbordets egna inställningar gäller igen när det slutar.",
         "zonesTitle": "Skyddade områden",
         "zonesHint": "Delar av bilden som bildgenereringen lämnar i fred: en HUD, en minikarta, livmätare eller undertexter visar den riktiga bilden där och varken förvrids eller ger spökbilder. Även där Lås HUD:en inte fångar dem. (VeyAmux bildgenerering; inte Lossless Scaling.)",
         "zonesEdit": "Rita områden på bilden",
@@ -3320,6 +3332,8 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "keepAwake": "Hold skjermen på mens noe spilles",
+        "keepAwakeHint": "Ingen skjermslukking, skjermlås eller hvilemodus mens et capture-kort, Remote Play, et spill eller en film (ikke på pause) kjører, selv når du bare bruker en kontroller. Skrivebordets egne innstillinger gjelder igjen når det stopper.",
         "zonesTitle": "Beskyttede områder",
         "zonesHint": "Deler av bildet som bildegenereringen lar være: en HUD, et minikart, livsmålere eller undertekster viser det ekte bildet der og verken vris eller gir spøkelsesbilder. Også der Lås HUD-en ikke fanger dem. (VeyAmux' bildegenerering; ikke Lossless Scaling.)",
         "zonesEdit": "Tegn områder på bildet",
@@ -3864,6 +3878,8 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "keepAwake": "Не выключать экран во время воспроизведения",
+        "keepAwakeHint": "Экран не гаснет, не блокируется и система не засыпает, пока работает карта захвата, Remote Play, игра или фильм (не на паузе), даже если вы пользуетесь только контроллером. Затем снова действуют настройки рабочего стола.",
         "zonesTitle": "Защищённые области",
         "zonesHint": "Части изображения, которые генерация кадров не трогает: HUD, миникарта, полоски здоровья или субтитры показывают там настоящий кадр и не искажаются и не оставляют следов. Также там, где «Закрепить HUD» их не находит. (Генерация VeyAmux; не Lossless Scaling.)",
         "zonesEdit": "Нарисовать области на изображении",
