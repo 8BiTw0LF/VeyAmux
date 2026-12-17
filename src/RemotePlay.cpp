@@ -497,7 +497,7 @@ struct Stream::Impl {
     std::mutex ctrlM;
     ChiakiControllerState ctrl{};
     int8_t touchId[2] = {-1, -1};        // chiaki's touch of each finger (-1: up)
-    bool padButton = false;              // a handheld's touchpad pressed down
+    bool padButton = false;              // a physical touchpad pressed down
     ChiakiOrientationTracker orient{};   // motion: gyro + accelerometer -> the controller's orientation
     std::chrono::steady_clock::time_point touchClickUntil{};   // a tap holds the touchpad button until then
 
@@ -834,7 +834,7 @@ bool Stream::open(const std::string& path, std::string& error) {
         std::lock_guard l(g_activeM);
         g_active = p_.get();
     }
-    // motion and a handheld's touchpads, read from the devices themselves (HidInput.h)
+    // Motion and touchpads, read from the devices themselves (HidInput.h)
     hidinput::Callbacks cb;
     cb.motion = [](float gx, float gy, float gz, float ax, float ay, float az, uint32_t ts) {
         std::lock_guard l(g_activeM);
@@ -852,11 +852,11 @@ bool Stream::open(const std::string& path, std::string& error) {
         if (!s || !s->started) return;
         std::lock_guard c(s->ctrlM);
         s->padButton = down;
-        if (down) s->ctrl.buttons |= CHIAKI_CONTROLLER_BUTTON_TOUCHPAD;
+        if (down || std::chrono::steady_clock::now() < s->touchClickUntil) s->ctrl.buttons |= CHIAKI_CONTROLLER_BUTTON_TOUCHPAD;
         else s->ctrl.buttons &= ~uint32_t(CHIAKI_CONTROLLER_BUTTON_TOUCHPAD);
         chiaki_session_set_controller_state(&s->session, &s->ctrl);
     };
-    hidinput::start(p_->cfg.motion, p_->cfg.handheldPads, std::move(cb));
+    hidinput::start(p_->cfg.motion, p_->cfg.handheldPads, std::move(cb), p_->cfg.console.ps5);
     return true;
 }
 
@@ -924,7 +924,7 @@ void touchClick() {
         Stream::Impl* s = g_active;
         if (!s || !s->started) return;
         std::lock_guard c(s->ctrlM);
-        if (std::chrono::steady_clock::now() < s->touchClickUntil) return;
+        if (s->padButton || std::chrono::steady_clock::now() < s->touchClickUntil) return;
         s->ctrl.buttons &= ~uint32_t(CHIAKI_CONTROLLER_BUTTON_TOUCHPAD);
         chiaki_session_set_controller_state(&s->session, &s->ctrl);
     }).detach();
