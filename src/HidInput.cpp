@@ -6,7 +6,9 @@
 #include <poll.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <atomic>
+#include <cerrno>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -31,7 +33,13 @@ struct Dev {
     int fd = -1;
     // evdev touchpad: the axes' ranges and the finger
     int minX = 0, maxX = 1, minY = 0, maxY = 1, x = 0, y = 0;
-    bool touching = false, clicked = false;
+    bool touching = false, clicked = false, was = false;
+    bool dsPad = false, grabbed = false, multi = false, dropped = false;
+    int slot = 0;
+    struct Finger {
+        int x = 0, y = 0;
+        bool down = false, sent = false;
+    } fingers[2]{};
     // Steam Deck: what was sent last
     bool deckTouch[2] = {false, false};
     bool deckClick = false;
@@ -41,7 +49,7 @@ std::mutex g_m;
 std::thread g_thread;
 std::atomic<bool> g_run{false};
 Callbacks g_cb;
-bool g_motion = false, g_pads = false;
+bool g_motion = false, g_pads = false, g_ps5 = false;
 
 int16_t le16(const uint8_t* p) { return int16_t(uint16_t(p[0]) | uint16_t(p[1]) << 8); }
 uint32_t le32(const uint8_t* p) { return uint32_t(p[0]) | uint32_t(p[1]) << 8 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 24; }
@@ -77,6 +85,15 @@ void hidrawDevices(std::vector<Dev>& out) {
 
 bool testBit(const unsigned long* bits, int bit) { return bits[bit / (8 * sizeof(long))] >> (bit % (8 * sizeof(long))) & 1; }
 
+bool dualSensePad(int fd) {
+    input_id id{};
+    unsigned long keys[KEY_MAX / (8 * sizeof(long)) + 1]{};
+    return ioctl(fd, EVIOCGID, &id) == 0 && id.vendor == 0x054c &&
+           (id.product == 0x0ce6 || id.product == 0x0df2) &&
+           ioctl(fd, EVIOCGBIT(EV_KEY, sizeof keys), keys) >= 0 &&
+           testBit(keys, BTN_TOUCH) && testBit(keys, BTN_LEFT) && !testBit(keys, BTN_SOUTH);
+}
+
 // readable evdev touchpads (a pointer with absolute axes, not a touchscreen or a controller)
 void touchpadDevices(std::vector<Dev>& out) {
     DIR* d = opendir("/dev/input");
@@ -94,9 +111,13 @@ void touchpadDevices(std::vector<Dev>& out) {
                          testBit(keys, BTN_TOUCH) && testBit(keys, BTN_TOOL_FINGER);
         if (!pad) { ::close(fd); continue; }
         Dev dv{Kind::Touchpad, path};
+        dv.dsPad = g_ps5 && dualSensePad(fd);
+        if (!dv.dsPad && !g_pads) { ::close(fd); continue; }
+        dv.multi = dv.dsPad && testBit(abs, ABS_MT_SLOT) && testBit(abs, ABS_MT_TRACKING_ID)
+                   && testBit(abs, ABS_MT_POSITION_X) && testBit(abs, ABS_MT_POSITION_Y);
         input_absinfo ax{}, ay{};
-        ioctl(fd, EVIOCGABS(ABS_X), &ax);
-        ioctl(fd, EVIOCGABS(ABS_Y), &ay);
+        ioctl(fd, EVIOCGABS(dv.multi ? ABS_MT_POSITION_X : ABS_X), &ax);
+        ioctl(fd, EVIOCGABS(dv.multi ? ABS_MT_POSITION_Y : ABS_Y), &ay);
         dv.minX = ax.minimum; dv.maxX = std::max(ax.maximum, ax.minimum + 1);
         dv.minY = ay.minimum; dv.maxY = std::max(ay.maximum, ay.minimum + 1);
         ::close(fd);
@@ -157,42 +178,121 @@ void readDeck(Dev& d, const uint8_t* b, ssize_t n, bool motionWanted) {
     }
 }
 
+void releasePad(Dev& d) {
+    if (d.clicked && g_cb.padButton) g_cb.padButton(false);
+    d.clicked = false;
+    for (int f = 0; f < 2; ++f) {
+        if (d.fingers[f].sent && g_cb.touch) g_cb.touch(f, false, 0, 0);
+        d.fingers[f] = {};
+    }
+    if (d.was && g_cb.touch) g_cb.touch(0, false, 0, 0);
+    d.touching = d.was = false;
+}
+
+// evdev omits unchanged fields, including the current slot, on a fresh fd.
+void syncSlots(Dev& d) {
+    input_absinfo slot{};
+    if (!d.multi || ioctl(d.fd, EVIOCGABS(ABS_MT_SLOT), &slot) < 0) return;
+    d.slot = slot.value;
+    int ids[3]{ABS_MT_TRACKING_ID, -1, -1}, xs[3]{ABS_MT_POSITION_X}, ys[3]{ABS_MT_POSITION_Y};
+    if (ioctl(d.fd, EVIOCGMTSLOTS(sizeof ids), ids) < 0 ||
+        ioctl(d.fd, EVIOCGMTSLOTS(sizeof xs), xs) < 0 ||
+        ioctl(d.fd, EVIOCGMTSLOTS(sizeof ys), ys) < 0) return;
+    for (int f = 0; f < 2; ++f)
+        d.fingers[f] = {xs[f + 1], ys[f + 1], ids[f + 1] >= 0, d.fingers[f].sent};
+}
+
+void padEvent(Dev& d, const input_event& e) {
+    if (e.type == EV_SYN && e.code == SYN_DROPPED) { releasePad(d); d.dropped = true; return; }
+    if (d.dropped) {
+        if (e.type != EV_SYN || e.code != SYN_REPORT) return;
+        d.dropped = false;
+        syncSlots(d);
+    }
+    if (e.type == EV_KEY && e.code == BTN_LEFT) {
+        d.clicked = e.value != 0;
+        if (g_cb.padButton) g_cb.padButton(d.clicked);
+        return;
+    }
+    if (d.multi) {
+        // hid-playstation reports two slots plus a duplicate single-pointer
+        // view. Only use the slots; a stationary second finger stays down.
+        if (e.type == EV_ABS) {
+            if (e.code == ABS_MT_SLOT) d.slot = e.value;
+            if (d.slot < 0 || d.slot >= 2) return;
+            auto& f = d.fingers[d.slot];
+            if (e.code == ABS_MT_TRACKING_ID) f.down = e.value >= 0;
+            if (e.code == ABS_MT_POSITION_X) f.x = e.value;
+            if (e.code == ABS_MT_POSITION_Y) f.y = e.value;
+        } else if (e.type == EV_SYN && e.code == SYN_REPORT && g_cb.touch) {
+            for (int slot = 0; slot < 2; ++slot) {
+                auto& f = d.fingers[slot];
+                if (f.down || f.sent)
+                    g_cb.touch(slot, f.down, double(f.x - d.minX) / (d.maxX - d.minX), double(f.y - d.minY) / (d.maxY - d.minY));
+                f.sent = f.down;
+            }
+        }
+        return;
+    }
+    if (e.type == EV_ABS && e.code == ABS_X) d.x = e.value;
+    else if (e.type == EV_ABS && e.code == ABS_Y) d.y = e.value;
+    else if (e.type == EV_KEY && e.code == BTN_TOUCH) d.touching = e.value != 0;
+    else if (e.type == EV_SYN && e.code == SYN_REPORT && g_cb.touch) {
+        if (d.touching || d.was)
+            g_cb.touch(0, d.touching, double(d.x - d.minX) / (d.maxX - d.minX), double(d.y - d.minY) / (d.maxY - d.minY));
+        d.was = d.touching;
+    }
+}
+
 void readTouchpad(Dev& d) {
     input_event ev[64];
     for (;;) {
         const ssize_t n = ::read(d.fd, ev, sizeof ev);
         if (n <= 0) break;
-        for (ssize_t i = 0; i < n / ssize_t(sizeof(input_event)); ++i) {
-            const input_event& e = ev[i];
-            if (e.type == EV_ABS && e.code == ABS_X) d.x = e.value;
-            else if (e.type == EV_ABS && e.code == ABS_Y) d.y = e.value;
-            else if (e.type == EV_KEY && e.code == BTN_TOUCH) d.touching = e.value != 0;
-            else if (e.type == EV_KEY && e.code == BTN_LEFT) {
-                d.clicked = e.value != 0;
-                if (g_cb.padButton) g_cb.padButton(d.clicked);
-            } else if (e.type == EV_SYN && e.code == SYN_REPORT && g_cb.touch) {
-                static thread_local bool was = false;
-                if (d.touching || was)
-                    g_cb.touch(0, d.touching, double(d.x - d.minX) / (d.maxX - d.minX), double(d.y - d.minY) / (d.maxY - d.minY));
-                was = d.touching;
-            }
-        }
+        for (ssize_t i = 0; i < n / ssize_t(sizeof(input_event)); ++i) padEvent(d, ev[i]);
     }
+}
+
+void closeDevice(Dev& d) {
+    if (d.fd < 0) return;
+    if (d.kind == Kind::Touchpad) releasePad(d);
+    if (d.grabbed) ioctl(d.fd, EVIOCGRAB, 0);
+    ::close(d.fd);
+    d.fd = -1;
+}
+
+void tryGrab(Dev& d, bool first) {
+    if (!d.dsPad || d.grabbed) return;
+    if (ioctl(d.fd, EVIOCGRAB, 1) == 0) {
+        d.grabbed = true;
+        syncSlots(d);
+        std::fprintf(stderr, "Remote Play: DualSense touchpad exclusive %s (%d contacts)\n", d.path.c_str(), d.multi ? 2 : 1);
+    } else if (first) {
+        std::fprintf(stderr, "Remote Play: cannot grab DualSense touchpad %s: %s; retrying\n", d.path.c_str(), std::strerror(errno));
+    }
+}
+
+void discover(std::vector<Dev>& found) {
+    if (g_motion || g_pads) hidrawDevices(found);
+    if (!g_motion) std::erase_if(found, [](const Dev& d) { return d.kind != Kind::SteamDeck; });
+    if (g_pads || g_ps5) touchpadDevices(found);
 }
 
 void run() {
     std::vector<Dev> devs;
     auto rescan = [&] {
-        for (Dev& d : devs) if (d.fd >= 0) ::close(d.fd);
+        for (Dev& d : devs) closeDevice(d);
         devs.clear();
         std::vector<Dev> found;
-        hidrawDevices(found);
-        if (g_pads) touchpadDevices(found);
+        discover(found);
         for (Dev& d : found) {
-            if (d.kind == Kind::Touchpad && !g_pads) continue;
-            if ((d.kind == Kind::DualSense || d.kind == Kind::DualShock4) && !g_motion) continue;
             d.fd = ::open(d.path.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
             if (d.fd < 0) continue;
+            if (d.dsPad) {
+                // Recheck the actual fd: event numbers may be reused on hotplug.
+                if (!dualSensePad(d.fd)) { ::close(d.fd); continue; }
+                tryGrab(d, true);
+            }
             devs.push_back(d);
         }
         // the controller's sensors first: a Deck's own only without one
@@ -208,6 +308,7 @@ void run() {
     };
     rescan();
     auto lastScan = std::chrono::steady_clock::now();
+    auto lastGrab = lastScan;
     size_t lastCount = devs.size();
     std::vector<pollfd> pf;
     uint8_t buf[128];
@@ -232,29 +333,34 @@ void run() {
             }
         }
         const auto now = std::chrono::steady_clock::now();
+        // The menu may still hold its separate GamepadInput fd at stream start.
+        if (now - lastGrab > std::chrono::milliseconds(250)) {
+            for (auto& d : devs) tryGrab(d, false);
+            lastGrab = now;
+        }
         if (lost || now - lastScan > std::chrono::seconds(3)) {
             // (a controller plugged in or out)
             std::vector<Dev> probe;
-            hidrawDevices(probe);
-            if (g_pads) touchpadDevices(probe);
+            discover(probe);
             size_t usable = 0;
             for (const Dev& d : probe) if (::access(d.path.c_str(), R_OK) == 0) ++usable;
             if (lost || usable != lastCount) { rescan(); lastCount = devs.size(); }
             lastScan = now;
         }
     }
-    for (Dev& d : devs) if (d.fd >= 0) ::close(d.fd);
+    for (Dev& d : devs) closeDevice(d);
 }
 
 }  // namespace
 
-void start(bool motion, bool touchpads, Callbacks cb) {
+void start(bool motion, bool touchpads, Callbacks cb, bool ps5) {
     stop();
-    if (!motion && !touchpads) return;
+    if (!motion && !touchpads && !ps5) return;
     std::lock_guard l(g_m);
     g_cb = std::move(cb);
     g_motion = motion;
     g_pads = touchpads;
+    g_ps5 = ps5;
     g_run = true;
     g_thread = std::thread(run);
 }

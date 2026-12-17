@@ -856,7 +856,7 @@ bool Stream::open(const std::string& path, std::string& error) {
         else s->ctrl.buttons &= ~uint32_t(CHIAKI_CONTROLLER_BUTTON_TOUCHPAD);
         chiaki_session_set_controller_state(&s->session, &s->ctrl);
     };
-    hidinput::start(p_->cfg.motion, p_->cfg.handheldPads, std::move(cb));
+    hidinput::start(p_->cfg.motion, p_->cfg.handheldPads, std::move(cb), p_->cfg.console.ps5);
     return true;
 }
 

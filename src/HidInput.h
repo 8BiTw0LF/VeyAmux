@@ -21,7 +21,9 @@ struct Callbacks {
 };
 
 // Starts reading (a thread; devices plugged in later are found too). Either part can be off.
-void start(bool motion, bool touchpads, Callbacks cb);
+// On PS5 the DualSense pad is a controller input, not a handheld trackpad.
+// Only its evdev node is grabbed, and only for the lifetime of the stream.
+void start(bool motion, bool touchpads, Callbacks cb, bool ps5 = false);
 void stop();
 
 } // namespace veyamux::hidinput
