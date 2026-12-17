@@ -35,10 +35,12 @@ struct Dev {
     int minX = 0, maxX = 1, minY = 0, maxY = 1, x = 0, y = 0;
     bool touching = false, clicked = false, was = false;
     bool dsPad = false, grabbed = false, multi = false, dropped = false;
+    bool rawActive = false, grabOnly = false;
     int slot = 0;
     struct Finger {
         int x = 0, y = 0;
         bool down = false, sent = false;
+        int contact = -1;
     } fingers[2]{};
     // Steam Deck: what was sent last
     bool deckTouch[2] = {false, false};
@@ -130,23 +132,73 @@ void deliverMotion(float gx, float gy, float gz, float ax, float ay, float az, u
     if (g_cb.motion) g_cb.motion(gx, gy, gz, ax, ay, az, ts);
 }
 
+void releasePad(Dev& d);
+
+// SteamOS/Bazzite can inhibit the evdev touchpad while Steam has hidraw open.
+// Switch only the matching pad after seeing a full report. Keep its evdev grab
+// to block the desktop pointer if Steam later releases the controller.
+void startRawPad(Dev& d, std::vector<Dev>& devs) {
+    d.rawActive = true;
+    for (Dev& pad : devs) {
+        if (!pad.dsPad) continue;
+        const std::string link = "/sys/class/input/" + pad.path.substr(pad.path.rfind('/') + 1) +
+                                 "/device/device/hidraw/" + d.path.substr(d.path.rfind('/') + 1);
+        if (::access(link.c_str(), F_OK) != 0) continue;
+        releasePad(pad);
+        pad.grabOnly = true;
+    }
+    std::fprintf(stderr, "Remote Play: DualSense touchpad via raw HID %s (%s, 2 contacts + physical click)\n",
+                 d.path.c_str(), d.bluetooth ? "Bluetooth" : "USB");
+}
+
+// p starts at the common DualSense payload, after the USB/BT header.
+// A contact never means a click. Release the button before lifting a finger
+// and put the finger down before pressing the button in the same report.
+void readDualSensePad(Dev& d, const uint8_t* p) {
+    const bool click = (p[9] & 0x02) != 0;
+    if (!click && d.clicked && g_cb.padButton) g_cb.padButton(false);
+    for (int slot = 0; slot < 2; ++slot) {
+        const uint8_t* point = p + 32 + slot * 4;
+        const int contact = (point[0] & 0x80) ? -1 : (point[0] & 0x7f);
+        auto& f = d.fingers[slot];
+        if (f.sent && contact != f.contact) {
+            if (g_cb.touch) g_cb.touch(slot, false, 0, 0);
+            f = {};
+        }
+        if (contact < 0) continue;
+        const int x = std::min(1919, point[1] | ((point[2] & 0x0f) << 8));
+        const int y = std::min(1079, (point[2] >> 4) | (point[3] << 4));
+        if (f.sent && x == f.x && y == f.y) continue;
+        if (g_cb.touch) g_cb.touch(slot, true, x / 1919.0, y / 1079.0);
+        f = {x, y, true, true, contact};
+    }
+    if (click && !d.clicked && g_cb.padButton) g_cb.padButton(true);
+    d.clicked = click;
+}
+
 // a DualSense / DualShock 4 input report: gyro and accelerometer (raw: about 16 units per deg/s and 8192 per g, as SDL
 // takes them without the calibration report)
-void readSony(Dev& d, const uint8_t* b, ssize_t n, bool& motionTaken) {
+void readSony(Dev& d, const uint8_t* b, ssize_t n, std::vector<Dev>& devs) {
+    if (n <= 0) return;
     int off = -1;
     if (d.kind == Kind::DualSense) {
+        const bool usb = b[0] == 0x01 && n == 64;
+        const bool bt = b[0] == 0x31 && n == 78;
+        if (g_ps5 && (usb || bt)) {
+            if (!d.rawActive) startRawPad(d, devs);
+            readDualSensePad(d, b + (usb ? 1 : 2));
+        }
         if (b[0] == 0x01 && n >= 32) off = 16;             // USB
         else if (b[0] == 0x31 && n >= 33) off = 17;        // Bluetooth
     } else {
         if (b[0] == 0x01 && n >= 25) off = 13;             // USB (and Bluetooth in its basic mode)
         else if (b[0] == 0x11 && n >= 27) off = 15;        // Bluetooth
     }
-    if (off < 0 || motionTaken) return;
+    if (off < 0 || !g_motion) return;
     const float g = kPi / 180.0f / 16.0f, a = 1.0f / 8192.0f;
     deliverMotion(le16(b + off) * g, le16(b + off + 2) * g, le16(b + off + 4) * g,
                   le16(b + off + 6) * a, le16(b + off + 8) * a, le16(b + off + 10) * a,
                   d.kind == Kind::DualSense ? uint32_t(uint64_t(le32(b + off + 12)) / 3) : nowUs());   // (0.33 µs units)
-    motionTaken = true;
 }
 
 // a Steam Deck's "deck state" report (SDL's SteamDeckStatePacket_t)
@@ -203,6 +255,7 @@ void syncSlots(Dev& d) {
 }
 
 void padEvent(Dev& d, const input_event& e) {
+    if (d.grabOnly) return;
     if (e.type == EV_SYN && e.code == SYN_DROPPED) { releasePad(d); d.dropped = true; return; }
     if (d.dropped) {
         if (e.type != EV_SYN || e.code != SYN_REPORT) return;
@@ -255,7 +308,7 @@ void readTouchpad(Dev& d) {
 
 void closeDevice(Dev& d) {
     if (d.fd < 0) return;
-    if (d.kind == Kind::Touchpad) releasePad(d);
+    if (d.rawActive || d.kind == Kind::Touchpad) releasePad(d);
     if (d.grabbed) ioctl(d.fd, EVIOCGRAB, 0);
     ::close(d.fd);
     d.fd = -1;
@@ -265,7 +318,7 @@ void tryGrab(Dev& d, bool first) {
     if (!d.dsPad || d.grabbed) return;
     if (ioctl(d.fd, EVIOCGRAB, 1) == 0) {
         d.grabbed = true;
-        syncSlots(d);
+        if (!d.grabOnly) syncSlots(d);
         std::fprintf(stderr, "Remote Play: DualSense touchpad exclusive %s (%d contacts)\n", d.path.c_str(), d.multi ? 2 : 1);
     } else if (first) {
         std::fprintf(stderr, "Remote Play: cannot grab DualSense touchpad %s: %s; retrying\n", d.path.c_str(), std::strerror(errno));
@@ -273,8 +326,10 @@ void tryGrab(Dev& d, bool first) {
 }
 
 void discover(std::vector<Dev>& found) {
-    if (g_motion || g_pads) hidrawDevices(found);
-    if (!g_motion) std::erase_if(found, [](const Dev& d) { return d.kind != Kind::SteamDeck; });
+    hidrawDevices(found);
+    if (!g_motion) std::erase_if(found, [](const Dev& d) {
+        return !(g_ps5 && d.kind == Kind::DualSense) && !(g_pads && d.kind == Kind::SteamDeck);
+    });
     if (g_pads || g_ps5) touchpadDevices(found);
 }
 
@@ -317,7 +372,6 @@ void run() {
         for (const Dev& d : devs) pf.push_back({d.fd, POLLIN, 0});
         ::poll(pf.data(), pf.size(), 200);
         const bool haveSony = std::any_of(devs.begin(), devs.end(), [](const Dev& d) { return d.kind == Kind::DualSense || d.kind == Kind::DualShock4; });
-        bool motionTaken = false;
         bool lost = false;
         for (size_t i = 0; i < devs.size(); ++i) {
             if (pf[i].revents & (POLLERR | POLLHUP | POLLNVAL)) { lost = true; continue; }
@@ -328,8 +382,7 @@ void run() {
                 const ssize_t n = ::read(d.fd, buf, sizeof buf);
                 if (n <= 0) break;
                 if (d.kind == Kind::SteamDeck) readDeck(d, buf, n, g_motion && !haveSony);
-                else readSony(d, buf, n, motionTaken);
-                motionTaken = false;   // (each report is a sample)
+                else readSony(d, buf, n, devs);
             }
         }
         const auto now = std::chrono::steady_clock::now();

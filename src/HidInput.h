@@ -3,7 +3,9 @@
 // Motion (gyro + accelerometer): a DualSense / DualShock 4 from its hidraw input reports (the evdev motion device is
 // usually not readable for the user, the hidraw one is: Steam's udev rules), else a Steam Deck's own sensors (its
 // hidraw "deck state" report, as SDL reads it).
-// Touchpads: a Steam Deck's two trackpads (left -> left half of the PlayStation touchpad, right -> right half; a pad
+// Touchpads: on PS5, prefer full DualSense HID reports even when motion is off. Keep evdev as a fallback for pads
+// without readable full reports, and grab the matching evdev node to stop desktop mouse events.
+// Also a Steam Deck's two trackpads (left -> left half of the PlayStation touchpad, right -> right half; a pad
 // pressed down presses the touchpad), and any readable evdev touchpad (Legion Go and other handhelds; the whole pad).
 //
 // Units handed on: gyro rad/s, acceleration in g, the PlayStation controller's axes (x right, y up, z toward the
