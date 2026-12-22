@@ -8,6 +8,10 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "ls4x": "Fixed 4× (quadruples)",
+        "ls4xHint": "Always quadruples the frame rate (30 → 120 fps, 60 → 240 fps). Made for 30 fps games on a 120 Hz screen.",
+        "lsFlow": "Motion detail",
+        "lsFlowHint": "Higher follows small and fast things more exactly and uses more of the GPU. Auto goes by your screen; now %1 %.",
         "lsModel": "Frame generation model",
         "lsModelHint": "4.0 is the newer model with the better picture. 3.1 has the lowest GPU use at 2×. Auto takes 4.0 when it can.",
         "lsPerfNeeds31": "Only with LSFG 3.1: choose it above.",
@@ -584,6 +588,10 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "ls4x": "Fast 4× (firedobler)",
+        "ls4xHint": "Firedobler altid billedfrekvensen (30 → 120 fps, 60 → 240 fps). Lavet til 30 fps-spil på en 120 Hz-skærm.",
+        "lsFlow": "Bevægelsesdetalje",
+        "lsFlowHint": "Højere følger små og hurtige ting mere præcist og bruger mere af grafikkortet. Auto går efter din skærm; lige nu %1 %.",
         "lsModel": "Frame generation-model",
         "lsModelHint": "4.0 er den nyeste model med det bedste billede. 3.1 har det laveste GPU-forbrug ved 2×. Auto vælger 4.0, når den kan.",
         "lsPerfNeeds31": "Kun med LSFG 3.1: vælg den ovenfor.",
@@ -1160,6 +1168,10 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "ls4x": "Fest 4× (vervierfacht)",
+        "ls4xHint": "Vervierfacht immer die Bildrate (30 → 120 fps, 60 → 240 fps). Gedacht für 30-fps-Spiele auf einem 120-Hz-Bildschirm.",
+        "lsFlow": "Bewegungsdetail",
+        "lsFlowHint": "Höher folgt kleinen und schnellen Dingen genauer und belastet die GPU stärker. Auto richtet sich nach deinem Bildschirm; jetzt %1 %.",
         "lsModel": "Frame-Generation-Modell",
         "lsModelHint": "4.0 ist das neuere Modell mit dem besseren Bild. 3.1 hat bei 2× die geringste GPU-Last. Auto nimmt 4.0, wenn möglich.",
         "lsPerfNeeds31": "Nur mit LSFG 3.1: oben auswählen.",
@@ -1712,6 +1724,10 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "ls4x": "Fijo 4× (cuadruplica)",
+        "ls4xHint": "Siempre cuadruplica los fotogramas (30 → 120 fps, 60 → 240 fps). Pensado para juegos de 30 fps en una pantalla de 120 Hz.",
+        "lsFlow": "Detalle del movimiento",
+        "lsFlowHint": "Más alto sigue mejor lo pequeño y rápido, y usa más la GPU. Auto depende de tu pantalla; ahora %1 %.",
         "lsModel": "Modelo de generación de fotogramas",
         "lsModelHint": "4.0 es el modelo nuevo, con mejor imagen. 3.1 es el que menos GPU usa a 2×. Auto elige 4.0 cuando puede.",
         "lsPerfNeeds31": "Solo con LSFG 3.1: elígelo arriba.",
@@ -2264,6 +2280,10 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "ls4x": "Fixe 4× (quadruple)",
+        "ls4xHint": "Quadruple toujours la fréquence d'images (30 → 120 fps, 60 → 240 fps). Fait pour les jeux à 30 fps sur un écran 120 Hz.",
+        "lsFlow": "Finesse du mouvement",
+        "lsFlowHint": "Plus haut, il suit mieux ce qui est petit et rapide, et sollicite davantage le GPU. Auto dépend de votre écran ; actuellement %1 %.",
         "lsModel": "Modèle de génération d'images",
         "lsModelHint": "4.0 est le modèle récent, avec la meilleure image. 3.1 sollicite le moins le GPU en 2×. Auto prend 4.0 quand c'est possible.",
         "lsPerfNeeds31": "Uniquement avec LSFG 3.1 : choisissez-le ci-dessus.",
@@ -2816,6 +2836,10 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "ls4x": "Fast 4× (fyrdubblar)",
+        "ls4xHint": "Fyrdubblar alltid bildfrekvensen (30 → 120 fps, 60 → 240 fps). Gjord för 30 fps-spel på en 120 Hz-skärm.",
+        "lsFlow": "Rörelsedetalj",
+        "lsFlowHint": "Högre följer små och snabba saker mer exakt och använder mer av GPU:n. Auto går efter din skärm; nu %1 %.",
         "lsModel": "Modell för bildgenerering",
         "lsModelHint": "4.0 är den nyare modellen med bäst bild. 3.1 belastar GPU:n minst vid 2×. Auto väljer 4.0 när det går.",
         "lsPerfNeeds31": "Bara med LSFG 3.1: välj den ovan.",
@@ -3368,6 +3392,10 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "ls4x": "Fast 4× (firedobler)",
+        "ls4xHint": "Firedobler alltid bildefrekvensen (30 → 120 fps, 60 → 240 fps). Laget for 30 fps-spill på en 120 Hz-skjerm.",
+        "lsFlow": "Bevegelsesdetalj",
+        "lsFlowHint": "Høyere følger små og raske ting mer nøyaktig og bruker mer av GPU-en. Auto går etter skjermen din; nå %1 %.",
         "lsModel": "Modell for bildegenerering",
         "lsModelHint": "4.0 er den nyeste modellen med best bilde. 3.1 bruker minst GPU ved 2×. Auto velger 4.0 når den kan.",
         "lsPerfNeeds31": "Bare med LSFG 3.1: velg den over.",
@@ -3920,6 +3948,10 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "ls4x": "Всегда 4× (вчетверо)",
+        "ls4xHint": "Всегда увеличивает частоту кадров вчетверо (30 → 120 fps, 60 → 240 fps). Для игр с 30 fps на экране 120 Гц.",
+        "lsFlow": "Детальность движения",
+        "lsFlowHint": "Чем выше, тем точнее отслеживаются мелкие и быстрые объекты и тем больше нагрузка на GPU. Авто зависит от экрана; сейчас %1 %.",
         "lsModel": "Модель генерации кадров",
         "lsModelHint": "4.0 — новая модель с лучшим изображением. 3.1 меньше всего нагружает GPU при 2×. Auto выбирает 4.0, если это возможно.",
         "lsPerfNeeds31": "Только с LSFG 3.1: выберите её выше.",

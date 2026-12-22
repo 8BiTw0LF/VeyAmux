@@ -1094,7 +1094,7 @@ void PlayerBridge::loadSettings() {
     // Default since 2.5: VeyAmux's own frame generation (7). The old in-app modes (1 AMD FSR / RIFE, 4 RIFE + Lossless
     // Scaling) become Lossless Scaling 2x; AMD FSR 3.1.6 frame generation (5, removed in 2.5) becomes VeyAmux's own.
     {
-        int fg = std::clamp(q.value("enh/frameGenMode", 7).toInt(), 0, 7);
+        int fg = std::clamp(q.value("enh/frameGenMode", 7).toInt(), 0, 8);
         if (fg == 1 || fg == 4) fg = 2;
         if (fg == 5) fg = 7;
         s_.frameGen = veyamux::FrameGenMode(fg);
@@ -1234,7 +1234,7 @@ void PlayerBridge::checkHighRate() {
             if (!c.staticPicture && c.contentFps > 5.0) rate = share ? c.contentFps : std::min(rate, c.contentFps);
     }
     // (VeyAmux's 3x / 4x lower themselves to what the display shows, so only 2x can be too much)
-    const double mult = s_.frameGen == veyamux::FrameGenMode::LsfgFixed3 ? 3.0 : 2.0;
+    const double mult = std::max(2, veyamux::lsfgMult(s_.frameGen));
     const double hz = std::max(30.0, displayHz());
     const bool high = live && rate * mult > 1.5 * hz;
     const bool low = !live || rate * mult < 1.3 * hz;
@@ -1284,7 +1284,8 @@ void PlayerBridge::checkOverRefresh() {
         // the multiplier that fits, if any
         const int fit = int(std::floor(hz * 1.05 / std::max(1.0, base)));
         QString tip;
-        if (s_.lsfgFg() && mult == 3 && fit >= 2) tip = L(" Use Fixed 2×, or a screen with a higher refresh rate.", " Brug Fast 2×, eller en skærm med højere opdateringsfrekvens.");
+        if (s_.lsfgFg() && mult == 4 && fit == 3) tip = L(" Use Fixed 3×, or a screen with a higher refresh rate.", " Brug Fast 3×, eller en skærm med højere opdateringsfrekvens.");
+        else if (s_.lsfgFg() && mult >= 3 && fit >= 2) tip = L(" Use Fixed 2×, or a screen with a higher refresh rate.", " Brug Fast 2×, eller en skærm med højere opdateringsfrekvens.");
         else tip = L(" Set the screen to a higher refresh rate, or turn frame generation off for this game.",
                      " Sæt skærmen til en højere opdateringsfrekvens, eller slå frame generation fra til dette spil.");
         fgOverRefresh_ = L("%1 fps × %2 = %3 fps, but the screen shows %4 Hz: frames queue up and are dropped.",
@@ -1477,16 +1478,16 @@ void PlayerBridge::setUpscaler(int v) {
 void PlayerBridge::setFxaa(bool v) { s_.fxaa = v; applyEnhance(); }
 void PlayerBridge::setDeflicker(bool v) { s_.deflicker = v; applyEnhance(); }
 void PlayerBridge::setFrameGenMode(int v) {
-    v = std::clamp(v, 0, 7);
+    v = std::clamp(v, 0, 8);
     if (v == 1 || v == 4) v = 2;
     if (v == 5) v = 7;   // (AMD FSR 3.1.6 frame generation was removed in 2.5)
     const bool wasLs = s_.lsfgFg();
     s_.frameGen = veyamux::FrameGenMode(v);
-    const bool isLs = v == 2 || v == 3;
+    const bool isLs = s_.lsfgFg();
     { QSettings q; q.setValue("enh/frameGenMode", v); }
     if (lsfgActive_ && isLs) {
-        // lsfg-vk hot-reloads its config: 2x <-> 3x changes while it runs
-        lsfgMultiplier_ = v == 3 ? 3 : 2;
+        // lsfg-vk hot-reloads its config: 2x <-> 3x <-> 4x changes while it runs
+        lsfgMultiplier_ = veyamux::lsfgMult(s_.frameGen);
         lsfg::writeConfig(lsfg_, lsfgMultiplier_, lsfgPerformance_, lsfgFlowScale());
     }
     applyEnhance();
@@ -2054,7 +2055,7 @@ void PlayerBridge::setRunContext(bool vulkanUi, bool lsfgActive, bool lsfgCrashe
     refreshLsfg();
     if (s_.lsfgFg()) checkDesktopVrr();
     if (lsfgActive_) {
-        lsfgMultiplier_ = s_.frameGen == veyamux::FrameGenMode::LsfgFixed3 ? 3 : (s_.lsfgFg() ? 2 : 1);
+        lsfgMultiplier_ = std::max(1, veyamux::lsfgMult(s_.frameGen));
         runClock_.start();
         auto* t = new QTimer(this);   // lsfg-vk writes its log once the window's Vulkan device exists
         connect(t, &QTimer::timeout, this, &PlayerBridge::updateLsfgLog);
@@ -2215,7 +2216,7 @@ double PlayerBridge::lsfgFlowScale() const {
     // its whole pipeline (seen in user logs when the window was resized/maximised).
     const QScreen* sc = window_ && window_->screen() ? window_->screen() : QGuiApplication::primaryScreen();
     const int h = sc ? int(sc->size().height() * sc->devicePixelRatio()) : 1080;
-    return lsfg::recommendedFlowScale(h > 0 ? h : 1080);
+    return lsfg::flowScaleFor(h > 0 ? h : 1080);
 }
 
 void PlayerBridge::setLsfgPerformance(bool v) {
@@ -2233,11 +2234,18 @@ void PlayerBridge::setLsfgModel(const QString& v) {
     emit lsfgChanged();
 }
 
+void PlayerBridge::setLsfgFlow(int percent) {
+    QSettings().setValue("lsfg/flow", percent);
+    lastFlow_ = lsfgFlowScale();
+    if (lsfgActive_) lsfg::writeConfig(lsfg_, lsfgMultiplier_, lsfgPerformance_, lastFlow_);   // hot-reloaded by lsfg-vk
+    emit lsfgChanged();
+}
+
 void PlayerBridge::updateLsfgMultiplier() {
     if (!lsfgActive_) return;
-    // only 2 or 3: lsfg-vk 2 refuses 1 (it cannot pause; turning it off restarts VeyAmux, see setFrameGenMode)
+    // only 2 to 4: lsfg-vk 2 refuses 1 (it cannot pause; turning it off restarts VeyAmux, see setFrameGenMode)
     if (!s_.lsfgFg()) return;
-    const int m = s_.frameGen == veyamux::FrameGenMode::LsfgFixed3 ? 3 : 2;
+    const int m = veyamux::lsfgMult(s_.frameGen);
     const double flow = lsfgFlowScale();
     if (m == lsfgMultiplier_ && flow == lastFlow_ && QFileInfo::exists(lsfg::configPath())) return;
     lastFlow_ = flow;
@@ -2287,11 +2295,12 @@ void PlayerBridge::restartWithSource() {
     }
     // (a game is not started again: the emulator would lose what is not saved)
     // (the demo and Remote Play are not "last": passed as they are, so a restart from the menu reconnects them)
-    if (engine_.isOpen() && engine_.isLive() && !retroActive_)
+    if (engine_.isOpen() && engine_.isLive() && !retroActive_) {
         if (!veyamux::CaptureSource::isGfn(curDevice_.toStdString()) && !veyamux::CaptureSource::isXcloud(curDevice_.toStdString()))   // (a cloud seat cannot be taken up again here)
             args << "--capture" << (demoActive_ || veyamux::CaptureSource::isRemotePlay(curDevice_.toStdString()) ? curDevice_ : QStringLiteral("last"));
-
-    else if (engine_.isOpen() && !openFile_.isEmpty()) args << openFile_;
+    } else if (engine_.isOpen() && !engine_.isLive() && !openFile_.isEmpty()) {
+        args << openFile_;
+    }
     if (window_ && window_->visibility() == QWindow::FullScreen) args << "--fullscreen";
     engine_.close();   // release the capture card before the new instance opens it
     QSettings().sync();

@@ -305,7 +305,7 @@ int main(int argc, char** argv) {
     if (!probing) {
         QSettings q;
         const int fgMode = q.value("enh/frameGenMode", 7).toInt();   // default VeyAmux's own (7); 1/4 (old in-app modes) = Lossless Scaling 2x
-        const bool wantLs = fgMode >= 1 && fgMode <= 4 && qEnvironmentVariable("VEYAMUX_LSFG") != "0";
+        const bool wantLs = ((fgMode >= 1 && fgMode <= 4) || fgMode == 8) && qEnvironmentVariable("VEYAMUX_LSFG") != "0";
         // Crash guard: if the previous start with lsfg-vk never reached the "running fine" mark, keep Lossless Scaling
         // off until the user presses "Try again" (otherwise a broken layer would make every start crash).
         if (q.value("lsfg/launching", false).toBool()) {
@@ -319,8 +319,8 @@ int main(int argc, char** argv) {
                 QFile::remove(lsfg::logPath());   // the log the menu shows must be this run's
                 const QScreen* scr = QGuiApplication::primaryScreen();
                 const int outH = scr ? int(scr->size().height() * scr->devicePixelRatio()) : 1080;
-                const int startMult = fgMode == 3 ? 3 : 2;
-                lsfg::writeConfig(d, startMult, q.value("lsfg/performance", false).toBool(), lsfg::recommendedFlowScale(outH));
+                const int startMult = fgMode == 8 ? 4 : fgMode == 3 ? 3 : 2;
+                lsfg::writeConfig(d, startMult, q.value("lsfg/performance", false).toBool(), lsfg::flowScaleFor(outH));
                 lsfgEnabled = true;
                 qInfo("Lossless Scaling: lsfg-vk enabled for this window (profile %s, config %s)", lsfg::kProfileName,
                       qPrintable(lsfg::configPath()));

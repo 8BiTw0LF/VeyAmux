@@ -58,10 +58,12 @@ private:
     bool pump(Hooks& h, int timeoutMs);        // reads and handles what has come; false: the connection is gone
     void handle(Hooks& h, Msg type, const std::vector<uint8_t>& p);
     void begin(int delay);
+    void drop();                               // the host: this connection is not a player
     void applyState(Hooks& h, uint32_t frame, std::vector<uint8_t>&& st);
     void sendState(Hooks& h);
     int listen_ = -1, sock_ = -1;
     bool isHost_ = false, connected_ = false, helloSent_ = false;
+    bool helloOk_ = false;                      // the host has checked who is at the other end
     std::atomic<int> state_{Off}, ping_{0}, delay_{0}, port_{0};
     std::vector<uint8_t> in_;
     uint32_t frame_ = 0;                        // the next frame to run (counted from the start of play)
@@ -71,7 +73,7 @@ private:
     std::map<uint32_t, uint32_t> myCrc_, hostCrc_;
     bool pendingState_ = false; uint32_t pendingFrame_ = 0; std::vector<uint8_t> pendingBytes_;
     bool resyncAsked_ = false, sendStateNext_ = false;
-    int64_t pingSent_ = 0;
+    int64_t pingSent_ = 0, acceptedAt_ = 0;
     std::string lastReject_;
 };
 

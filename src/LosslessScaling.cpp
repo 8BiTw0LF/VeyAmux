@@ -164,8 +164,17 @@ QString logSummary(bool* loaded) {
     for (int i = int(lines.size()) - 1; i >= 0; --i)   // the newest error wins
         if (lines[i].contains("[ERROR]", Qt::CaseInsensitive) || lines[i].contains("[WARNING]", Qt::CaseInsensitive))
             return clean(lines[i]);
-    for (int i = int(lines.size()) - 1; i >= 0; --i)
-        if (lines[i].contains("profile", Qt::CaseInsensitive)) return clean(lines[i]);
+    // else what it runs with: the last block it wrote (it writes one again when the settings change)
+    for (int i = int(lines.size()) - 1; i >= 0; --i) {
+        if (!lines[i].contains("Using profile", Qt::CaseInsensitive)) continue;
+        QStringList what;
+        for (int k = i + 1; k < lines.size() && k <= i + 8; ++k) {
+            QString l = clean(lines[k]);
+            l.remove(QRegularExpression(R"(^\[\w+\]:?\s*)"));
+            if (l.startsWith("Model:") || l.startsWith("Multiplier:") || l.startsWith("Flow scale:") || l.startsWith("Performance mode:")) what << l;
+        }
+        return what.isEmpty() ? clean(lines[i]) : what.join(QStringLiteral(" · "));
+    }
     return lines.isEmpty() ? QString() : clean(lines.last());
 }
 
@@ -173,6 +182,16 @@ double recommendedFlowScale(int outputHeight) {
     if (outputHeight >= 2000) return 0.5;
     if (outputHeight >= 1400) return 0.75;
     return 1.0;
+}
+
+int flowSetting() {
+    const int p = QSettings().value("lsfg/flow", 0).toInt();
+    return p == 50 || p == 75 || p == 100 ? p : 0;
+}
+
+double flowScaleFor(int outputHeight) {
+    const int p = flowSetting();
+    return p ? p / 100.0 : recommendedFlowScale(outputHeight);
 }
 
 QString modelSetting() {

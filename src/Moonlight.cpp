@@ -213,9 +213,11 @@ bool request(const Host& h, bool https, const std::string& command, const std::s
         // the host's certificate is self-signed: no CA check, but its key must be the one pairing gave
         curl_easy_setopt(c, CURLOPT_SSL_VERIFYPEER, 0L);
         curl_easy_setopt(c, CURLOPT_SSL_VERIFYHOST, 0L);
-        if (!h.serverCert.empty()) {
-            pin = publicKeyPin(h.serverCert);
-            if (!pin.empty()) curl_easy_setopt(c, CURLOPT_PINNEDPUBLICKEY, pin.c_str());
+        pin = h.serverCert.empty() ? std::string() : publicKeyPin(h.serverCert);
+        if (pin.empty() || curl_easy_setopt(c, CURLOPT_PINNEDPUBLICKEY, pin.c_str()) != CURLE_OK) {   // without it anyone could answer
+            curl_easy_cleanup(c);
+            error = "The PC's certificate changed: pair it again";
+            return false;
         }
     }
     const CURLcode r = curl_easy_perform(c);

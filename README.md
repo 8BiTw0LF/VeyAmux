@@ -597,7 +597,7 @@ needed for its own frame generation**, and everything else works without it:
 </p>
 
 ### Frame generation
-- **Lossless Scaling** *Fixed 2×* and *Fixed 3×* through lsfg-vk, for VeyAmux's window only. VeyAmux finds Lossless
+- **Lossless Scaling** *Fixed 2×*, *3×* and *4×* (a 30 fps game at 120) through lsfg-vk, for VeyAmux's window only. VeyAmux finds Lossless
   Scaling in all Steam libraries (Flatpak included), writes its own lsfg-vk profile and leaves your other lsfg-vk
   settings alone. It has a *performance mode* and an automatic flow scale. If VRR (Adaptive Sync) is on in KDE,
   VeyAmux warns you: lsfg-vk 2 needs a fixed refresh to space its frames evenly.
@@ -810,7 +810,7 @@ an old lsfg-vk 1.x first.
 ### 4. Turn on frame generation
 
 VeyAmux's own frame generation (**2× to 4×** under *VeyAmux*) is on from the start. To use Lossless Scaling instead, open
-the menu (**P**) and under *Frame generation* choose **Fixed 2×** or **Fixed 3×**. If
+the menu (**P**) and under *Frame generation* choose **Fixed 2×**, **3×** or **4×**. If
 the menu shows *Restart now*, press it. With Lossless Scaling, the status box should say **"Active through lsfg-vk"**.
 
 **Refresh rate:** lsfg-vk has no frame pacing, so set the display to the result. 60 fps × 2 = 120 fps needs a 120 Hz

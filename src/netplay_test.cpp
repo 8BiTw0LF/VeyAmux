@@ -3,8 +3,11 @@
 // is put right by the host's state.
 #include "RetroNetplay.h"
 
+#include <arpa/inet.h>
 #include <cstdio>
 #include <cstring>
+#include <sys/socket.h>
+#include <unistd.h>
 #include <thread>
 
 using namespace veyamux::retro;
@@ -38,6 +41,47 @@ int main() {
         for (int i = 0; i < 200 && b.active(); ++i) { a.step(ha, 0, ax, o); b.step(hb, 0, ax, o); std::this_thread::sleep_for(std::chrono::milliseconds(2)); }
         std::printf("different game: %s\n", !b.active() && !a.playing() ? "refused" : "NOT REFUSED");
         if (b.active() || a.playing()) ++fails;
+    }
+    // a stranger who skips the hello, or connects and says nothing: gets no state, and the real player still gets in
+    {
+        Netplay a, b; Fake fa, fb;
+        auto ha = hooks(fa, "host", 7), hb = hooks(fb, "join", 7);
+        std::string e;
+        a.host(0, e);
+        auto knock = [&] {
+            sockaddr_in s{}; s.sin_family = AF_INET; s.sin_port = htons(uint16_t(a.localPort())); s.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+            const int c = ::socket(AF_INET, SOCK_STREAM, 0);
+            if (::connect(c, reinterpret_cast<sockaddr*>(&s), sizeof s) != 0) std::perror("connect");
+            return c;
+        };
+        NetInput o; int16_t ax[4]{};
+        const int c = knock();
+        const uint8_t pong[13] = {4, 8, 0, 0, 0};   // "the answer to your ping", without a hello
+        bool sent = ::send(c, pong, sizeof pong, MSG_NOSIGNAL) == ssize_t(sizeof pong);
+        for (int i = 0; i < 20; ++i) { a.step(ha, 0, ax, o); std::this_thread::sleep_for(std::chrono::milliseconds(2)); }
+        uint8_t buf[256];
+        const ssize_t got = ::recv(c, buf, sizeof buf, MSG_DONTWAIT);
+        const bool refused = sent && got <= 0 && !a.playing() && a.active();
+        std::printf("a stranger without a hello: %s\n", refused ? "refused" : "LET IN");
+        if (!refused) ++fails;
+        ::close(c);
+        const int quiet = knock();
+        for (int i = 0; i < 5; ++i) { a.step(ha, 0, ax, o); std::this_thread::sleep_for(std::chrono::milliseconds(2)); }
+        b.join("127.0.0.1", a.localPort(), e);
+        const auto t0 = std::chrono::steady_clock::now();
+        std::thread bt([&] { int16_t bx[4]{}; NetInput bo; while (b.active() && !b.playing() && std::chrono::steady_clock::now() - t0 < std::chrono::seconds(9)) { b.step(hb, 0, bx, bo); std::this_thread::sleep_for(std::chrono::milliseconds(2)); } });
+        bool in = false;
+        ha.say = [&](const std::string& m) { in |= m.find("player 2 joined") != std::string::npos; };
+        ha.abort = [] { return true; };   // (only the start is tested here: no waiting for controllers)
+        while (!in && a.active() && std::chrono::steady_clock::now() - t0 < std::chrono::seconds(9)) {
+            a.step(ha, 0, ax, o);
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+        a.stop();
+        bt.join();
+        std::printf("a silent connection: the real player %s\n", in ? "still got in" : "WAS KEPT OUT");
+        if (!in) ++fails;
+        ::close(quiet);
     }
     // the same game: both run the same frames
     Netplay a, b; Fake fa, fb;

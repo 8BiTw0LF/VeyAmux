@@ -15,6 +15,7 @@ constexpr bool kDebugBuildCtx = false;
 namespace veyamux {
 namespace {
 constexpr uint32_t kMaxSetsPerFrame = 96;
+constexpr uint64_t kOnceTimeoutNs = 10ull * 1000 * 1000 * 1000;   // one-off work on the GPU: longer means it hangs
 constexpr VkDeviceSize kUboRingSize = 256 * 1024;
 
 std::string vkErr(VkResult r) { return "VkResult " + std::to_string(int(r)); }
@@ -478,8 +479,12 @@ void VkContext::toGeneral(VkImage image) {
     si.commandBufferCount = 1;
     si.pCommandBuffers = &c;
     vkResetFences(device_, 1, &fence_);
-    vkQueueSubmit(queue_, 1, &si, fence_);
-    vkWaitForFences(device_, 1, &fence_, VK_TRUE, UINT64_MAX);
+    // (a refused submit never signals the fence, and a hung GPU not in time: no endless wait. After a timeout the
+    // command buffer may still be in use, so it is left alone.)
+    if (vkQueueSubmit(queue_, 1, &si, fence_) == VK_SUCCESS && vkWaitForFences(device_, 1, &fence_, VK_TRUE, kOnceTimeoutNs) == VK_TIMEOUT) {
+        std::fprintf(stderr, "Vulkan: the GPU did not finish preparing an image in 10 s\n");
+        return;
+    }
     vkFreeCommandBuffers(device_, pool_, 1, &c);
 }
 
@@ -510,8 +515,15 @@ bool VkContext::uploadImage(const ImageRes& image, const void* data, uint32_t ro
     si.commandBufferCount = 1;
     si.pCommandBuffers = &c;
     vkResetFences(device_, 1, &fence_);
-    const bool ok = vkQueueSubmit(queue_, 1, &si, fence_) == VK_SUCCESS;
-    if (ok) vkWaitForFences(device_, 1, &fence_, VK_TRUE, UINT64_MAX);
+    bool ok = vkQueueSubmit(queue_, 1, &si, fence_) == VK_SUCCESS;
+    if (ok) {
+        const VkResult w = vkWaitForFences(device_, 1, &fence_, VK_TRUE, kOnceTimeoutNs);
+        if (w == VK_TIMEOUT) {   // (the GPU may still read both: left alone)
+            std::fprintf(stderr, "Vulkan: the GPU did not finish an upload in 10 s\n");
+            return false;
+        }
+        ok = w == VK_SUCCESS;
+    }
     vkFreeCommandBuffers(device_, pool_, 1, &c);
     destroy(stage);
     return ok;

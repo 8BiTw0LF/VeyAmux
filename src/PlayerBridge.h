@@ -155,6 +155,8 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(int frameGenMode READ frameGenMode WRITE setFrameGenMode NOTIFY enhanceChanged)
     Q_PROPERTY(bool lsfgPerformance READ lsfgPerformance WRITE setLsfgPerformance NOTIFY lsfgChanged)
     Q_PROPERTY(int lsfgFlowPercent READ lsfgFlowPercent NOTIFY lsfgChanged)
+    // how finely lsfg-vk looks at the motion: 0 (by the screen's size) or 50 / 75 / 100 percent
+    Q_PROPERTY(int lsfgFlow READ lsfgFlow WRITE setLsfgFlow NOTIFY lsfgChanged)
     // OBS browser source (local MJPEG stream + saved HTML file)
     Q_PROPERTY(bool obsEnabled READ obsEnabled WRITE setObsEnabled NOTIFY obsChanged)
     Q_PROPERTY(int obsHeight READ obsHeight WRITE setObsHeight NOTIFY obsChanged)
@@ -516,6 +518,8 @@ public:
     int frameGenMode() const { return int(s_.frameGen); }
     bool lsfgPerformance() const { return lsfgPerformance_; }
     void setLsfgPerformance(bool v);
+    int lsfgFlow() const { return lsfg::flowSetting(); }
+    void setLsfgFlow(int percent);
     int lsfgFlowPercent() const { return int(std::lround(lsfgFlowScale() * 100)); }
     double lsfgFlowScale() const;
     // "active", "ready" (restart to enable), "noInstall", "noDll" (only Lossless.dll: needs the lsfg-vk Steam branch),

@@ -53,6 +53,9 @@ QString modelSetting();
 bool performanceAllowed(const Detection& d, const QString& model);
 bool writeConfig(const Detection& d, int multiplier, bool performanceMode, double flowScale, QString* error = nullptr);
 double recommendedFlowScale(int outputHeight);
+// The user's choice (lsfg/flow: 50, 75 or 100 percent; 0: by the screen's size) and the scale to use for a screen.
+int flowSetting();
+double flowScaleFor(int outputHeight);
 
 // Called before the Vulkan instance exists: enables lsfg-vk for this process with VeyAmux's profile, or keeps any
 // installed lsfg-vk away from VeyAmux when Lossless Scaling is not selected.

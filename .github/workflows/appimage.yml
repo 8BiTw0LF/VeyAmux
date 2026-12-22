@@ -37,6 +37,10 @@ jobs:
             libpulse-dev libva-dev libpipewire-0.3-dev mesa-vulkan-drivers libegl1 libegl-mesa0 libgl1-mesa-dri libglx-mesa0 xvfb xauth \
             libssl-dev libcurl4-openssl-dev libjson-c-dev libminiupnpc-dev libevent-dev libopus-dev zlib1g-dev libarchive-dev python3-cryptography
 
+      - name: Every text in all 8 languages
+        working-directory: ${{ env.SRC }}
+        run: python3 scripts/check-texts.py
+
       - name: Build AppImage
         working-directory: ${{ env.SRC }}
         env:
@@ -173,11 +177,14 @@ jobs:
         run: |
           ./scripts/fetch-tools.sh
           cmake -G Ninja -S . -B build-asan -DCMAKE_BUILD_TYPE=RelWithDebInfo -DVEYAMUX_DXC_ROOT=.tools/dxc -DVEYAMUX_SANITIZE=ON
-          cmake --build build-asan --target veyamux-live-test
+          cmake --build build-asan --target veyamux-live-test veyamux-netplay-test veyamux-avsync-test
 
       - name: Run the tests
         working-directory: ${{ env.SRC }}
         env:
           ASAN_OPTIONS: detect_leaks=0:abort_on_error=1
           UBSAN_OPTIONS: print_stacktrace=1
-        run: ./build-asan/veyamux-live-test build-asan/shaders
+        run: |
+          ./build-asan/veyamux-netplay-test
+          ./build-asan/veyamux-avsync-test
+          ./build-asan/veyamux-live-test build-asan/shaders

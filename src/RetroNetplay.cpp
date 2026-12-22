@@ -21,6 +21,10 @@ constexpr uint32_t kMagic = 0x504e5856;     // "VXNP"
 constexpr uint32_t kVersion = 1;
 constexpr size_t kMaxMsg = 96u << 20;       // a state of a big console
 constexpr int kCrcEvery = 120;
+constexpr size_t kMaxHello = 4096;          // before the other side has said a valid hello
+constexpr size_t kMaxToHost = 64u << 10;    // the one who joined only sends controllers and short messages
+constexpr uint32_t kMaxAhead = 600;         // controllers for frames further away than this are not kept
+constexpr int kHelloMs = 5000;              // the host gives a connection this long to become a player
 constexpr int kStallMs = 10000;             // no controller from the other side for this long: the game goes on alone
 
 int64_t nowNs() { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
@@ -97,7 +101,8 @@ void Netplay::stop(const std::string& why) {
     if (sock_ >= 0) ::close(sock_);
     if (listen_ >= 0) ::close(listen_);
     sock_ = listen_ = -1;
-    connected_ = helloSent_ = false;
+    connected_ = helloSent_ = helloOk_ = false;
+    pingSent_ = 0;
     state_ = Off; ping_ = 0; delay_ = 0; port_ = 0;
     in_.clear(); inputs_.clear(); have_.clear(); ran_.clear(); myCrc_.clear(); hostCrc_.clear();
     pendingState_ = resyncAsked_ = sendStateNext_ = false; pendingBytes_.clear();
@@ -123,6 +128,16 @@ bool Netplay::send(Msg type, const std::vector<uint8_t>& payload) {
         return false;
     }
     return true;
+}
+
+// The host lets go of a connection that is not (or not yet) a player, and waits for the next one.
+void Netplay::drop() {
+    if (sock_ >= 0) ::close(sock_);
+    sock_ = -1;
+    connected_ = helloOk_ = false;
+    pingSent_ = 0;
+    in_.clear();
+    state_ = Waiting;
 }
 
 void Netplay::begin(int delay) {
@@ -153,9 +168,12 @@ void Netplay::applyState(Hooks& h, uint32_t frame, std::vector<uint8_t>&& st) {
 }
 
 void Netplay::handle(Hooks& h, Msg type, const std::vector<uint8_t>& p) {
+    // Nothing but a hello counts until the host has checked it: anyone on the network can connect to the port.
+    if (isHost_ && !helloOk_ && type != Hello) { drop(); return; }
     switch (type) {
     case Hello: {
-        if (!isHost_ || p.size() < 22) return;
+        if (!isHost_ || helloOk_) return;
+        if (p.size() < 22) { drop(); return; }
         const uint32_t magic = get32(p.data()), ver = get32(p.data() + 4);
         const uint64_t size = get64(p.data() + 8);
         const uint32_t crc = get32(p.data() + 16);
@@ -168,21 +186,23 @@ void Netplay::handle(Hooks& h, Msg type, const std::vector<uint8_t>& p) {
         if (!why.empty()) {
             send(Reject, std::vector<uint8_t>(why.begin(), why.end()));
             if (h.say) h.say("Netplay: a player could not join: " + why);
-            ::close(sock_); sock_ = -1; connected_ = false; state_ = Waiting;
+            drop();
             return;
         }
+        helloOk_ = true;
         std::vector<uint8_t> q; put64(q, uint64_t(pingSent_ = nowNs()));
         send(Ping, q);
         return;
     }
     case Reject:
+        if (isHost_) return;
         stop();
         if (h.say) h.say("Netplay: the host said no: " + std::string(p.begin(), p.end()));
         return;
     case Ping: send(Pong, p); return;
     case Pong: {
-        if (!isHost_ || p.size() < 8 || state_ == Playing) return;
-        const int rtt = int((nowNs() - int64_t(get64(p.data()))) / 1000000);
+        if (!isHost_ || p.size() < 8 || state_ == Playing || pingSent_ == 0 || int64_t(get64(p.data())) != pingSent_) return;   // (the answer to our own ping)
+        const int rtt = int((nowNs() - pingSent_) / 1000000);
         ping_ = rtt;
         // the controller has to travel one way within the delay; one frame extra for the wait on the frame clock
         const double frameMs = 1000.0 / std::max(1.0, h.fps);
@@ -207,6 +227,7 @@ void Netplay::handle(Hooks& h, Msg type, const std::vector<uint8_t>& p) {
     case Input: {
         if (p.size() < 16 || state_ != Playing) return;
         const uint32_t f = get32(p.data());
+        if (f < frame_ || f - frame_ > kMaxAhead) return;   // (already run, or never sent by a VeyAmux)
         const int who = isHost_ ? 1 : 0;   // the other side's player
         auto& in = inputs_[f];
         in.buttons[who] = get32(p.data() + 4);
@@ -235,7 +256,8 @@ bool Netplay::pump(Hooks& h, int timeoutMs) {
     if (::poll(&pf, 1, timeoutMs) <= 0) return true;
     uint8_t buf[65536];
     bool gone = false;   // (what came before the end is still read: a refusal's reason)
-    for (;;) {
+    const size_t most = !isHost_ ? kMaxMsg : helloOk_ ? kMaxToHost : kMaxHello;
+    while (in_.size() < most + 5) {   // (the rest stays with the socket until this much has been handled)
         const ssize_t n = ::recv(sock_, buf, sizeof buf, 0);
         if (n > 0) { in_.insert(in_.end(), buf, buf + n); continue; }
         if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)) break;
@@ -245,7 +267,7 @@ bool Netplay::pump(Hooks& h, int timeoutMs) {
     size_t off = 0;
     while (in_.size() - off >= 5) {
         const uint32_t len = get32(in_.data() + off + 1);
-        if (len > kMaxMsg) return false;
+        if (len > most) return false;
         if (in_.size() - off < 5 + size_t(len)) break;
         const Msg t = Msg(in_[off]);
         std::vector<uint8_t> p(in_.begin() + off + 5, in_.begin() + off + 5 + len);
@@ -262,9 +284,11 @@ bool Netplay::step(Hooks& h, uint32_t localButtons, const int16_t localAxes[4], 
     if (state_ == Waiting) {   // the host: a player knocking?
         if (sock_ < 0 && listen_ >= 0) {
             const int c = ::accept4(listen_, nullptr, nullptr, SOCK_CLOEXEC | SOCK_NONBLOCK);
-            if (c >= 0) { sock_ = c; noDelay(sock_); connected_ = true; in_.clear(); }
+            if (c >= 0) { sock_ = c; noDelay(sock_); connected_ = true; helloOk_ = false; in_.clear(); acceptedAt_ = nowNs(); }
         }
-        if (sock_ >= 0 && !pump(h, 0)) { ::close(sock_); sock_ = -1; connected_ = false; state_ = Waiting; }
+        if (sock_ >= 0 && !pump(h, 0) && state_ != Off) drop();
+        // someone who connects and says nothing must not keep the real player out
+        if (state_ == Waiting && sock_ >= 0 && nowNs() - acceptedAt_ > int64_t(kHelloMs) * 1000000) drop();
         if (state_ != Playing) return false;   // (just started: this frame is already the first one played together)
     }
     else if (state_ == Connecting) {   // the one joining: connected yet? Then hello and wait for the start

@@ -9,6 +9,7 @@ Column {
 
     readonly property string ls: player.lsfgState
     readonly property bool lsUsable: ls === "active" || ls === "ready"
+    readonly property bool lsMode: [2, 3, 8].indexOf(player.frameGenMode) >= 0   // Lossless Scaling 2x / 3x / 4x
 
     component Option: Rectangle {
         id: opt
@@ -92,9 +93,10 @@ Column {
         mode: 3; usable: root.lsUsable; title: tr("ls3x")
         detail: tr("ls3xHint")
     }
+    Option { mode: 8; usable: root.lsUsable; title: tr("ls4x"); detail: tr("ls4xHint") }
 
     Column {   // lsfg-vk 2.1: which Lossless Scaling model
-        visible: root.lsUsable && player.lsfgHas4 && (player.frameGenMode === 2 || player.frameGenMode === 3)
+        visible: root.lsUsable && player.lsfgHas4 && root.lsMode
         x: 34; width: root.width - 34; spacing: 4
         Text { font.family: Theme.font; text: tr("lsModel"); color: Theme.text; font.pixelSize: 16 }
         Segmented {
@@ -104,8 +106,19 @@ Column {
         }
         Text { font.family: Theme.font; width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.15; font.pixelSize: 15; color: Theme.label; text: tr("lsModelHint") }
     }
+    Column {   // how finely it looks at the motion
+        visible: root.lsUsable && root.lsMode
+        x: 34; width: root.width - 34; spacing: 4
+        Text { font.family: Theme.font; text: tr("lsFlow"); color: Theme.text; font.pixelSize: 16 }
+        Segmented {
+            readonly property var ids: [0, 50, 75, 100]
+            width: parent.width; model: ["Auto", "50 %", "75 %", "100 %"]
+            current: ids.indexOf(player.lsfgFlow); onPicked: (i) => player.lsfgFlow = ids[i]
+        }
+        Text { font.family: Theme.font; width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.15; font.pixelSize: 15; color: Theme.label; text: tr("lsFlowHint").replace("%1", player.lsfgFlowPercent) }
+    }
     SubToggle {
-        visible: root.lsUsable && (player.frameGenMode === 2 || player.frameGenMode === 3)
+        visible: root.lsUsable && root.lsMode
         enabled: player.lsfgPerformanceAllowed; opacity: enabled ? 1 : 0.45
         title: tr("lsPerf")
         detail: player.lsfgPerformanceAllowed ? tr("lsPerfHint").replace("%1", player.lsfgFlowPercent) : tr("lsPerfNeeds31")

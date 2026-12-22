@@ -275,8 +275,14 @@ void MediaLibrary::plexHeaders(QNetworkRequest& rq, const QString& token) const 
 
 QNetworkReply* MediaLibrary::get(const Source& s, const QString& path, std::function<void(int, const QByteArray&)> done, int timeoutMs) {
     QString base = s.kind == "plex" ? plexUri_.value(s.id) : s.url;
-    QNetworkRequest rq(QUrl(path.startsWith("https://") || path.startsWith("http://") ? path : base + path));
-    if (s.kind == "jellyfin") { rq.setRawHeader("Authorization", jellyfinAuth(s.token).toUtf8()); rq.setRawHeader("Accept", "application/json"); }
+    const bool full = path.startsWith("https://") || path.startsWith("http://");
+    QNetworkRequest rq(QUrl(full ? path : base + path));
+    // a full address from the server's answer can point anywhere (a poster on a public site): the token only goes to the
+    // server it belongs to
+    const QUrl own(base), to = rq.url();
+    const bool ours = !full || (to.scheme() == own.scheme() && to.host() == own.host() && to.port() == own.port());
+    if (!ours) { if (s.kind == "plex") plexHeaders(rq, {}); }
+    else if (s.kind == "jellyfin") { rq.setRawHeader("Authorization", jellyfinAuth(s.token).toUtf8()); rq.setRawHeader("Accept", "application/json"); }
     else if (s.kind == "plex") plexHeaders(rq, s.token);
     auto* r = net_.get(rq);
     request(r, std::move(done), timeoutMs);

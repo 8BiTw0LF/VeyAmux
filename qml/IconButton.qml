@@ -5,11 +5,12 @@ Item {
     property int size: 40
     property bool active: false
     property string tint: Theme.icon
+    property color plate: "transparent"   // behind the icon while the pointer is elsewhere (on a busy background)
     signal clicked()
     width: size; height: size
     Rectangle {
         anchors.fill: parent; radius: width / 2 * Theme.round
-        color: root.active ? Theme.accentSoft : (ma.containsMouse ? Theme.border : "transparent")
+        color: root.active ? Theme.accentSoft : (ma.containsMouse ? (root.plate.a > 0 ? Theme.surfaceHover : Theme.border) : root.plate)
         Behavior on color { ColorAnimation { duration: 120 } }
     }
     Image {

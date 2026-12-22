@@ -1337,6 +1337,7 @@ bool zipRead(const std::string& zipPath, const std::string& name, std::vector<ui
             const la_ssize_t n = archive_read_data(r.a, buf, sizeof buf);
             if (n == 0) return true;
             if (n < 0) { error = std::string("Broken archive: ") + archive_error_string(r.a); return false; }
+            if (out.size() + size_t(n) > (size_t(1) << 30)) { out = {}; error = "The file in the archive is too large"; return false; }   // (whatever size it claims)
             out.insert(out.end(), buf, buf + n);
         }
     }

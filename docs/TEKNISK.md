@@ -34,7 +34,7 @@ VeyAmux udgives kun som AppImage (Flatpak-udgaven er fjernet efter 1.1).
 | Lyd via PulseAudio/PipeWire (lyd er master-clock) | ✅ |
 | GPU-kæde: RgbToLinear → [støjreduktion: temporal/NLM] → FXAA (AaLuma+AaFxaa, originale shaders) → **NVIDIA NIS, SGSR, AMD FSR 3.1 eller AMD FSR 4** opskalering → sharpen/eksponering/kontrast/mætning → ScaleBlit (sRGB) eller LxPqOut (PQ, HDR-output) | ✅ |
 | **AMD FSR 3.1-opskalering** (eksperimentel): FidelityFX FSR 3.1.6 upscaler (SDK 2.4.0-effektkode i SDK 1.1.4-rammen) på Vulkan med VeyAmux' egen sub-pixel-bevægelsesmåling | ✅ (blødere end Lanczos i test, se nedenfor) |
-| **Lossless Scaling frame generation** (Fast 2× / Fast 3×) via brugerens egen lsfg-vk + Lossless Scaling fra Steam | ✅ testet af brugeren på RX 9070 XT / Bazzite |
+| **Lossless Scaling frame generation** (Fast 2× / 3× / 4×) via brugerens egen lsfg-vk + Lossless Scaling fra Steam | ✅ testet af brugeren på RX 9070 XT / Bazzite |
 | Vulkan-device vælges automatisk (diskret GPU først); `VEYAMUX_VK_DEVICE=<n>` tvinger valg | ✅ |
 | Capture-kort via V4L2 (UVC): YUYV/UYVY/NV12/I420/RGB/MJPEG, valg af opløsning/frekvens, lavlatens-visning, lyd fra PulseAudio/PipeWire-kilde | ✅ (testet uden hardware: konvertering verificeret, enheden selv ikke) |
 | DLSS/NGX, NVOF, NVIDIA VFG-DLL, Reflex, NVAPI, AMD HIP-NR (RDNA3) | ❌ Windows/NVIDIA-specifikke |
@@ -155,6 +155,10 @@ Menu → *Forbedring* → *Opskalering* (1,5× / 2× / 3×) og *Metode*:
   Windows-DLL'er og kan ikke bruges i et Linux-program.
 
 ## Temaer
+
+**Startskærmen** har sit eget layout i hvert tema (`qml/StartTiles.qml`): neonskilte (Vice), en terminal (Code), bannere
+(Inferno) og spilkassetter (Retro). Alle er almindelige `MouseArea`, så controlleren finder dem efter position. Indholdet
+skaleres ned, når alt er slået til i et lille vindue, og står fri af bjælken nederst.
 `qml/Theme.qml` styrer alle farver, hjørneradier og skrifttyper. Temaet vælges på startskærmen (`ui/theme`), skiftes med
 det samme og gælder både startskærmen og menuen.
 
@@ -301,6 +305,7 @@ Menu → *Frame generation*:
   sit eget vindue via `LSFGVK_CONFIG`/`LSFGVK_PROFILE`. Din egen lsfg-vk-konfiguration røres ikke.
   - lsfg-vk 2 bruger `lsfg-vk.dll` (fra Lossless Scalings *lsfg-vk*-gren i Steam, fanen Betaer), ikke `Lossless.dll`.
   - **Fast 3×**: tre gange billedfrekvensen (60 → 180 fps). Kræver en skærm med mindst den frekvens.
+  - **Fast 4×**: fire gange (30 → 120 fps, 60 → 240 fps); `enh/frameGenMode` = 8.
   - Slå til kræver genstart (knap i menuen), fordi laget indlæses ved opstart. **Slå fra** (Off, eller skift til FSR)
     genstarter VeyAmux af sig selv med samme kilde (`--capture last` eller filen) og fuldskærm, uden lsfg-vk
     (`PlayerBridge::restartWithSource`): lsfg-vk 2 kan ikke slås fra, mens det kører – `multiplier = 1` afvises
@@ -324,6 +329,9 @@ Menu → *Frame generation*:
 Gør den ikke, og ligger den i hjemmemappen, tilbydes en opdatering; en pakke skal opdateres med pakkemanageren. Modelvalget
 (`lsfg/model`: auto, 4, 3) skrives som `model` i VeyAmux' egen profil; ved *auto* udelades linjen, så lsfg-vk selv vælger 4.0
 og falder tilbage til 3.1. Performance mode findes kun i 3.1 og er derfor låst, medmindre 3.1 er valgt (eller lsfg-vk er 2.0).
+*Bevægelsesdetalje* (`lsfg/flow`: 0 = efter skærmen, 50, 75 eller 100 %) er lsfg-vk's `flow_scale`; automatisk er 50 % ved
+4K, 75 % ved 1440p og 100 % derunder. lsfg-vk bruger altid det grafikkort, VeyAmux selv tegner på. Statuslinjen under
+frame generation viser model, multiplikator og flow fra lsfg-vk's log ("Default" = Auto).
 
 ## HDR-capture (P010)
 Live Gamer Ultra 2.1 (og andre kort) kan levere **P010**: 10-bit Y'CbCr 4:2:0 med HDR (BT.2020-farver, PQ/SMPTE ST 2084).
@@ -577,6 +585,8 @@ kerner og henter covers; `src/PlayerBridgeGames.cpp` starter spillet.
   Beskeder er `[type u8][længde u32]`, højst 96 MB. Barnprocessen får kommandoerne `nethost`, `netjoin`, `netstop`;
   status deles i den delte hukommelse. Test: `veyamux-netplay-test` (to peers i én proces, forkert spil afvises,
   afvigelse rettes) og `run_retro_test.sh` (to processer med Gambatte over loopback i 3 s).
+  Værten hører kun efter en forbindelse, når dens `Hello` er godkendt (samme emulator og spil); alt andet lukker den, og en
+  tavs forbindelse lukkes efter 5 s, så den ikke spærrer for den rigtige spiller.
 - **Test:** `veyamux-retro-test <kerne> <spil> [crash-kerne [gl-kerne]]` og `tests/run_retro_test.sh` (Gambatte + dmg-acid2,
   Genesis Plus GX; alt igen i egen proces; `tests/crash_core.c` crasher efter 40 billeder; `tests/gl_core.c` tegner med OpenGL),
   `VEYAMUX_TEST_GAME=<fil>`, `VEYAMUX_TEST_COVERS=1`, `VEYAMUX_TEST_PAGE=media|games|audio`, `VEYAMUX_GRAB_SIZE=1920x1080`.

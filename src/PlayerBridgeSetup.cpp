@@ -86,7 +86,7 @@ QVariantList PlayerBridge::setupCheck() {
     // more frames than the screen shows
     if (!fgOverRefresh_.isEmpty())
         out << item("overRefresh", "warn", L("The screen cannot show all frames", "Skærmen kan ikke vise alle billeder"), fgOverRefresh_,
-                    s_.frameGen == veyamux::FrameGenMode::LsfgFixed3 ? L("Use Fixed 2×", "Brug Fast 2×") : QString());
+                    veyamux::lsfgMult(s_.frameGen) >= 3 ? L("Use Fixed 2×", "Brug Fast 2×") : QString());
     // a locked 30 fps game with frame generation and no pacing repair: a tip, not a fault
     if (live && s_.frameGen != veyamux::FrameGenMode::Off && !s_.pacingRepair && content.contentFps > 24 && content.contentFps < 36)
         out << item("pacing", "info", L("A 30 fps game with frame generation", "Et 30 fps-spil med frame generation"),
@@ -207,7 +207,7 @@ QString PlayerBridge::perfReport() {
         }
     }
     QString fg = "off";
-    if (s_.lsfgFg()) fg = QString("Lossless Scaling %1x (lsfg-vk %2, %3)").arg(s_.frameGen == veyamux::FrameGenMode::LsfgFixed3 ? 3 : 2)
+    if (s_.lsfgFg()) fg = QString("Lossless Scaling %1x (lsfg-vk %2, %3)").arg(veyamux::lsfgMult(s_.frameGen))
                               .arg(lsfg_.layerV2 ? (lsfg_.lsfg4 ? "2.1+, model " + lsfgModel() : QStringLiteral("2.0")) : lsfg_.layerManifest.isEmpty() ? QStringLiteral("missing") : QStringLiteral("1")).arg(lsfgState());
     else if (s_.frameGen == veyamux::FrameGenMode::FsrFree) fg = "AMD FSR 3.1.6 2x (benchmark reference)";
     else if (s_.frameGen == veyamux::FrameGenMode::VeyAmux) fg = QString("VeyAmux %1x").arg(s_.fgMult);

@@ -163,7 +163,7 @@ Window {
             Image { source: Theme.logo; sourceSize: Qt.size(64, 64); width: 40 * startCol.k; height: width; smooth: true; anchors.verticalCenter: parent.verticalCenter }
             Text { font.family: Theme.headFont; font.capitalization: Theme.headCaps ? Font.AllUppercase : Font.MixedCase; text: "VeyAmux"; color: themeBg.on ? Theme.onBackHeading : Theme.heading
                 font.pixelSize: 26 * Theme.headScale * startCol.k; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
-            Text { font.family: Theme.font; text: player.appVersion; color: themeBg.on ? Theme.onBackDim : Theme.dim; font.pixelSize: 14 * startCol.k; anchors.verticalCenter: parent.verticalCenter }
+            Text { font.family: Theme.font; text: player.appVersion; color: themeBg.on ? (Theme.name === "vice" ? Theme.heading : Theme.onBackLabel) : Theme.dim; style: themeBg.on && Theme.name !== "retro" ? Text.Outline : Text.Normal; styleColor: Theme.overlay; font.pixelSize: 14 * startCol.k; anchors.verticalCenter: parent.verticalCenter }
             Rectangle {   // VeyAmux Debug
                 visible: player.debugBuild
                 anchors.verticalCenter: parent.verticalCenter
@@ -186,15 +186,25 @@ Window {
                 MouseArea { id: updMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onClicked: player.updateState === "ready" ? player.restartApp() : player.updateState === "available" ? player.installUpdate() : null }
             }
-            IconButton { size: 44 * startCol.k; source: "icons/system.svg"; onClicked: { win.panelOpen = true } }
-            IconButton { size: 44 * startCol.k; source: "icons/power.svg"; onClicked: win.quitApp() }   // Quit VeyAmux
+            IconButton { size: 44 * startCol.k; source: "icons/system.svg"; plate: themeBg.on ? Theme.overlay : "transparent"; onClicked: { win.panelOpen = true } }
+            IconButton { size: 44 * startCol.k; source: "icons/power.svg"; plate: themeBg.on ? Theme.overlay : "transparent"; onClicked: win.quitApp() }   // Quit VeyAmux
         }
 
         Column {
-            anchors.centerIn: parent
-            anchors.verticalCenterOffset: -20 * startCol.k
+            id: startMain
+            anchors.horizontalCenter: parent.horizontalCenter
+            // Vice keeps its sunset free (low), Inferno its fire (high), the others stand in the middle; always clear of
+            // the top row and the dock
+            readonly property real top0: 76 * startCol.k
+            readonly property real room: startDock.y - 14 * startCol.k - top0
+            readonly property real fit: height > 0 ? Math.max(0.5, Math.min(1, room / height)) : 1   // everything shown in a small window: smaller
+            readonly property real space: room - height * fit
+            scale: fit; transformOrigin: Item.Top
+            y: top0 + Math.max(0, space) * (Theme.name === "vice" ? 0.86 : Theme.name === "inferno" ? 0.3 : 0.5)
             spacing: 22 * startCol.k
             Text { font.family: Theme.headFont; font.capitalization: Theme.headCaps ? Font.AllUppercase : Font.MixedCase; anchors.horizontalCenter: parent.horizontalCenter
+                visible: Theme.name !== "code"   // (Code asks inside its terminal)
+                style: themeBg.on && Theme.name !== "retro" ? Text.Outline : Text.Normal; styleColor: Theme.overlay
                 text: t("startHeadline"); color: themeBg.on ? Theme.onBackHeading : Theme.heading; font.pixelSize: 40 * Theme.headScale * startCol.k; font.weight: Font.DemiBold }
             // continue with the last capture card
             Rectangle {
@@ -210,40 +220,17 @@ Window {
                         text: t("startResume").replace("%1", startCol.lastName !== "" ? startCol.lastName : t("startCapture")) } }
                 MouseArea { id: resMa; objectName: "padFirst"; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: player.openCaptureAuto(startCol.lastDev) }
             }
-            // the three sources
-            Row {
+            // the sources, in the theme's own layout
+            StartTiles {
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 18 * startCol.k
-                Repeater {
-                    model: [
-                        { icon: "icons/capture.svg", title: "startCapture", sub: "startCaptureSub", act: 0, key: "capture" },
-                        { icon: "icons/gamepad.svg", title: "startRemote", sub: "startRemoteSub", act: 1, key: "remote" },
-                        { icon: "icons/joystick.svg", title: "startGames", sub: "startGamesSub", act: 3, key: "games" },
-                        { icon: "icons/tv.svg", title: "startMedia", sub: "startMediaSub", act: 2, key: "media" }
-                    ].filter(m => player.startHidden.indexOf(m.key) < 0)   // (parts turned off in System)
-                    delegate: Rectangle {
-                        required property var modelData
-                        required property int index
-                        width: 250 * startCol.k; height: 190 * startCol.k; radius: 18 * Theme.round
-                        color: srcMa.containsMouse ? Theme.surfaceHover : Theme.surface
-                        border.width: Math.max(1, Theme.edge); border.color: srcMa.containsMouse ? Theme.accentLine : Theme.border
-                        Behavior on color { ColorAnimation { duration: 120 } }
-                        Rectangle { visible: Theme.edge > 0; x: 2; y: parent.height - 7; width: parent.width - 4; height: 5; color: "#59000000" }
-                        Column {
-                            anchors { top: parent.top; topMargin: 22 * startCol.k; horizontalCenter: parent.horizontalCenter }
-                            spacing: 10 * startCol.k; width: parent.width - 32 * startCol.k
-                            Rectangle { width: 64 * startCol.k; height: width; radius: width / 2 * Theme.round; anchors.horizontalCenter: parent.horizontalCenter
-                                gradient: Theme.sunset
-                                Image { source: modelData.icon; anchors.centerIn: parent; width: 30 * startCol.k; height: width; sourceSize: Qt.size(64, 64) } }
-                            Text { font.family: Theme.headCaps ? Theme.headFont : Theme.font; text: t(modelData.title); color: Theme.heading; width: parent.width; horizontalAlignment: Text.AlignHCenter
-                                font.pixelSize: (Theme.headCaps ? 12 : 19) * startCol.k; font.weight: Font.DemiBold; font.capitalization: Theme.headCaps ? Font.AllUppercase : Font.MixedCase; elide: Text.ElideRight }
-                            Text { font.family: Theme.font; text: t(modelData.sub); color: Theme.muted; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
-                                font.pixelSize: 14 * startCol.k; maximumLineCount: 2 }
-                        }
-                        MouseArea { id: srcMa; objectName: index === 0 ? "padFirst" : ""; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                            onClicked: modelData.act === 0 ? capDlg.openDialog() : modelData.act === 1 ? psDlg.openDialog() : lib.openPage(modelData.act === 2 ? "media" : "games") }
-                    }
-                }
+                k: startCol.k; tr: win.t; room: win.width - 72 * startCol.k; moving: themeBg.running
+                model: [
+                    { icon: "icons/capture.svg", title: "startCapture", sub: "startCaptureSub", act: 0, key: "capture" },
+                    { icon: "icons/gamepad.svg", title: "startRemote", sub: "startRemoteSub", act: 1, key: "remote" },
+                    { icon: "icons/joystick.svg", title: "startGames", sub: "startGamesSub", act: 3, key: "games" },
+                    { icon: "icons/tv.svg", title: "startMedia", sub: "startMediaSub", act: 2, key: "media" }
+                ].filter(m => player.startHidden.indexOf(m.key) < 0)   // (parts turned off in System)
+                onPicked: (act) => act === 0 ? capDlg.openDialog() : act === 1 ? psDlg.openDialog() : lib.openPage(act === 2 ? "media" : "games")
             }
             // continue playing: the last retro games (with "Continue" from where they were quit) and the last Remote Play
             // streams of every service (the console, the PC's app, the GeForce NOW game, the Xbox Cloud game), newest first
@@ -258,7 +245,7 @@ Window {
                 visible: items.length > 0
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 8 * startCol.k
-                Text { font.family: Theme.font; anchors.horizontalCenter: parent.horizontalCenter; text: t("startRecent"); color: themeBg.on ? Theme.onBackLabel : Theme.label
+                Text { font.family: Theme.font; anchors.horizontalCenter: parent.horizontalCenter; text: t("startRecent"); style: themeBg.on && Theme.name !== "retro" ? Text.Outline : Text.Normal; styleColor: Theme.overlay; color: themeBg.on ? Theme.onBackLabel : Theme.label
                     font.pixelSize: 15 * startCol.k; font.weight: Font.DemiBold }
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -298,15 +285,14 @@ Window {
             Column {
                 visible: player.demoAvailable && player.startHidden.indexOf("demo") < 0
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 10 * startCol.k
-                Item { width: 1; height: 4 * startCol.k }
+                spacing: 8 * startCol.k
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
-                    Image { source: "icons/waves.svg"; width: 20 * startCol.k; height: width; sourceSize: Qt.size(40, 40); anchors.verticalCenter: parent.verticalCenter; opacity: 0.8 }
-                    Text { font.family: Theme.font; text: t("demoTitle"); color: themeBg.on ? Theme.onBackLabel : Theme.label; font.pixelSize: 15 * startCol.k; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                    Image { visible: Theme.name !== "retro"; source: "icons/waves.svg"; width: 20 * startCol.k; height: width; sourceSize: Qt.size(40, 40); anchors.verticalCenter: parent.verticalCenter; opacity: 0.8 }
+                    Text { font.family: Theme.font; text: t("demoTitle"); style: themeBg.on && Theme.name !== "retro" ? Text.Outline : Text.Normal; styleColor: Theme.overlay; color: themeBg.on ? Theme.onBackLabel : Theme.label; font.pixelSize: 15 * startCol.k; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                 }
                 Text { font.family: Theme.font; anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(620 * startCol.k, win.width - 60); horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.Wrap; text: t("demoHint"); color: themeBg.on ? Theme.onBackDim : Theme.muted; font.pixelSize: 14 * startCol.k }
+                    wrapMode: Text.Wrap; text: t("demoHint"); style: themeBg.on && Theme.name !== "retro" ? Text.Outline : Text.Normal; styleColor: Theme.overlay; color: themeBg.on ? Theme.onBackLabel : Theme.muted; font.pixelSize: 14 * startCol.k }
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 10 * startCol.k
@@ -326,9 +312,18 @@ Window {
             }
         }
 
-        // bottom: theme and language, and the keys
+        // bottom: theme and language, and the keys, on a plate of their own so they read on any background
+        Rectangle {
+            id: startDock
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: startCol.height - height - 16 * startCol.k
+            width: dockCol.width + 32 * startCol.k; height: dockCol.height + 22 * startCol.k; radius: 16 * startCol.k * Theme.round
+            color: themeBg.on ? (Theme.name === "retro" ? Theme.panel : Theme.overlay) : "transparent"
+            border.width: themeBg.on ? Math.max(1, Theme.edge) : 0; border.color: Theme.border
+        }
         Column {
-            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 20 * startCol.k }
+            id: dockCol
+            anchors.centerIn: startDock
             spacing: 10 * startCol.k
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -376,7 +371,7 @@ Window {
                     MouseArea { id: muMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: player.musicOn = !player.musicOn }
                 }
             }
-            Text { font.family: Theme.font; anchors.horizontalCenter: parent.horizontalCenter; text: t("hint"); color: themeBg.on ? Theme.onBackDim : Theme.dim; font.pixelSize: 13 * startCol.k }
+            Text { font.family: Theme.font; anchors.horizontalCenter: parent.horizontalCenter; text: t("hint"); color: Theme.muted; font.pixelSize: 13 * startCol.k }
         }
     }
 

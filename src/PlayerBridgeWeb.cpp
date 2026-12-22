@@ -35,8 +35,6 @@
 
 namespace {
 
-QString L(const char* en, const char* da) { return QSettings().value("ui/lang").toString() == "da" ? QString::fromUtf8(da) : QString::fromUtf8(en); }
-
 struct Service { const char* id; const char* name; const char* url; };
 const Service kServices[] = {
     {"netflix", "Netflix", "https://www.netflix.com/browse"},

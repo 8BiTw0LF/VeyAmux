@@ -22,9 +22,11 @@ namespace veyamux {
 // Frame generation modes. Both are applied by the separately installed lsfg-vk Vulkan layer (Lossless Scaling) on
 // VeyAmux's window after VeyAmux has shown its frame, so the chain itself does nothing for them. Values 1 and 4 were
 // in-app frame generation (AMD FSR 3.1, later RIFE) and are read as LsfgFixed.
-// Lossless Scaling 2x / 3x (lsfg-vk), or AMD FSR 3.1 frame generation inside VeyAmux (free, live capture only)
+// Lossless Scaling 2x / 3x / 4x (lsfg-vk), or AMD FSR 3.1 frame generation inside VeyAmux (free, live capture only)
 // Afmf: the afmf-linux Vulkan layer (an open-source AFMF-like frame generation, installed by the user; test builds)
-enum class FrameGenMode { Off = 0, LsfgFixed = 2, LsfgFixed3 = 3, FsrFree = 5, Afmf = 6, VeyAmux = 7 };   // 7: VeyAmux's own (2x-4x)
+enum class FrameGenMode { Off = 0, LsfgFixed = 2, LsfgFixed3 = 3, FsrFree = 5, Afmf = 6, VeyAmux = 7, LsfgFixed4 = 8 };   // 7: VeyAmux's own (2x-4x)
+// Lossless Scaling's multiplier of a mode; 0: not Lossless Scaling
+constexpr int lsfgMult(FrameGenMode m) { return m == FrameGenMode::LsfgFixed ? 2 : m == FrameGenMode::LsfgFixed3 ? 3 : m == FrameGenMode::LsfgFixed4 ? 4 : 0; }
 // Denoisers (run first, on the source-size linear image, before FXAA/upscaling/sharpening).
 enum class Denoise { Off = 0, Spatial = 1, Temporal = 2, Both = 3 };
 // Upscaling method used when scale > 1. AmdFsr3 falls back to SGSR if FidelityFX cannot run.
@@ -89,7 +91,7 @@ struct EnhanceSettings {
     int gridW = 0, gridH = 0;
     bool pixelActive() const { return pixelPerfect && !retroTv; }
     // Frame generation is independent of the "Enhance" switch (that one only covers upscale/AA/sharpen/grade).
-    bool lsfgFg() const { return frameGen == FrameGenMode::LsfgFixed || frameGen == FrameGenMode::LsfgFixed3; }
+    bool lsfgFg() const { return lsfgMult(frameGen) > 0; }
     bool fgPaused = false;    // ~120 Hz capture: no generated frames
     // frame generation inside VeyAmux (FSR 3.1.6's, or VeyAmux's own: the same path, another interpolation)
     bool fsrFg() const { return (frameGen == FrameGenMode::FsrFree || frameGen == FrameGenMode::VeyAmux) && !fgPaused; }
