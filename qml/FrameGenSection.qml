@@ -93,10 +93,23 @@ Column {
         detail: tr("ls3xHint")
     }
 
+    Column {   // lsfg-vk 2.1: which Lossless Scaling model
+        visible: root.lsUsable && player.lsfgHas4 && (player.frameGenMode === 2 || player.frameGenMode === 3)
+        x: 34; width: root.width - 34; spacing: 4
+        Text { font.family: Theme.font; text: tr("lsModel"); color: Theme.text; font.pixelSize: 16 }
+        Segmented {
+            readonly property var ids: ["auto", "4", "3"]
+            width: parent.width; model: ["Auto", "LSFG 4.0", "LSFG 3.1"]
+            current: ids.indexOf(player.lsfgModel); onPicked: (i) => player.lsfgModel = ids[i]
+        }
+        Text { font.family: Theme.font; width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.15; font.pixelSize: 15; color: Theme.label; text: tr("lsModelHint") }
+    }
     SubToggle {
         visible: root.lsUsable && (player.frameGenMode === 2 || player.frameGenMode === 3)
-        title: tr("lsPerf"); detail: tr("lsPerfHint").replace("%1", player.lsfgFlowPercent)
-        checked: player.lsfgPerformance; onToggled: (v) => player.lsfgPerformance = v
+        enabled: player.lsfgPerformanceAllowed; opacity: enabled ? 1 : 0.45
+        title: tr("lsPerf")
+        detail: player.lsfgPerformanceAllowed ? tr("lsPerfHint").replace("%1", player.lsfgFlowPercent) : tr("lsPerfNeeds31")
+        checked: player.lsfgPerformanceAllowed && player.lsfgPerformance; onToggled: (v) => player.lsfgPerformance = v
     }
     Text { font.family: Theme.font;   // VRR on in the desktop: lsfg-vk 2 cannot pace its frames
         visible: player.lsfgVrrWarning
@@ -203,6 +216,11 @@ Column {
                     return ""
                 }
             }
+            Text { font.family: Theme.font;   // lsfg-vk 2.0: a newer one has LSFG 4.0
+                width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.15; font.pixelSize: 15; color: Theme.warn
+                visible: player.lsfgUpdate !== "" && player.lsfgInstall !== "done"
+                text: tr(player.lsfgUpdate === "home" ? "lsOutdated" : "lsOutdatedSystem").replace("%1", player.lsfgNewVersion)
+            }
             Text { font.family: Theme.font;   // lsfg-vk 2 being installed / installed / failed
                 width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.15; font.pixelSize: 15
                 visible: player.lsfgInstall !== ""
@@ -221,6 +239,8 @@ Column {
                 LinkButton { visible: player.restartNeeded || player.lsfgInstall === "done"; text: tr("restartNow"); onClicked: player.restartApp() }
                 LinkButton { visible: (root.ls === "oldLayer" || root.ls === "noLayer") && player.lsfgInstall !== "busy" && player.lsfgInstall !== "done"
                              text: tr("installLsfg2"); onClicked: player.installLsfg() }
+                LinkButton { visible: player.lsfgUpdate === "home" && player.lsfgInstall !== "busy" && player.lsfgInstall !== "done"
+                             text: tr("updateLsfg").replace("%1", player.lsfgNewVersion); onClicked: player.installLsfg() }
                 LinkButton { visible: root.ls === "crashed"; text: tr("tryAgain"); onClicked: player.retryLsfg() }
                 LinkButton { visible: root.ls === "noInstall" || root.ls === "noDll"; text: tr("chooseFolder"); onClicked: player.chooseLsfgFolder() }
                 LinkButton { visible: root.ls !== "active" && root.ls !== "crashed"; text: tr("checkAgain"); onClicked: player.refreshLsfg() }

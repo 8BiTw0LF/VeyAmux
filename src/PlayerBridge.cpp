@@ -2225,6 +2225,14 @@ void PlayerBridge::setLsfgPerformance(bool v) {
     emit lsfgChanged();
 }
 
+QString PlayerBridge::lsfgNewVersion() const { return lsfg::kV2Version; }
+
+void PlayerBridge::setLsfgModel(const QString& v) {
+    QSettings().setValue("lsfg/model", v);
+    if (lsfgActive_) lsfg::writeConfig(lsfg_, lsfgMultiplier_, lsfgPerformance_, lsfgFlowScale());   // hot-reloaded by lsfg-vk
+    emit lsfgChanged();
+}
+
 void PlayerBridge::updateLsfgMultiplier() {
     if (!lsfgActive_) return;
     // only 2 or 3: lsfg-vk 2 refuses 1 (it cannot pause; turning it off restarts VeyAmux, see setFrameGenMode)

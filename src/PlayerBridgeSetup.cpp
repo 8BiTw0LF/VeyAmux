@@ -208,7 +208,7 @@ QString PlayerBridge::perfReport() {
     }
     QString fg = "off";
     if (s_.lsfgFg()) fg = QString("Lossless Scaling %1x (lsfg-vk %2, %3)").arg(s_.frameGen == veyamux::FrameGenMode::LsfgFixed3 ? 3 : 2)
-                              .arg(lsfg_.layerV2 ? "2" : lsfg_.layerManifest.isEmpty() ? "missing" : "1").arg(lsfgState());
+                              .arg(lsfg_.layerV2 ? (lsfg_.lsfg4 ? "2.1+, model " + lsfgModel() : QStringLiteral("2.0")) : lsfg_.layerManifest.isEmpty() ? QStringLiteral("missing") : QStringLiteral("1")).arg(lsfgState());
     else if (s_.frameGen == veyamux::FrameGenMode::FsrFree) fg = "AMD FSR 3.1.6 2x (benchmark reference)";
     else if (s_.frameGen == veyamux::FrameGenMode::VeyAmux) fg = QString("VeyAmux %1x").arg(s_.fgMult);
     if (s_.vrr) fg += ", VRR mode";

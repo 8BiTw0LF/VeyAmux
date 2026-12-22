@@ -11,7 +11,7 @@
 
 namespace lsfg {
 
-constexpr const char* kV2Version = "2.0.0";
+constexpr const char* kV2Version = "2.1.0";   // the first with the LSFG 4.0 model
 
 struct InstallResult {
     bool ok = false;

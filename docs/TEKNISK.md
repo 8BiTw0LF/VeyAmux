@@ -310,7 +310,7 @@ Menu → *Frame generation*:
     opstart med lsfg-vk, slås Lossless Scaling automatisk fra, indtil du trykker *Prøv igen*.
   - VeyAmux indeholder/kopierer ingen lsfg-vk- eller Lossless Scaling-kode (lsfg-vk er CC BY-NC-ND 4.0) og bundler dem ikke.
   - Findes kun en ældre lsfg-vk (manifest uden `LSFGVK`, dvs. 1.x), henter VeyAmux selv lsfg-vk 2 på brugerens maskine
-    (`src/LsfgInstall.cpp`): `https://builds.lsfg-vk.dev/lsfg-vk-2.0.0.tar.xz` via libcurl (kun https), tjekkes mod en
+    (`src/LsfgInstall.cpp`): `https://builds.lsfg-vk.dev/lsfg-vk-2.1.0.tar.xz` via libcurl (kun https), tjekkes mod en
     fast SHA-256, alle arkivposter skal ligge under `bin/`, `lib/` eller `share/`, og pakkes ud med
     `tar -xJf … -C ~/.local --no-same-owner --no-overwrite-dir` (som lsfg-vk's egen vejledning). Derefter flyttes
     lsfg-vk 1's manifest og det bibliotek, det peger på (og `~/.local/lib/liblsfg-vk.so`), til
@@ -319,6 +319,11 @@ Menu → *Frame generation*:
     installation ad gangen (`QLockFile` i `~/.local/share/VeyAmux`). Sker automatisk én gang pr. start, 3 s efter
     opstart (efter en evt. genstart med xcb); `VEYAMUX_LSFG_AUTOINSTALL=0` slår det fra, og knappen *Installér lsfg-vk 2*
     findes i menuen. Laget indlæses ved opstart, så VeyAmux skal genstartes bagefter.
+
+**lsfg-vk 2.1 og LSFG 4.0:** VeyAmux ser, om den installerede lsfg-vk kender `lsfg-4.0` (teksten findes i lagets bibliotek).
+Gør den ikke, og ligger den i hjemmemappen, tilbydes en opdatering; en pakke skal opdateres med pakkemanageren. Modelvalget
+(`lsfg/model`: auto, 4, 3) skrives som `model` i VeyAmux' egen profil; ved *auto* udelades linjen, så lsfg-vk selv vælger 4.0
+og falder tilbage til 3.1. Performance mode findes kun i 3.1 og er derfor låst, medmindre 3.1 er valgt (eller lsfg-vk er 2.0).
 
 ## HDR-capture (P010)
 Live Gamer Ultra 2.1 (og andre kort) kan levere **P010**: 10-bit Y'CbCr 4:2:0 med HDR (BT.2020-farver, PQ/SMPTE ST 2084).

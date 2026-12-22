@@ -1,5 +1,8 @@
 #include "LosslessScaling.h"
 
+#include <QSettings>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -126,6 +129,14 @@ Detection detect(const QString& overridePath) {
             if (!body.toLower().contains("lsfg") && !QFileInfo(f).fileName().toLower().contains("lsfg")) continue;
             d.layerManifest = f;
             d.layerV2 = body.contains("LSFGVK") || cliPresent();
+            const QString lib = QJsonDocument::fromJson(body).object().value("layer").toObject().value("library_path").toString();
+            if (d.layerV2 && lib.contains('/')) {   // (a bare file name is found by the Vulkan loader: cannot tell)
+                QFile so(lib.startsWith('/') ? lib : QFileInfo(f).absolutePath() + "/" + lib);
+                if (so.open(QIODevice::ReadOnly)) {
+                    d.lsfg4 = so.read(32ll << 20).contains("lsfg-4.0");
+                    d.layerInHome = QFileInfo(so.fileName()).canonicalFilePath().startsWith(QDir(QDir::homePath()).canonicalPath() + "/");
+                }
+            }
             break;
         }
         if (!d.layerManifest.isEmpty()) break;
@@ -164,8 +175,18 @@ double recommendedFlowScale(int outputHeight) {
     return 1.0;
 }
 
+QString modelSetting() {
+    const QSettings q;
+    // someone who had performance mode on keeps it: it needs LSFG 3.1
+    const QString m = q.value("lsfg/model", q.value("lsfg/performance", false).toBool() ? "3" : "auto").toString();
+    return m == "3" || m == "4" ? m : QStringLiteral("auto");
+}
+
+bool performanceAllowed(const Detection& d, const QString& model) { return !d.lsfg4 || model == "3"; }
+
 bool writeConfig(const Detection& d, int multiplier, bool performanceMode, double flowScale, QString* error) {
     const QString path = configPath();
+    const QString model = modelSetting();
     QDir().mkpath(QFileInfo(path).absolutePath());
     QString text;
     QTextStream ts(&text);
@@ -182,7 +203,9 @@ bool writeConfig(const Detection& d, int multiplier, bool performanceMode, doubl
        << "active_in = [\"veyamux\"]\n"
        << "multiplier = " << std::clamp(multiplier, 2, 8) << "\n"   // lsfg-vk 2 refuses 1
        << "flow_scale = " << QString::number(std::clamp(flowScale, 0.25, 1.0), 'f', 2) << "\n"
-       << "performance_mode = " << (performanceMode ? "true" : "false") << "\n";
+       << "performance_mode = " << (performanceMode && performanceAllowed(d, model) ? "true" : "false") << "\n";
+    // no "model" line: lsfg-vk takes LSFG 4.0 and falls back to 3.1 when the DLL lacks its shaders
+    if (d.lsfg4 && model != "auto") ts << "model = \"" << (model == "4" ? "lsfg-4.0" : "lsfg-3.1") << "\"\n";
     // Rewrite in place (not via rename) so lsfg-vk's file watcher keeps seeing the same file and hot-reloads it.
     QFile f(path);
     if (f.exists()) {

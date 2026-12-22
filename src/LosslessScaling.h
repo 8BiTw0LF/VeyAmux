@@ -22,6 +22,8 @@ struct Detection {
     QString installDir;       // ".../steamapps/common/Lossless Scaling"
     QString layerManifest;    // the lsfg-vk Vulkan layer manifest that was found
     bool layerV2 = false;     // lsfg-vk 2.x (lsfg-vk-cli present / v2 manifest)
+    bool lsfg4 = true;        // lsfg-vk 2.1 or newer (its library knows the LSFG 4.0 model); true when it cannot be told
+    bool layerInHome = false; // that library is in the home folder, so VeyAmux can update it
     QStringList searched;     // Lossless Scaling folders that were checked (for the UI)
     bool installed() const { return !installDir.isEmpty(); }
     bool ready() const { return !dllPath.isEmpty() && !layerManifest.isEmpty(); }
@@ -45,6 +47,10 @@ QString logPath();
 QString logSummary(bool* loaded);
 // Writes/updates VeyAmux's lsfg-vk profile; lsfg-vk hot-reloads the multiplier while running.
 // flowScale: lsfg-vk's flow resolution (Lossless Scaling recommends 50 % at 4K, 75 % at 1440p, 100 % at 1080p).
+// The chosen model: "auto" (lsfg-vk's default: LSFG 4.0, else 3.1), "4" or "3".
+QString modelSetting();
+// Performance mode exists only in LSFG 3.1; lsfg-vk 2.0 has nothing else.
+bool performanceAllowed(const Detection& d, const QString& model);
 bool writeConfig(const Detection& d, int multiplier, bool performanceMode, double flowScale, QString* error = nullptr);
 double recommendedFlowScale(int outputHeight);
 

@@ -24,8 +24,8 @@ namespace lsfg {
 namespace {
 
 // The official build and its checksum. A new lsfg-vk release means a new VeyAmux release with the new pair.
-constexpr const char* kUrl = "https://builds.lsfg-vk.dev/lsfg-vk-2.0.0.tar.xz";
-constexpr const char* kSha256 = "08bdbdf373a111022df87dac7aa87e3b564bb841f961552e3ca85fea12b5aa74";
+constexpr const char* kUrl = "https://builds.lsfg-vk.dev/lsfg-vk-2.1.0.tar.xz";
+constexpr const char* kSha256 = "b406baedd07fe75ef63afea49bf884346a0c85cde3ccd87fedc5da5a91f19cba";
 constexpr qint64 kMaxBytes = 64ll * 1024 * 1024;
 
 bool download(const QString& path, const std::function<void(int)>& progress, QString& error) {
@@ -153,6 +153,11 @@ InstallResult installV2(const std::function<void(int)>& progress) {
     }
 
     const Detection d = detect();
+    if (!d.layerManifest.isEmpty() && isV2Manifest(d.layerManifest) && !d.lsfg4) {
+        r.message = "lsfg-vk " + QString(kV2Version) + " was unpacked into " + prefix + ", but an older lsfg-vk 2 is still the one "
+                    "in use (" + d.layerManifest + "). Update or remove that one";
+        return r;
+    }
     if (d.layerManifest.isEmpty() || !isV2Manifest(d.layerManifest)) {
         r.message = "lsfg-vk 2 was unpacked into " + prefix + ", but its Vulkan layer was not found afterwards";
         return r;

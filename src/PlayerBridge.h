@@ -168,6 +168,13 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(QString lsfgLog READ lsfgLog NOTIFY lsfgChanged)
     Q_PROPERTY(bool lsfgActive READ lsfgActive NOTIFY lsfgChanged)
     Q_PROPERTY(bool restartNeeded READ restartNeeded NOTIFY lsfgChanged)
+    // the frame generation model ("auto" / "4" / "3"), chosen only with lsfg-vk 2.1 (lsfgHas4)
+    Q_PROPERTY(QString lsfgModel READ lsfgModel WRITE setLsfgModel NOTIFY lsfgChanged)
+    Q_PROPERTY(bool lsfgHas4 READ lsfgHas4 NOTIFY lsfgChanged)
+    Q_PROPERTY(bool lsfgPerformanceAllowed READ lsfgPerformanceAllowed NOTIFY lsfgChanged)
+    // lsfg-vk 2.0 found: "" (current), "home" (VeyAmux can update it) or "system" (a package)
+    Q_PROPERTY(QString lsfgUpdate READ lsfgUpdate NOTIFY lsfgChanged)
+    Q_PROPERTY(QString lsfgNewVersion READ lsfgNewVersion CONSTANT)
     Q_PROPERTY(int lsfgMultiplier READ lsfgMultiplier NOTIFY lsfgChanged)
     // afmf-linux (frame generation mode 6): "active", "restart" (chosen, VeyAmux must start again), "ready", "noLayer",
     // "noVulkanUi", "crashed"
@@ -522,6 +529,12 @@ public:
     bool lsfgActive() const { return lsfgActive_; }
     bool restartNeeded() const;
     int lsfgMultiplier() const { return lsfgMultiplier_; }
+    QString lsfgModel() const { return lsfg::modelSetting(); }
+    void setLsfgModel(const QString& v);
+    bool lsfgHas4() const { return lsfg_.layerV2 && lsfg_.lsfg4; }
+    bool lsfgPerformanceAllowed() const { return lsfg::performanceAllowed(lsfg_, lsfg::modelSetting()); }
+    QString lsfgUpdate() const { return !lsfg_.layerV2 || lsfg_.lsfg4 ? QString() : lsfg_.layerInHome ? "home" : "system"; }
+    QString lsfgNewVersion() const;
     bool fgPaused() const { return fgPaused_; }
     QString fgOverRefresh() const { return fgOverRefresh_; }
     double displayHz() const;

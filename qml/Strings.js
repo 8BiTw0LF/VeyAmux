@@ -8,6 +8,12 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "lsModel": "Frame generation model",
+        "lsModelHint": "4.0 is the newer model with the better picture. 3.1 has the lowest GPU use at 2×. Auto takes 4.0 when it can.",
+        "lsPerfNeeds31": "Only with LSFG 3.1: choose it above.",
+        "lsOutdated": "lsfg-vk %1 is out, with the LSFG 4.0 model.",
+        "lsOutdatedSystem": "lsfg-vk %1 is out, with the LSFG 4.0 model. Update it with your package manager.",
+        "updateLsfg": "Update lsfg-vk to %1",
         "keepAwake": "Keep the screen on while something plays",
         "keepAwakeHint": "No blanking, screen lock or sleep while a capture card, Remote Play, a game or a film (not paused) is on, even when you only use a controller. The desktop's own settings apply again when it stops.",
         "zonesTitle": "Protected areas",
@@ -578,6 +584,12 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "lsModel": "Frame generation-model",
+        "lsModelHint": "4.0 er den nyeste model med det bedste billede. 3.1 har det laveste GPU-forbrug ved 2×. Auto vælger 4.0, når den kan.",
+        "lsPerfNeeds31": "Kun med LSFG 3.1: vælg den ovenfor.",
+        "lsOutdated": "lsfg-vk %1 er ude, med LSFG 4.0-modellen.",
+        "lsOutdatedSystem": "lsfg-vk %1 er ude, med LSFG 4.0-modellen. Opdatér den med din pakkemanager.",
+        "updateLsfg": "Opdatér lsfg-vk til %1",
         "keepAwake": "Hold skærmen tændt, mens noget spiller",
         "keepAwakeHint": "Ingen slukket skærm, skærmlås eller dvale, mens et capture-kort, Remote Play, et spil eller en film (ikke på pause) kører, heller ikke når du kun bruger en controller. Skrivebordets egne indstillinger gælder igen, når det stopper.",
         "zonesTitle": "Beskyttede områder",
@@ -1148,6 +1160,12 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "lsModel": "Frame-Generation-Modell",
+        "lsModelHint": "4.0 ist das neuere Modell mit dem besseren Bild. 3.1 hat bei 2× die geringste GPU-Last. Auto nimmt 4.0, wenn möglich.",
+        "lsPerfNeeds31": "Nur mit LSFG 3.1: oben auswählen.",
+        "lsOutdated": "lsfg-vk %1 ist da, mit dem Modell LSFG 4.0.",
+        "lsOutdatedSystem": "lsfg-vk %1 ist da, mit dem Modell LSFG 4.0. Aktualisiere es mit deiner Paketverwaltung.",
+        "updateLsfg": "lsfg-vk auf %1 aktualisieren",
         "keepAwake": "Bildschirm anlassen, solange etwas läuft",
         "keepAwakeHint": "Kein Abschalten, keine Bildschirmsperre und kein Ruhezustand, solange eine Capture-Karte, Remote Play, ein Spiel oder ein Film (nicht pausiert) läuft, auch wenn du nur einen Controller benutzt. Danach gelten wieder die Einstellungen des Desktops.",
         "zonesTitle": "Geschützte Bereiche",
@@ -1694,6 +1712,12 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "lsModel": "Modelo de generación de fotogramas",
+        "lsModelHint": "4.0 es el modelo nuevo, con mejor imagen. 3.1 es el que menos GPU usa a 2×. Auto elige 4.0 cuando puede.",
+        "lsPerfNeeds31": "Solo con LSFG 3.1: elígelo arriba.",
+        "lsOutdated": "Ya está lsfg-vk %1, con el modelo LSFG 4.0.",
+        "lsOutdatedSystem": "Ya está lsfg-vk %1, con el modelo LSFG 4.0. Actualízalo con tu gestor de paquetes.",
+        "updateLsfg": "Actualizar lsfg-vk a %1",
         "keepAwake": "Mantener la pantalla encendida mientras algo se reproduce",
         "keepAwakeHint": "Sin apagado de pantalla, bloqueo ni suspensión mientras haya una capturadora, Remote Play, un juego o una película (sin pausa), aunque solo uses un mando. Al parar, vuelven a regir los ajustes del escritorio.",
         "zonesTitle": "Zonas protegidas",
@@ -2240,6 +2264,12 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "lsModel": "Modèle de génération d'images",
+        "lsModelHint": "4.0 est le modèle récent, avec la meilleure image. 3.1 sollicite le moins le GPU en 2×. Auto prend 4.0 quand c'est possible.",
+        "lsPerfNeeds31": "Uniquement avec LSFG 3.1 : choisissez-le ci-dessus.",
+        "lsOutdated": "lsfg-vk %1 est disponible, avec le modèle LSFG 4.0.",
+        "lsOutdatedSystem": "lsfg-vk %1 est disponible, avec le modèle LSFG 4.0. Mettez-le à jour avec votre gestionnaire de paquets.",
+        "updateLsfg": "Mettre à jour lsfg-vk vers %1",
         "keepAwake": "Garder l'écran allumé pendant la lecture",
         "keepAwakeHint": "Pas d'extinction, de verrouillage ni de veille tant qu'une carte d'acquisition, Remote Play, un jeu ou un film (pas en pause) tourne, même avec seulement une manette. Les réglages du bureau reprennent ensuite.",
         "zonesTitle": "Zones protégées",
@@ -2786,6 +2816,12 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "lsModel": "Modell för bildgenerering",
+        "lsModelHint": "4.0 är den nyare modellen med bäst bild. 3.1 belastar GPU:n minst vid 2×. Auto väljer 4.0 när det går.",
+        "lsPerfNeeds31": "Bara med LSFG 3.1: välj den ovan.",
+        "lsOutdated": "lsfg-vk %1 är ute, med modellen LSFG 4.0.",
+        "lsOutdatedSystem": "lsfg-vk %1 är ute, med modellen LSFG 4.0. Uppdatera den med din pakethanterare.",
+        "updateLsfg": "Uppdatera lsfg-vk till %1",
         "keepAwake": "Håll skärmen på medan något spelas",
         "keepAwakeHint": "Ingen släckt skärm, skärmlås eller vila medan ett capture-kort, Remote Play, ett spel eller en film (inte pausad) körs, även när du bara använder en handkontroll. Skrivbordets egna inställningar gäller igen när det slutar.",
         "zonesTitle": "Skyddade områden",
@@ -3332,6 +3368,12 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "lsModel": "Modell for bildegenerering",
+        "lsModelHint": "4.0 er den nyeste modellen med best bilde. 3.1 bruker minst GPU ved 2×. Auto velger 4.0 når den kan.",
+        "lsPerfNeeds31": "Bare med LSFG 3.1: velg den over.",
+        "lsOutdated": "lsfg-vk %1 er ute, med LSFG 4.0-modellen.",
+        "lsOutdatedSystem": "lsfg-vk %1 er ute, med LSFG 4.0-modellen. Oppdater den med pakkebehandleren.",
+        "updateLsfg": "Oppdater lsfg-vk til %1",
         "keepAwake": "Hold skjermen på mens noe spilles",
         "keepAwakeHint": "Ingen skjermslukking, skjermlås eller hvilemodus mens et capture-kort, Remote Play, et spill eller en film (ikke på pause) kjører, selv når du bare bruker en kontroller. Skrivebordets egne innstillinger gjelder igjen når det stopper.",
         "zonesTitle": "Beskyttede områder",
@@ -3878,6 +3920,12 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "lsModel": "Модель генерации кадров",
+        "lsModelHint": "4.0 — новая модель с лучшим изображением. 3.1 меньше всего нагружает GPU при 2×. Auto выбирает 4.0, если это возможно.",
+        "lsPerfNeeds31": "Только с LSFG 3.1: выберите её выше.",
+        "lsOutdated": "Вышла lsfg-vk %1 с моделью LSFG 4.0.",
+        "lsOutdatedSystem": "Вышла lsfg-vk %1 с моделью LSFG 4.0. Обновите её через менеджер пакетов.",
+        "updateLsfg": "Обновить lsfg-vk до %1",
         "keepAwake": "Не выключать экран во время воспроизведения",
         "keepAwakeHint": "Экран не гаснет, не блокируется и система не засыпает, пока работает карта захвата, Remote Play, игра или фильм (не на паузе), даже если вы пользуетесь только контроллером. Затем снова действуют настройки рабочего стола.",
         "zonesTitle": "Защищённые области",
