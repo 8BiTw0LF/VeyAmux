@@ -4,6 +4,7 @@
 #include <pulse/pulseaudio.h>
 
 #include <chrono>
+#include <cstdlib>
 #include <thread>
 
 namespace veyamux::pulse {
@@ -66,13 +67,23 @@ struct DsQuery {
     int step = 0;              // 0 cards, 1 profile being set, 2 sinks, 3 done
     bool failed = false;
     uint32_t card = PA_INVALID_INDEX;
-    std::string profile;       // the 4-channel profile to switch to (empty: already active)
+    std::string profile;       // fallback only if the active sink cannot carry haptics
     std::string sink;
     int tries = 0;
     bool retry = false;        // the sink of a card whose profile just changed can take a moment to appear
 };
 
 bool isDualSense(const pa_proplist* p) {
+    const char* bus = pa_proplist_gets(p, PA_PROP_DEVICE_BUS);
+    if (bus && std::string(bus) != "usb") return false;
+    // Both the DualShock 4 and older DualSense firmware can say just
+    // "Wireless Controller". Use the USB IDs when the server exposes them.
+    const char* vendor = pa_proplist_gets(p, PA_PROP_DEVICE_VENDOR_ID);
+    const char* product = pa_proplist_gets(p, PA_PROP_DEVICE_PRODUCT_ID);
+    if (vendor && product) {
+        const auto id = std::strtoul(product, nullptr, 16);
+        return std::strtoul(vendor, nullptr, 16) == 0x054c && (id == 0x0ce6 || id == 0x0df2);
+    }
     for (const char* k : {PA_PROP_DEVICE_PRODUCT_NAME, PA_PROP_DEVICE_DESCRIPTION}) {
         const char* v = pa_proplist_gets(p, k);
         if (v && (std::string(v).find("DualSense") != std::string::npos || std::string(v).find("Wireless Controller") != std::string::npos))
@@ -83,31 +94,47 @@ bool isDualSense(const pa_proplist* p) {
 
 void onCard(pa_context*, const pa_card_info* i, int eol, void* u) {
     auto* q = static_cast<DsQuery*>(u);
-    if (eol) { q->step = q->card == PA_INVALID_INDEX ? 3 : q->profile.empty() ? 2 : 1; return; }
+    if (eol) { q->step = q->card == PA_INVALID_INDEX ? 3 : 2; return; }
     if (!i || q->card != PA_INVALID_INDEX || !isDualSense(i->proplist)) return;
-    std::string best;
-    for (uint32_t k = 0; k < i->n_profiles; ++k) {
-        const pa_card_profile_info2* pr = i->profiles2[k];
-        if (!pr || !pr->available || std::string(pr->name).rfind("output:analog-surround-40", 0) != 0) continue;
-        if (best.empty() || std::string(pr->name).find("+input") != std::string::npos) best = pr->name;   // keep the microphone
-    }
-    if (best.empty()) return;
+    // PipeWire UCM can expose FL/FR/RL/RR as Direct or SpeakerHaptic, without
+    // any PulseAudio surround profile. Inspect the existing sink first.
     q->card = i->index;
-    if (!i->active_profile2 || std::string(i->active_profile2->name).rfind("output:analog-surround-40", 0) != 0) q->profile = best;
+    int best = 0;
+    for (uint32_t k = 0; i->profiles2 && k < i->n_profiles; ++k) {
+        const pa_card_profile_info2* pr = i->profiles2[k];
+        if (!pr || !pr->available || !pr->name) continue;
+        const std::string name = pr->name;
+        int rank = 0;
+        if (name == "Direct") rank = 4;
+        else if (name.starts_with("output:analog-surround-40")) rank = name.find("+input") != std::string::npos ? 3 : 2;
+        else if (name.find("SpeakerHaptic") != std::string::npos) rank = 1;
+        if (rank > best) { best = rank; q->profile = name; }
+    }
+    if (i->active_profile2 && i->active_profile2->name && q->profile == i->active_profile2->name)
+        q->profile.clear();
 }
 
 void onProfileSet(pa_context*, int ok, void* u) {
     auto* q = static_cast<DsQuery*>(u);
+    q->profile.clear();
     if (!ok) q->failed = true; else q->step = 2;
 }
 
 void onDsSink(pa_context*, const pa_sink_info* i, int eol, void* u) {
     auto* q = static_cast<DsQuery*>(u);
     if (eol) {
-        if (q->sink.empty() && ++q->tries < 10) q->retry = true; else q->step = 3;
+        if (!q->sink.empty() || eol < 0) q->step = 3;
+        else if (!q->profile.empty()) q->step = 1;
+        else if (++q->tries < 10) q->retry = true;
+        else q->step = 3;
         return;
     }
-    if (i && i->card == q->card && q->sink.empty() && i->channel_map.channels >= 4) q->sink = i->name;
+    if (!i || !i->name || i->card != q->card || !q->sink.empty()) return;
+    const auto& map = i->channel_map;
+    if (map.channels == 4 && map.map[0] == PA_CHANNEL_POSITION_FRONT_LEFT &&
+        map.map[1] == PA_CHANNEL_POSITION_FRONT_RIGHT && map.map[2] == PA_CHANNEL_POSITION_REAR_LEFT &&
+        map.map[3] == PA_CHANNEL_POSITION_REAR_RIGHT)
+        q->sink = i->name;
 }
 
 } // namespace
