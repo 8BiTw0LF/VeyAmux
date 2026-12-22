@@ -26,6 +26,32 @@
 
 ---
 
+## New in 2.7
+
+**A start screen of its own for every theme, LSFG 4.0 and 4× with Lossless Scaling, and a safer netplay.**
+
+<p align="center">
+  <img src="docs/images/themes.jpg" width="900" alt="VeyAmux's start screen in its four themes: Vice with neon signs in front of a sunset street, Code as a green terminal with a numbered list, Inferno with tall banners over a fire, and Retro with four game cartridges on beige plastic">
+</p>
+
+- **Themes:** the start screen has its own layout in each theme: neon signs (Vice), a terminal (Code), banners over the
+  fire (Inferno) and game cartridges (Retro). The text now reads on every background, and everything fits in a small
+  window.
+- **Lossless Scaling:**
+  - **LSFG 4.0**, with lsfg-vk 2.1 (VeyAmux installs it, or updates the lsfg-vk 2.0 in your home folder with one button).
+    Choose the model yourself: *Auto*, *LSFG 4.0* or *LSFG 3.1*.
+  - **Fixed 4×:** a 30 fps game at 120 fps.
+  - **Motion detail:** 50, 75 or 100 %, or by your screen's size. Higher follows small and fast things more exactly.
+  - The menu shows what lsfg-vk is running with.
+- **PS5 Remote Play with a DualSense:** its touchpad works with two fingers and the click, and no longer moves the
+  desktop's pointer. Haptics also work on sound setups that name the controller's output differently
+  (thanks to [@bnp800](https://github.com/bnp800), [#7](https://github.com/8BiTw0LF/VeyAmux/pull/7)).
+- **Netplay is safer:** while you waited as host, someone else who could reach your computer could skip the check, get
+  your save state and take player 2's place. The host now only listens to a VeyAmux with the same emulator and game.
+  **Update before you host a game.**
+- **Fixes:** a video file is opened again after the restart that turns Lossless Scaling on or off; 65 messages (most of
+  them in GeForce NOW) are now in all 8 languages; Moonlight always checks that it is talking to the PC you paired.
+
 ## New in 2.6
 
 **2.6.1:** *Protected areas* for frame generation (draw up to four on the picture: a minimap, health bars or subtitles

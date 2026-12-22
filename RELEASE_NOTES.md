@@ -1,21 +1,29 @@
-## VeyAmux-V.2.6.1
+## VeyAmux-V.2.7
+
+> **If you host netplay games: please update.** In 2.6 and 2.6.1, while you waited as host, someone else who could reach
+> your computer could skip the check, get your save state and take player 2's place. 2.7 closes this.
 
 ### New
-- **Protected areas for frame generation** (*Frame generation → Protected areas*): draw up to four rectangles on the
-  picture, or add a corner or a bottom strip with one tap. VeyAmux's frame generation leaves them alone, so a
-  minimap, health bars, a speedometer or subtitles show the real frame there and never warp or ghost, also where
-  *Lock the HUD* does not catch them. ([#5](https://github.com/8BiTw0LF/VeyAmux/issues/5))
-- **The screen stays on while something plays:** a capture card, Remote Play, a game or a film that is not paused no
-  longer lets the desktop blank the screen, lock it or go to sleep, even when you only use a controller. Through the
-  desktop portal (KDE, GNOME and others) and systemd-logind; *System → Keep the screen on while something plays*
-  turns it off. ([#6](https://github.com/8BiTw0LF/VeyAmux/issues/6))
+- **Every theme has its own start screen:** neon signs in Vice, a terminal in Code, banners over the fire in Inferno and
+  game cartridges in Retro. The text now reads on every background, and everything fits in a small window.
+- **LSFG 4.0 with Lossless Scaling**, through lsfg-vk 2.1. VeyAmux installs it, or updates the lsfg-vk 2.0 in your home
+  folder with one button (*Frame generation*); a package is updated with your package manager. Choose the model
+  yourself: *Auto*, *LSFG 4.0* or *LSFG 3.1* (the lowest GPU use at 2×, and the only one with performance mode).
+  In Steam, Lossless Scaling has to be on its `lsfg-vk` branch.
+- **Fixed 4×** with Lossless Scaling: a 30 fps game at 120 fps.
+- **Motion detail** for Lossless Scaling: 50, 75 or 100 %, or by your screen's size. Higher follows small and fast
+  things more exactly and uses more of the graphics card.
+- **PS5 Remote Play with a DualSense:** its touchpad works with two fingers and the click, and no longer moves the
+  desktop's pointer. Haptics also work on PipeWire setups that name the controller's output differently. Thanks to
+  [@bnp800](https://github.com/bnp800) ([#7](https://github.com/8BiTw0LF/VeyAmux/pull/7)).
 
 ### Fixes
-- **Native Wayland:** the AppImage now carries Qt's Wayland plugins (xdg-shell, the EGL buffer integration and the
-  window decorations). Without them a native Wayland window never appeared, only the sound (HDR output uses native
-  Wayland). XWayland stays the default; `VEYAMUX_WAYLAND=1` asks for native Wayland. A failed graphics test at start
-  no longer shows up in the desktop's crash reporter, and a hand-edited graphics choice is read sensibly or tested
-  again. ([#4](https://github.com/8BiTw0LF/VeyAmux/issues/4))
+- **Netplay:** see above. A connection that says nothing no longer keeps the real player out either.
+- A video file is opened again after the restart that turns Lossless Scaling on or off.
+- The menu and power buttons on the Retro start screen were almost invisible.
+- 65 messages, most of them in GeForce NOW, were only in English and Danish. They are now in all 8 languages.
+- Moonlight always checks that it is talking to the PC you paired, and a Plex or Jellyfin sign-in is only ever sent to
+  its own server.
 
 Everything new in 2.6 (light guns, netplay, save slots, five Retro TV looks, microphone, webcam and more) is in the
 [2.6 release notes](https://github.com/8BiTw0LF/VeyAmux/releases/tag/VeyAmux-V.2.6).
