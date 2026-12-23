@@ -28,11 +28,14 @@
 
 ## New in 2.7
 
+**2.7.1:** new moving backgrounds in all four themes (Vice is a rainy neon street under a full moon), and the start music
+plays in each theme's own style: change the theme, and the tune goes on from where it is.
+
 **Smoother and cleaner frame generation, LSFG 4.0 and 4× with Lossless Scaling, a start screen of its own for every theme,
 and a safer netplay.**
 
 <p align="center">
-  <img src="docs/images/themes.jpg" width="900" alt="VeyAmux's start screen in its four themes: Vice with neon signs in front of a sunset street, Code as a green terminal with a numbered list, Inferno with tall banners over a fire, and Retro with four game cartridges on beige plastic">
+  <img src="docs/images/themes.jpg" width="900" alt="VeyAmux's start screen in its four themes: Vice with neon signs on a rainy street under a full moon, Code as a green terminal between walls of falling katakana, Inferno with tall banners over a river of lava, and Retro with four game cartridges on the top of a beige console">
 </p>
 
 - **VeyAmux's own frame generation (free, 2× to 4×):**
@@ -757,8 +760,8 @@ it is drawn 1:1 instead of being stretched bilinearly: sharper when enlarged, no
   that runs only there and stops as soon as anything plays (*System → Moving background on the start screen* turns it off):
   - **Vice**: violet with a pink-to-orange sunset gradient; behind the start screen, a neon street on a
     rainy night: a full moon behind the clouds, palms in the wind, and signs mirrored in the flooded road.
-  - **Code**: black with terminal green and monospace text; falling code behind.
-  - **Inferno**: near-black with blood red, ember orange and classical capitals; flames behind.
+  - **Code**: black with terminal green and monospace text; walls of falling katakana behind.
+  - **Inferno**: near-black with blood red, ember orange and classical capitals; bowls of fire and a river of lava behind.
   - **Retro**: 8-bit console greys and red, square buttons with a hard edge, and a pixel font; beige console plastic
     with a power LED that blinks now and then.
 - **Start music**: "Nexus 3" by 8BiTw0LF fades in on the start screen at a low volume and pauses whenever anything
@@ -1011,6 +1014,7 @@ sudo apt install cmake ninja-build g++ pkg-config patchelf file python3 glslang-
     licences. Box art comes from [libretro-thumbnails](https://github.com/libretro-thumbnails).
 
   See [THIRD_PARTY_NOTICES_LINUX.md](THIRD_PARTY_NOTICES_LINUX.md).
-- The start music "Nexus 3" is by 8BiTw0LF, as is the Vice theme's start screen picture up to 2.7.
+- The start music "Nexus 3" is by 8BiTw0LF, as is the Vice theme's start screen picture up to 2.7. Its styles for Code,
+  Inferno and Retro are arranged by `tools/music`; the orchestra plays the FluidR3 GM soundfont by Frank Wen (MIT).
 - [lsfg-vk](https://lsfg-vk.dev) and [Lossless Scaling](https://store.steampowered.com/app/993090/Lossless_Scaling/) are
   **not** part of VeyAmux. No code, shaders or DLLs from them are copied or distributed.

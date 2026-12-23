@@ -156,7 +156,7 @@ Menu → *Forbedring* → *Opskalering* (1,5× / 2× / 3×) og *Metode*:
 
 ## Temaer
 
-**Temaernes baggrunde (fra 2.8):** Vice, Inferno og Retro er renderet på forhånd med en lille path tracer (`tools/backgrounds/render.cpp`,
+**Temaernes baggrunde (fra 2.7.1):** Vice, Inferno og Retro er renderet på forhånd med en lille path tracer (`tools/backgrounds/render.cpp`,
 `bake.py` -> `assets/themes`), hvor lyskilderne ligger hver for sig i farvekanalerne, så shaderne (`shaders/qt/infernobg.frag`,
 `retrobg.frag`) kan lade dem flakke hver for sig. Lavaens plan findes med samme kamera som i `render.cpp` (ændres det ene, skal det
 andet med). Code er to vægge i perspektiv og et spejlende gulv med ét opslag i en tavle af tegn (afstandsfelt). Tegnene er
@@ -952,10 +952,10 @@ Testværktøjer i build-mappen: `veyamux-upscale-test <shaders> <in.rgba> <w> <h
 PSNR-sammenligning af opskaleringsmetoderne; `VEYAMUX_TEST_NR=tilstand,styrke` slår støjreduktion til).
 
 ## Startskærmens baggrunde og musik (2.4)
-- **Baggrunde:** se *Temaernes baggrunde (fra 2.8)*. Slås fra under *System* (`ui/animBg`); intet med Qt's software-renderer.
+- **Baggrunde:** se *Temaernes baggrunde (fra 2.7.1)*. Slås fra under *System* (`ui/animBg`); intet med Qt's software-renderer.
 - **Musik:** `src/StartMusic.cpp` spiller "Nexus 3" (8BiTw0LF) med PulseAudio på sin egen tråd: 3 s fade ind, højst 10 %
   lydstyrke, i loop, pause (0,8 s fade ind igen) når noget afspilles. `ui/music`.
-- **En stil pr. tema (fra 2.8):** `assets/music/nexus3.opus` (Vice, originalen), `nexus3-code` (cyberpunk), `nexus3-inferno`
+- **En stil pr. tema (fra 2.7.1):** `assets/music/nexus3.opus` (Vice, originalen), `nexus3-code` (cyberpunk), `nexus3-inferno`
   (klassisk orkester) og `nexus3-retro` (8- og 16-bit chiptune). Alle er 122,00 BPM og lige lange på samplen.
   `src/MusicTrack.cpp` læser dem direkte fra ressourcerne (ukomprimeret, ingen kopi). Skifter temaet, åbnes den nye fil på
   præcis den sample, den gamle er nået til (søgning + 0,2 s forløb, så Opus er faldet til ro), og de to blandes over i

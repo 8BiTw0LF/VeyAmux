@@ -1,44 +1,25 @@
-## VeyAmux-V.2.7
+## VeyAmux-V.2.7.1
 
-> **If you host netplay games: please update.** In 2.6 and 2.6.1, while you waited as host, someone else who could reach
-> your computer could skip the check, get your save state and take player 2's place. 2.7 closes this.
+> **If you host netplay games and still use 2.6 or 2.6.1: please update.** 2.7 closed a hole where someone else could take
+> player 2's place and get your save state.
 
 ### New
-- **VeyAmux's own frame generation is much smoother.** When its frames fill the screen (a 30 fps game at 4× on 120 Hz, a
-  60 fps game at 2×), every frame gets exactly one screen refresh. Before, they could come in clumps, and some were
-  lost. On other screens a precise clock spaces them. VSync is on for this, which can add a little delay;
-  `VEYAMUX_VSYNC=0` turns it off. If you turn frame generation on in a running VeyAmux, restart it once.
-- **Clean picture edges with VeyAmux's own frame generation when the camera turns.** What is just coming into the picture
-  now moves with its surroundings; before, the ground in the corners could look torn.
-- **Every theme has its own start screen:** neon signs in Vice, a terminal in Code, banners over the fire in Inferno and
-  game cartridges in Retro. The text now reads on every background, and everything fits in a small window.
-- **LSFG 4.0 with Lossless Scaling**, through lsfg-vk 2.1. VeyAmux installs it, or updates the lsfg-vk 2.0 in your home
-  folder with one button (*Frame generation*); a package is updated with your package manager. Choose the model
-  yourself: *Auto*, *LSFG 4.0* or *LSFG 3.1* (the lowest GPU use at 2×, and the only one with performance mode).
-  In Steam, Lossless Scaling has to be on its `lsfg-vk` branch.
-- **Fixed 4×** with Lossless Scaling (a 30 fps game at 120 fps), and **Auto**, which picks 2×, 3× or 4× from the game's
-  frame rate and your screen.
-- **Motion detail** for Lossless Scaling: 50, 75 or 100 %, or by your screen's size and the game's rate. Higher follows
-  small and fast things more exactly and uses more of the graphics card.
-- **HDR with Lossless Scaling:** lsfg-vk 2.1 is told when VeyAmux sends HDR10 or scRGB to the screen.
-- **PS5 Remote Play with a DualSense:** its touchpad works with two fingers and the click, and no longer moves the
-  desktop's pointer. Haptics also work on PipeWire setups that name the controller's output differently. Thanks to
-  [@bnp800](https://github.com/bnp800) ([#7](https://github.com/8BiTw0LF/VeyAmux/pull/7)).
+- **New moving backgrounds in all four themes**, drawn with real light and reflections:
+  - **Vice:** a neon street on a rainy night. A full moon behind drifting clouds, palms in the wind, and signs mirrored in
+    the flooded road, with rings from the drops.
+  - **Code:** two walls of falling katakana and figures over a mirroring floor.
+  - **Inferno:** a vaulted hall with bowls of fire and a river of lava.
+  - **Retro:** the top of a beige console, with air vents, buttons and a power LED.
+- **The start music plays in the theme's own style.** "Nexus 3" is the original in Vice, cyberpunk in Code, an orchestra in
+  Inferno and an 8-bit and 16-bit chiptune in Retro. Change the theme, and the tune goes on from where it is.
+- The backgrounds draw at 1080p at most and lower their own resolution on a slow graphics card. They stop as soon as
+  anything plays, and *System* turns off both the background and the music.
 
 ### Fixes
-- **Much less ghosting and judder with Lossless Scaling, at 2×, 3× and 4×.** A loading ring on a hidden page, the hidden
-  bars and HDR output made VeyAmux draw its window all the time, and lsfg-vk took every one of those frames for a new
-  picture: many in-between frames were made from copies. The window is now drawn once per new picture, and menus
-  wait for the next one. It also saves some GPU work while anything plays.
-- **Netplay:** see above. A connection that says nothing no longer keeps the real player out either.
-- A video file is opened again after the restart that turns Lossless Scaling on or off.
-- The menu and power buttons on the Retro start screen were almost invisible.
-- 65 messages, most of them in GeForce NOW, were only in English and Danish. They are now in all 8 languages.
-- Moonlight always checks that it is talking to the PC you paired, and a Plex or Jellyfin sign-in is only ever sent to
-  its own server.
+- The texts at the bottom of the start screen are easier to read over the backgrounds.
 
-Everything new in 2.6 (light guns, netplay, save slots, five Retro TV looks, microphone, webcam and more) is in the
-[2.6 release notes](https://github.com/8BiTw0LF/VeyAmux/releases/tag/VeyAmux-V.2.6).
+Everything new in 2.7 (smoother frame generation, LSFG 4.0 and 4× with Lossless Scaling, safer netplay and more) is in the
+[2.7 release notes](https://github.com/8BiTw0LF/VeyAmux/releases/tag/VeyAmux-V.2.7).
 
 ### Download
 Already on 1.6 or newer? VeyAmux offers the update by itself (on the start screen and under *System*). Otherwise,
