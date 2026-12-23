@@ -6,6 +6,8 @@
 //  - The signs' neon tubes (every letter and frame its own tube) are either lit (the picture) or off (vice-off.jpg:
 //    unlit glass, and the light the tube threw on the wall gone). Each sign keeps its own clock: mostly steady, now and
 //    then a stutter, one letter flickering on its own, or the whole sign out for a moment.
+//  - The road is wet: the street stands upside down in it, broken by slow ripples, and light runs along its lines towards
+//    you. Stars twinkle, haze drifts at the end of the street, and a shooting star crosses the sky now and then.
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf { mat4 qt_Matrix; float qt_Opacity; float time; float aspect; };
@@ -81,6 +83,14 @@ float lit(float i, float L, float t) {
     return 1.0;
 }
 
+// the street with its signs as they are now (what the road mirrors)
+vec3 street(vec2 uv) {
+    vec3 c = texture(bg, uv).rgb;
+    vec2 sg = floor(texture(signs, uv).rg * 255.0 / 16.0 + 0.5);
+    if (sg.x > 0.5) c = mix(texture(off, uv).rgb, c, lit(sg.x, max(sg.y - 1.0, 0.0), time));
+    return c;
+}
+
 void main() {
     // cover the window, cropping the picture's sides (or top and bottom) as needed
     vec2 uv = qt_TexCoord0;
@@ -88,9 +98,38 @@ void main() {
     if (aspect < pa) uv.x = 0.5 + (uv.x - 0.5) * aspect / pa;
     else uv.y = 0.5 + (uv.y - 0.5) * pa / aspect;
     vec2 p = uv * size;
-    vec3 col = texture(bg, uv).rgb;
-    vec2 sg = floor(texture(signs, uv).rg * 255.0 / 16.0 + 0.5);
-    if (sg.x > 0.5) col = mix(texture(off, uv).rgb, col, lit(sg.x, max(sg.y - 1.0, 0.0), time));
+    vec3 col = street(uv);
+    if (p.y > 581.0) {
+        float dy = p.y - 580.0, k = dy / 188.0;                 // 0 at the end of the street, 1 at your feet
+        float wide = 92.0 + dy * 2.72;                          // half the road's width here
+        float road = 1.0 - smoothstep(wide, wide + 20.0 + 60.0 * k, abs(p.x - 689.0));
+        // ripples: longer towards you; puddles where the mirror is clearest
+        float rip = sin(p.y * 0.55 / (0.25 + k) + time * 1.5 + sin(p.x * 0.021 / (0.3 + k)) * 2.0) + 0.6 * sin(p.y * 0.23 + p.x * 0.05 - time * 1.1);
+        float pud = 0.5 + 0.5 * sin(p.x * 0.013 + 1.7) * sin(dy * 0.041 + p.x * 0.006 + 0.6);
+        vec2 q = vec2(p.x + rip * (0.35 + 5.5 * k), 580.0 - dy * 2.35 + rip * (0.3 + 2.0 * k));
+        vec3 m = street(q / size);
+        float wet = (0.30 + 0.45 * pud) * mix(0.45, 1.0, road) * (1.0 - 0.45 * k);
+        col = col * (1.0 - 0.45 * wet) + m * m * wet * 1.15;
+        // light running along the lines towards you
+        float z = 60.0 / (dy + 4.0), run = fract(z * 0.55 + time * 0.16);
+        float lum = max(col.r, col.b) - 0.45;
+        col += col * max(lum, 0.0) * exp(-(1.0 - run) * 9.0) * road * 2.2;
+    } else {
+        // stars (small, nearly white, in the black sky)
+        float lo = min(col.r, min(col.g, col.b));
+        if (p.y < 170.0 && lo > 0.16 && max(col.r, max(col.g, col.b)) - lo < 0.13) { vec2 c = floor(p / 9.0); col *= 0.62 + 0.50 * sin(time * (1.0 + 2.5 * h(c.x, c.y)) + 40.0 * h(c.y, c.x)); }
+        // a shooting star, about every quarter of a minute
+        float st = floor(time / 14.0), x = (time - st * 14.0) / 0.9;
+        if (x < 1.0 && p.y < 240.0 && max(col.r, col.g) < 0.12) {
+            vec2 a = vec2(260.0 + 760.0 * h(st, 2.0), 20.0 + 70.0 * h(st, 5.0)), dir = normalize(vec2(h(st, 7.0) < 0.5 ? -1.0 : 1.0, 0.36));
+            vec2 e = p - (a + dir * 330.0 * x); float along = dot(e, -dir), off2 = abs(e.x * dir.y - e.y * dir.x);
+            col += vec3(0.85, 0.80, 1.0) * step(0.0, along) * exp(-along / 45.0) * exp(-off2 * off2 * 0.9) * sin(3.14159 * x);
+        }
+    }
+    // haze at the end of the street, drifting, lit by the sun
+    float hz = exp(-abs(p.y - 566.0) / 52.0) * (0.72 + 0.28 * sin(p.x * 0.012 + time * 0.23) * sin(p.x * 0.005 - time * 0.11 + 1.0));
+    col += vec3(0.95, 0.30, 0.62) * hz * 0.20 * exp(-abs(p.x - 690.0) / 420.0) * (1.0 - 0.6 * col);
+    col += vec3(1.0, 0.42, 0.55) * 0.085 * exp(-length((p - vec2(690.0, 270.0)) * vec2(1.0, 1.15)) / 210.0) * (1.0 + 0.10 * sin(time * 0.5)) * (1.0 - 0.7 * col);
     float s = wind(time), late = wind(time - 0.35) - 0.45;
     vec4 c = palm(palms0, 0.0, p, s, late); col = col * (1.0 - c.a) + c.rgb;
     c = palm(palms1, 1.0, p, s, late); col = col * (1.0 - c.a) + c.rgb;

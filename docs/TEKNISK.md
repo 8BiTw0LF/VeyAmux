@@ -156,6 +156,13 @@ Menu → *Forbedring* → *Opskalering* (1,5× / 2× / 3×) og *Metode*:
 
 ## Temaer
 
+**Temaernes baggrunde (fra 2.8):** Inferno og Retro er renderet på forhånd med en lille path tracer (`tools/backgrounds/render.cpp`,
+`bake.py` -> `assets/themes`), hvor lyskilderne ligger hver for sig i farvekanalerne, så shaderne (`shaders/qt/infernobg.frag`,
+`retrobg.frag`) kan lade dem flakke hver for sig. Lavaens plan findes med samme kamera som i `render.cpp` (ændres det ene, skal det
+andet med). Code er to vægge i perspektiv og et spejlende gulv med ét opslag i en tavle af tegn (afstandsfelt). Vice er stadig
+brugerens billede; vejen spejler det. De tegnes i højst 1080p, 30 gange i sekundet (Retro 15), og `themeBg.res` går til 3/4 og 1/2,
+når under 22 billeder i sekundet når skærmen to målinger i træk.
+
 **Startskærmen** har sit eget layout i hvert tema (`qml/StartTiles.qml`): neonskilte (Vice), en terminal (Code), bannere
 (Inferno) og spilkassetter (Retro). Alle er almindelige `MouseArea`, så controlleren finder dem efter position. Indholdet
 skaleres ned, når alt er slået til i et lille vindue, og står fri af bjælken nederst.

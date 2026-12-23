@@ -232,7 +232,7 @@ qt_add_executable(veyamux src/main.cpp src/PlayerBridge.cpp src/PlayerBridgeRemo
 find_program(VEYAMUX_QSB qsb PATHS /usr/lib/qt6/bin /usr/lib/qt6/libexec ${QT6_INSTALL_PREFIX}/bin REQUIRED)
 set(QSB_OUT "${CMAKE_BINARY_DIR}/qsb")
 set(QSB_FILES "")
-foreach(f pq_video hdr_window themebg vicebg tint)
+foreach(f pq_video hdr_window codebg infernobg retrobg vicebg tint)
   add_custom_command(OUTPUT "${QSB_OUT}/${f}.frag.qsb"
     COMMAND ${CMAKE_COMMAND} -E make_directory "${QSB_OUT}"
     COMMAND "${VEYAMUX_QSB}" --glsl "100 es,120,150" -o "${QSB_OUT}/${f}.frag.qsb" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/qt/${f}.frag"
@@ -247,6 +247,8 @@ qt_add_resources(veyamux "xcloud" PREFIX "/" FILES xcloud/extension/manifest.jso
 # the start music (8BiTw0LF, "Nexus 3"; Opus 64 kbit/s)
 qt_add_resources(veyamux "music" PREFIX "/" FILES assets/music/nexus3.opus)
 qt_add_resources(veyamux "vice" PREFIX "/" FILES assets/vice/vice-bg.jpg assets/vice/vice-off.jpg assets/vice/vice-signs.png assets/vice/vice-palms0.png assets/vice/vice-palms1.png assets/vice/vice-palms2.png)
+# the other themes' start screens, made by tools/backgrounds
+qt_add_resources(veyamux "themes" PREFIX "/" FILES assets/themes/code-glyphs.png assets/themes/noise.png assets/themes/inferno-light.jpg assets/themes/retro-plate.jpg assets/themes/retro-light.jpg)
 qt_add_resources(veyamux "qml" PREFIX "/" FILES
   qml/qmldir qml/Theme.qml qml/Strings.js qml/Main.qml qml/Menu.qml qml/CaptureDialog.qml qml/RemotePlayDialog.qml qml/Library.qml qml/FrameGenSection.qml qml/ZoneEditor.qml qml/StartTiles.qml qml/ObsSection.qml qml/RecordSection.qml qml/IconButton.qml qml/VSlider.qml qml/Segmented.qml qml/ToggleSwitch.qml
   qml/icons/capture.svg qml/icons/play.svg qml/icons/pause.svg qml/icons/volume.svg qml/icons/mute.svg qml/icons/fullscreen.svg

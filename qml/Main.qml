@@ -88,9 +88,10 @@ Window {
         readonly property real k: Math.max(0.85, Math.min(1.7, win.height / 900))
         readonly property string lastDev: player.lastCaptureDevice()
         readonly property string lastName: player.lastCaptureName()
-        // the theme's moving background (shaders/qt/themebg.frag), drawn at half resolution and ~30 times a second, and
-        // only while it is seen: stopped as soon as anything plays, the window is not in front, or it is turned off
-        // (System -> Moving background)
+        // the theme's moving background (shaders/qt/*bg.frag): pictures rendered beforehand (assets/vice, assets/themes) whose
+        // light moves, so a pixel costs a few texture reads. Drawn ~30 times a second at 1080p at most (the scene graph
+        // enlarges it on a 4K screen), and only while it is seen: stopped as soon as anything plays, the window is not in
+        // front, or it is turned off (System -> Moving background)
         Item {
             id: themeBg
             anchors.fill: parent
@@ -98,53 +99,81 @@ Window {
             readonly property bool on: player.animatedBackground && GraphicsInfo.api !== GraphicsInfo.Software
             readonly property bool running: on && startCol.visible && win.visible && win.visibility !== Window.Minimized &&
                                             Qt.application.state === Qt.ApplicationActive && !lib.visible
-            readonly property bool vice: Theme.name === "vice"
             visible: on
             property real time: 0
-            // Vice: a picture, drawn at full size (four texture reads a pixel); loaded only while it is shown
-            Loader {
+            // a slow graphics card: fewer pixels (3/4, then half), when fewer than 22 pictures a second reach the screen twice in a row
+            property real res: 1
+            property int swaps: 0      // steps that reached the screen before the next one
+            property bool seen: false
+            property int slow: 0
+            property double since: 0
+            Connections { target: win; enabled: themeBg.running && themeBg.res > 0.5; function onFrameSwapped() { themeBg.seen = true }   // (a layer makes Qt draw twice per step: only the first counts) }
+            readonly property bool calm: Theme.name === "retro"   // (its light changes slowly: half the pictures do)
+            onCalmChanged: { swaps = 0; slow = 0; since = Date.now() }
+            readonly property real cap: res * Math.min(1, 1080 / Math.max(1, height * Screen.devicePixelRatio), 2560 / Math.max(1, width * Screen.devicePixelRatio))
+            Item {
                 anchors.fill: parent
-                active: themeBg.on && themeBg.vice
-                sourceComponent: ShaderEffect {
-                    property real time: themeBg.time
-                    property real aspect: width / Math.max(1, height)
+                layer.enabled: themeBg.on; layer.smooth: true
+                layer.textureSize: Qt.size(Math.max(2, Math.round(width * Screen.devicePixelRatio * themeBg.cap)), Math.max(2, Math.round(height * Screen.devicePixelRatio * themeBg.cap)))
+                Loader {   // (the pictures are in memory only while their theme is shown)
+                    anchors.fill: parent
+                    active: themeBg.on && startCol.visible
+                    sourceComponent: ({ vice: viceComp, code: codeComp, inferno: infernoComp, retro: retroComp })[Theme.name] || viceComp
+                }
+            }
+            component Pic: Image { visible: false; smooth: true; cache: false }
+            component Scene: ShaderEffect { property real time: themeBg.time; property real aspect: width / Math.max(1, height) }
+            Component { id: viceComp
+                Scene {
                     property var bg: viceBg
                     property var off: viceOff
                     property var signs: viceSigns
                     property var palms0: vicePalms0
                     property var palms1: vicePalms1
                     property var palms2: vicePalms2
-                    Image { id: viceBg; source: "qrc:/assets/vice/vice-bg.jpg"; visible: false; smooth: true; cache: false }
-                    Image { id: viceOff; source: "qrc:/assets/vice/vice-off.jpg"; visible: false; smooth: true; cache: false }
-                    Image { id: viceSigns; source: "qrc:/assets/vice/vice-signs.png"; visible: false; smooth: false; cache: false }
-                    Image { id: vicePalms0; source: "qrc:/assets/vice/vice-palms0.png"; visible: false; smooth: true; cache: false }
-                    Image { id: vicePalms1; source: "qrc:/assets/vice/vice-palms1.png"; visible: false; smooth: true; cache: false }
-                    Image { id: vicePalms2; source: "qrc:/assets/vice/vice-palms2.png"; visible: false; smooth: true; cache: false }
+                    Pic { id: viceBg; source: "qrc:/assets/vice/vice-bg.jpg" }
+                    Pic { id: viceOff; source: "qrc:/assets/vice/vice-off.jpg" }
+                    Pic { id: viceSigns; source: "qrc:/assets/vice/vice-signs.png"; smooth: false }
+                    Pic { id: vicePalms0; source: "qrc:/assets/vice/vice-palms0.png" }
+                    Pic { id: vicePalms1; source: "qrc:/assets/vice/vice-palms1.png" }
+                    Pic { id: vicePalms2; source: "qrc:/assets/vice/vice-palms2.png" }
                     fragmentShader: "qrc:/shaders/vicebg.frag.qsb"
-                }
-            }
-            // the others: drawn by a shader at half resolution
-            Item {
-              anchors.fill: parent
-              visible: !themeBg.vice
-              layer.enabled: themeBg.on && !themeBg.vice
-              layer.smooth: true
-              layer.textureSize: Qt.size(Math.max(2, Math.round(width / 2)), Math.max(2, Math.round(height / 2)))
-              ShaderEffect {
-                anchors.fill: parent
-                visible: !themeBg.vice
-                property real time: themeBg.time
-                property real theme: ({ vice: 0, code: 1, inferno: 2, retro: 3 })[Theme.name] || 0
-                property real aspect: width / Math.max(1, height)
-                property real cells: Math.max(40, Math.round(width / 28))
-                fragmentShader: "qrc:/shaders/themebg.frag.qsb"
-              }
-            }
+                } }
+            Component { id: codeComp
+                Scene {
+                    property var glyphs: codeGlyphs
+                    Pic { id: codeGlyphs; source: "qrc:/assets/themes/code-glyphs.png" }
+                    fragmentShader: "qrc:/shaders/codebg.frag.qsb"
+                } }
+            Component { id: infernoComp
+                Scene {
+                    property var light: infernoLight
+                    property var noise: infernoNoise
+                    Pic { id: infernoLight; source: "qrc:/assets/themes/inferno-light.jpg" }
+                    Pic { id: infernoNoiseImg; source: "qrc:/assets/themes/noise.png"; width: 256; height: 256 }
+                    ShaderEffectSource { id: infernoNoise; visible: false; sourceItem: infernoNoiseImg; wrapMode: ShaderEffectSource.Repeat; mipmap: true; smooth: true; textureSize: Qt.size(256, 256) }
+                    fragmentShader: "qrc:/shaders/infernobg.frag.qsb"
+                } }
+            Component { id: retroComp
+                Scene {
+                    property var plate: retroPlate
+                    property var light: retroLight
+                    Pic { id: retroPlate; source: "qrc:/assets/themes/retro-plate.jpg" }
+                    Pic { id: retroLight; source: "qrc:/assets/themes/retro-light.jpg" }
+                    fragmentShader: "qrc:/shaders/retrobg.frag.qsb"
+                } }
             Timer {
-                interval: 33; repeat: true; running: themeBg.running
+                interval: themeBg.calm ? 66 : 33; repeat: true; running: themeBg.running
                 property double last: 0
-                onRunningChanged: last = Date.now()
-                onTriggered: { const n = Date.now(); themeBg.time += Math.min(0.1, (n - last) / 1000); last = n }
+                onRunningChanged: { last = Date.now(); themeBg.since = last; themeBg.swaps = 0; themeBg.slow = 0 }
+                onTriggered: { const n = Date.now(); themeBg.time += Math.min(0.1, (n - last) / 1000); last = n
+                    if (themeBg.seen) { themeBg.swaps++; themeBg.seen = false }
+                    if (themeBg.res > 0.5 && n - themeBg.since > 1500) {
+                        const fps = themeBg.swaps * 1000 / (n - themeBg.since)
+                        themeBg.slow = fps > 0 && fps < (themeBg.calm ? 11 : 22) ? themeBg.slow + 1 : 0
+                        if (themeBg.slow >= 2) { themeBg.res -= 0.25; themeBg.slow = 0 }
+                        themeBg.swaps = 0; themeBg.since = n
+                    } }
             }
         }
         // a soft wash of the theme's colours from below
