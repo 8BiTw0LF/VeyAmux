@@ -107,7 +107,7 @@ Window {
             property bool seen: false
             property int slow: 0
             property double since: 0
-            Connections { target: win; enabled: themeBg.running && themeBg.res > 0.5; function onFrameSwapped() { themeBg.seen = true }   // (a layer makes Qt draw twice per step: only the first counts) }
+            Connections { target: win; enabled: themeBg.running && themeBg.res > 0.5; function onFrameSwapped() { themeBg.seen = true } }   // (a layer makes Qt draw twice per step: only the first counts)
             readonly property bool calm: Theme.name === "retro"   // (its light changes slowly: half the pictures do)
             onCalmChanged: { swaps = 0; slow = 0; since = Date.now() }
             readonly property real cap: res * Math.min(1, 1080 / Math.max(1, height * Screen.devicePixelRatio), 2560 / Math.max(1, width * Screen.devicePixelRatio))

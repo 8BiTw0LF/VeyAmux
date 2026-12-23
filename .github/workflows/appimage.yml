@@ -52,6 +52,8 @@ jobs:
       - name: Tests (software Vulkan)
         working-directory: ${{ env.SRC }}
         run: |
+          # the program starts and shows its start screen in every theme
+          ./tests/run_start_test.sh build
           # the live capture path: resizing, padded rows, short frames
           ./build/veyamux-live-test build/shaders
           # games: the libretro frontend with a real emulator core
@@ -122,6 +124,7 @@ jobs:
       - name: Tests (software Vulkan)
         working-directory: ${{ env.SRC }}
         run: |
+          ./tests/run_start_test.sh build-debug
           ./build-debug/veyamux-live-test build-debug/shaders
           ./tests/run_retro_test.sh build-debug
           ./build-debug/veyamux-rec-test /tmp/veyamux-rec-test
