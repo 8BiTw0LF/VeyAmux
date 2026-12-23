@@ -18,6 +18,7 @@ using namespace veyamux;
 LiveVulkan::LiveVulkan(QQuickWindow* window, VkContext* ctx, const QString& shaderDir, QObject* parent)
     : QObject(parent), win_(window), ctx_(ctx), chain_(std::make_unique<EnhanceChain>(*ctx, shaderDir.toStdString())) {
     connect(window, &QQuickWindow::beforeRendering, this, &LiveVulkan::onBeforeRendering, Qt::DirectConnection);
+    window->installEventFilter(this);
 }
 
 LiveVulkan::~LiveVulkan() {
@@ -58,7 +59,7 @@ void LiveVulkan::requestScreenshot(std::function<void(QImage)> cb) {
     { std::lock_guard l(sinkM_); shotCb_ = std::move(cb); }
     chain_->requestScreenshot();
     { std::lock_guard l(m_); redraw_ = true; }   // render the current picture again even if the source is paused
-    if (win_) QMetaObject::invokeMethod(win_, "update", Qt::QueuedConnection);
+    if (win_) QMetaObject::invokeMethod(this, [this] { poke(); }, Qt::QueuedConnection);
 }
 
 // Collects the OBS stream copies as soon as the GPU has written them (independent of when Qt renders next).
@@ -113,7 +114,7 @@ void LiveVulkan::setDisplayFit(QSize px) {
     if (px.width() == fitW_.load() && px.height() == fitH_.load()) return;
     fitW_ = px.width(); fitH_ = px.height();
     { std::lock_guard l(m_); redraw_ = true; }   // draw the current picture again at the new size
-    QMetaObject::invokeMethod(win_, "update", Qt::QueuedConnection);
+    QMetaObject::invokeMethod(this, [this] { poke(); }, Qt::QueuedConnection);
 }
 
 void LiveVulkan::setSettings(const EnhanceSettings& s) {
@@ -122,7 +123,7 @@ void LiveVulkan::setSettings(const EnhanceSettings& s) {
         settings_ = s;
         redraw_ = true;           // re-run the chain on the current frame (matters while paused)
     }
-    QMetaObject::invokeMethod(win_, "update", Qt::QueuedConnection);
+    QMetaObject::invokeMethod(this, [this] { poke(); }, Qt::QueuedConnection);
 }
 
 void LiveVulkan::setActive(bool on) {
@@ -134,7 +135,7 @@ void LiveVulkan::setActive(bool on) {
         mailbox_.hold.reset(); mailbox_.ext = nullptr;   // a waiting capture buffer goes back to the card
         // (current_ belongs to the render thread, which gives its buffer back as soon as the picture is uploaded)
     }
-    QMetaObject::invokeMethod(win_, "update", Qt::QueuedConnection);
+    QMetaObject::invokeMethod(this, [this] { poke(); }, Qt::QueuedConnection);
 }
 
 void LiveVulkan::dropPending() {
@@ -173,8 +174,36 @@ veyamux::GpuTimer::Sums LiveVulkan::gpuSums() const { return chain_ ? chain_->gp
 void LiveVulkan::resetGpuSums() { if (chain_) chain_->resetGpuSums(); }
 veyamux::FsrFrameGen::Parts LiveVulkan::fgParts() const { return chain_ ? chain_->fgParts() : veyamux::FsrFrameGen::Parts{}; }
 
+bool LiveVulkan::eventFilter(QObject* o, QEvent* e) {
+    if (e->type() != QEvent::UpdateRequest || o != win_ || !pictureOnly_ || !active_.load()) return QObject::eventFilter(o, e);
+    constexpr int kWaitMs = 70;   // (24 fps: a picture every 42 ms)
+    {
+        std::lock_guard l(m_);
+        const auto since = std::chrono::steady_clock::now() - lastArrival_;
+        if (hasNew_ || lastArrival_.time_since_epoch().count() == 0 || since > std::chrono::milliseconds(kWaitMs)) { heldUpdate_ = false; return false; }
+    }
+    if (!heldUpdate_) {
+        heldUpdate_ = true;
+        QTimer::singleShot(kWaitMs + 5, this, [this] { if (heldUpdate_) { heldUpdate_ = false; poke(); } });   // no picture came
+    }
+    return true;
+}
+
+void LiveVulkan::poke() {
+    if (!win_) return;
+    if (layered_) emit drawWanted();
+    win_->update();
+}
+
 void LiveVulkan::requestFrame() {
     if (!win_) return;
+    if (layered_) {
+        // marks the picture's item, then draws. Marking alone is not enough: an item that is marked already (its last
+        // request was held back, see eventFilter) does not ask again. (Both go to the same thread, in this order.)
+        emit drawWanted();
+        QCoreApplication::postEvent(win_, new QEvent(QEvent::UpdateRequest));
+        return;
+    }
     static const bool qtWay = qEnvironmentVariable("VEYAMUX_QT_UPDATE") == "1";
     if (qtWay) { QMetaObject::invokeMethod(win_, "update", Qt::QueuedConnection); return; }
     QCoreApplication::postEvent(win_, new QEvent(QEvent::UpdateRequest), Qt::HighEventPriority);
@@ -212,8 +241,8 @@ void LiveVulkan::onBeforeRendering() {
             if (chain_->fgShowRealPending()) {   // 3x / 4x: one more after this
                 realDue_ += std::chrono::microseconds(fgStepUs_);
                 const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(realDue_ - std::chrono::steady_clock::now()).count();
-                QMetaObject::invokeMethod(win_, [w = win_, ms = int(std::max<long long>(1, left - 1))] {
-                    QTimer::singleShot(ms, Qt::PreciseTimer, w, [w] { w->update(); });
+                QMetaObject::invokeMethod(this, [this, ms = int(std::max<long long>(1, left - 1))] {
+                    QTimer::singleShot(ms, Qt::PreciseTimer, this, [this] { poke(); });
                 }, Qt::QueuedConnection);
             }
         }
@@ -325,8 +354,8 @@ void LiveVulkan::onBeforeRendering() {
         const int halfUs = int(std::clamp(frameMs * 1000.0 / n, 3000.0, 30000.0));
         fgStepUs_ = halfUs;
         realDue_ = tEnd + std::chrono::microseconds(halfUs);
-        QMetaObject::invokeMethod(win_, [w = win_, ms = std::max(1, halfUs / 1000 - 1)] {
-            QTimer::singleShot(ms, Qt::PreciseTimer, w, [w] { w->update(); });
+        QMetaObject::invokeMethod(this, [this, ms = std::max(1, halfUs / 1000 - 1)] {
+            QTimer::singleShot(ms, Qt::PreciseTimer, this, [this] { poke(); });
         }, Qt::QueuedConnection);
     }
 }

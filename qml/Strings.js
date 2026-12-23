@@ -8,6 +8,8 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "lsAuto": "Auto (2× to 4×)",
+        "lsAutoHint": "Picks the multiplier that fits the game and your screen: on 120 Hz, a 30 fps game gets 4× and a 60 fps game 2×.",
         "ls4x": "Fixed 4× (quadruples)",
         "ls4xHint": "Always quadruples the frame rate (30 → 120 fps, 60 → 240 fps). Made for 30 fps games on a 120 Hz screen.",
         "lsFlow": "Motion detail",
@@ -588,6 +590,8 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "lsAuto": "Auto (2× til 4×)",
+        "lsAutoHint": "Vælger det tal, der passer til spillet og din skærm: på 120 Hz får et 30 fps-spil 4× og et 60 fps-spil 2×.",
         "ls4x": "Fast 4× (firedobler)",
         "ls4xHint": "Firedobler altid billedfrekvensen (30 → 120 fps, 60 → 240 fps). Lavet til 30 fps-spil på en 120 Hz-skærm.",
         "lsFlow": "Bevægelsesdetalje",
@@ -1168,6 +1172,8 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "lsAuto": "Auto (2× bis 4×)",
+        "lsAutoHint": "Wählt den Faktor, der zum Spiel und zu deinem Bildschirm passt: Bei 120 Hz bekommt ein 30-fps-Spiel 4× und ein 60-fps-Spiel 2×.",
         "ls4x": "Fest 4× (vervierfacht)",
         "ls4xHint": "Vervierfacht immer die Bildrate (30 → 120 fps, 60 → 240 fps). Gedacht für 30-fps-Spiele auf einem 120-Hz-Bildschirm.",
         "lsFlow": "Bewegungsdetail",
@@ -1724,6 +1730,8 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "lsAuto": "Auto (2× a 4×)",
+        "lsAutoHint": "Elige el multiplicador que encaja con el juego y tu pantalla: a 120 Hz, un juego de 30 fps recibe 4× y uno de 60 fps, 2×.",
         "ls4x": "Fijo 4× (cuadruplica)",
         "ls4xHint": "Siempre cuadruplica los fotogramas (30 → 120 fps, 60 → 240 fps). Pensado para juegos de 30 fps en una pantalla de 120 Hz.",
         "lsFlow": "Detalle del movimiento",
@@ -2280,6 +2288,8 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "lsAuto": "Auto (2× à 4×)",
+        "lsAutoHint": "Choisit le multiplicateur adapté au jeu et à votre écran : à 120 Hz, un jeu à 30 fps reçoit 4× et un jeu à 60 fps, 2×.",
         "ls4x": "Fixe 4× (quadruple)",
         "ls4xHint": "Quadruple toujours la fréquence d'images (30 → 120 fps, 60 → 240 fps). Fait pour les jeux à 30 fps sur un écran 120 Hz.",
         "lsFlow": "Finesse du mouvement",
@@ -2836,6 +2846,8 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "lsAuto": "Auto (2× till 4×)",
+        "lsAutoHint": "Väljer det tal som passar spelet och din skärm: på 120 Hz får ett 30 fps-spel 4× och ett 60 fps-spel 2×.",
         "ls4x": "Fast 4× (fyrdubblar)",
         "ls4xHint": "Fyrdubblar alltid bildfrekvensen (30 → 120 fps, 60 → 240 fps). Gjord för 30 fps-spel på en 120 Hz-skärm.",
         "lsFlow": "Rörelsedetalj",
@@ -3392,6 +3404,8 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "lsAuto": "Auto (2× til 4×)",
+        "lsAutoHint": "Velger tallet som passer til spillet og skjermen din: på 120 Hz får et 30 fps-spill 4× og et 60 fps-spill 2×.",
         "ls4x": "Fast 4× (firedobler)",
         "ls4xHint": "Firedobler alltid bildefrekvensen (30 → 120 fps, 60 → 240 fps). Laget for 30 fps-spill på en 120 Hz-skjerm.",
         "lsFlow": "Bevegelsesdetalj",
@@ -3948,6 +3962,8 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "lsAuto": "Авто (от 2× до 4×)",
+        "lsAutoHint": "Выбирает множитель под игру и ваш экран: при 120 Гц игра с 30 fps получает 4×, а игра с 60 fps — 2×.",
         "ls4x": "Всегда 4× (вчетверо)",
         "ls4xHint": "Всегда увеличивает частоту кадров вчетверо (30 → 120 fps, 60 → 240 fps). Для игр с 30 fps на экране 120 Гц.",
         "lsFlow": "Детальность движения",

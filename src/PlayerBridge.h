@@ -504,6 +504,8 @@ public:
     static int edidPeakFromBytes(const QByteArray& edid);
     // main(): what this run asked Qt for, and whether the window really got an HDR (scRGB) swapchain
     void setHdrOutputState(bool requested, bool active) {
+        lsfg::setOutputHdr(active ? hdrModeAtStart_ : -1);   // lsfg-vk has to be told what the window sends
+        if (lsfgActive_) lsfg::writeConfig(lsfg_, lsfgMultiplier_, lsfgPerformance_, lsfgFlowScale());
         hdrOutAtStart_ = requested; hdrOutActive_ = requested && active; s_.hdrOut = hdrOutWanted_ && hdrOutActive_; applyEnhance();
     }
     // HDR output mode: the finished picture is PQ-coded; this turns a copy of it back into normal SDR (OBS, files)
@@ -628,6 +630,7 @@ public:
     void setScreenTiming(ScreenTiming* t) { screenTiming_ = t; }
     void setLiveVulkan(LiveVulkan* l) {
         liveVk_ = l;
+        if (l) l->setPictureOnly(lsfgActive_ && qEnvironmentVariable("VEYAMUX_LSFG_HOLD") != "0");   // (=0: draw at any time, to compare)
         if (!l) cam_->stop();   // (no live path: nothing takes the camera's pictures)
         if (l) { fsr4Dir_ = fsr4InstalledDir(); l->setFsr4Dir(fsr4Dir_); }
         engine_.setFsr4Dir(fsr4Dir_.toStdString());
@@ -652,6 +655,7 @@ public:
     Q_INVOKABLE void saveObsFile();
     Q_INVOKABLE void copyObsUrl();
     LiveVulkan* liveVulkan() const { return liveVk_; }
+    void noteWindowDrawn() { ++windowDrawn_; }   // render thread
     // Save settings and release the capture card/audio right away (called on quit, before the exit watchdog starts).
     void shutdown() {
         saveSettings(); QSettings().sync();
@@ -1396,6 +1400,12 @@ private:
     QString lang_ = "en";            // the language in use (en, da, de, es, fr, sv, nb, ru)
     QString langChoice_ = "auto";    // what the user picked (ui/lang): auto = follow the system
     int lsfgMultiplier_ = 2;
+    int lsfgAutoMult_ = 2, lsfgRateWant_ = 0, lsfgRateTicks_ = 0;   // Auto: from the game's rate and the screen's
+    bool lsfgSlow_ = false;                                          // about 30 fps
+    int lsfgWanted() const { return s_.frameGen == veyamux::FrameGenMode::LsfgAuto ? lsfgAutoMult_ : veyamux::lsfgMult(s_.frameGen); }
+    std::atomic<uint64_t> windowDrawn_{0};                           // how often the window was shown (frameSwapped)
+    uint64_t windowDrawn0_ = 0;
+    double windowFps_ = 0;
     bool fgPaused_ = false;
     int fgHighTicks_ = 0, fgLowTicks_ = 0;
     void checkHighRate();   // 100 ms tick: pause/resume frame generation for ~120 Hz signals

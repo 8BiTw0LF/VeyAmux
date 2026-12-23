@@ -22,4 +22,5 @@ private:
     bool dirty_ = false;
     enum class Kind { None, Image, Live } kind_ = Kind::None;
     quint64 nodeGen_ = 0;
+    bool layered_ = false;   // HDR output: the live picture is drawn through a layer
 };

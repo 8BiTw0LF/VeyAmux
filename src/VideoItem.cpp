@@ -12,10 +12,19 @@
 VideoItem::VideoItem(QQuickItem* parent) : QQuickItem(parent) {
     setFlag(ItemHasContents, true);
     // HDR output: the video is drawn through a layer, which is only redrawn when this item is marked dirty. The live
-    // path writes new pictures into the same Vulkan image without touching the item, so mark it every frame.
+    // path writes new pictures into the same Vulkan image without touching the item, so it asks for that per picture
+    // (LiveVulkan::drawWanted). Not in every frame: marking it there asks for the next frame too, so the window would be
+    // drawn for ever, and Lossless Scaling takes every frame for a new picture.
     connect(this, &QQuickItem::windowChanged, this, [this](QQuickWindow* w) {
         if (w) connect(w, &QQuickWindow::afterAnimating, this, [this] {
-            if (player_ && player_->hdrOutputActive() && player_->liveVulkanActive()) update();
+            LiveVulkan* lv = player_ ? player_->liveVulkan() : nullptr;
+            if (!lv) return;
+            const bool layered = player_->hdrOutputActive() && player_->liveVulkanActive();
+            if (layered == layered_) return;
+            layered_ = layered;
+            if (layered) connect(lv, &LiveVulkan::drawWanted, this, &QQuickItem::update, Qt::ConnectionType(Qt::QueuedConnection | Qt::UniqueConnection));
+            lv->setLayered(layered);
+            update();
         });
     });
 }

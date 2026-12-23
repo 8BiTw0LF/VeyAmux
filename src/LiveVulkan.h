@@ -51,6 +51,12 @@ public:
     void submit(veyamux::RawFrame& frame);
     void dropPending();   // any thread: a picture waiting to be drawn gives its capture buffer back                   // capture thread; swaps: `frame` gets a used buffer back
     void setSettings(const veyamux::EnhanceSettings& s);
+    // Lossless Scaling: the window is only drawn together with a new picture (lsfg-vk takes every frame it is shown for a
+    // new one, and a copy spoils the frames in between). What changes in the menus waits for the next picture; when none
+    // has come for a while (a pause, a still menu) the window is drawn as usual.
+    void setPictureOnly(bool on) { pictureOnly_ = on; }
+    bool eventFilter(QObject* o, QEvent* e) override;   // on the window
+    void setLayered(bool on) { layered_ = on; }   // the picture goes through a layer (HDR output): see drawWanted
     void setActive(bool on);
     bool active() const { return active_.load(); }
 
@@ -84,6 +90,7 @@ public:
     QString lastUpError() const;
 
 signals:
+    void drawWanted();   // HDR output: the picture's item has to be marked (its layer is cached), which draws the window
     void outputChanged();                                  // a new image/size/active state: items must re-sync
 
 public slots:
@@ -99,7 +106,8 @@ private:
     veyamux::EnhanceSettings settings_;
     std::string error_;
     std::string upError_;
-    std::atomic<bool> active_{false};
+    std::atomic<bool> active_{false}, layered_{false}, pictureOnly_{false};
+    bool heldUpdate_ = false;   // (this object's thread) the window asked to be drawn and waits for a picture
     std::atomic<int64_t> drawnCaptured_{0};   // capture time (steady_clock ns) of the new picture drawn in this frame
     std::atomic<uint64_t> image_{0}, gen_{0};
     std::atomic<int> imgW_{0}, imgH_{0};
@@ -111,6 +119,7 @@ private:
     // frame generation pacing
     std::chrono::steady_clock::time_point lastArrival_{};
     void requestFrame();   // draw a new picture as soon as possible
+    void poke();           // (this object's thread) draw the window again
     std::chrono::steady_clock::time_point prevDrawStart_{};
     std::mutex paceM_;
     std::deque<PaceSample> pace_;

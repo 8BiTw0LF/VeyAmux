@@ -10,14 +10,20 @@
   folder with one button (*Frame generation*); a package is updated with your package manager. Choose the model
   yourself: *Auto*, *LSFG 4.0* or *LSFG 3.1* (the lowest GPU use at 2×, and the only one with performance mode).
   In Steam, Lossless Scaling has to be on its `lsfg-vk` branch.
-- **Fixed 4×** with Lossless Scaling: a 30 fps game at 120 fps.
-- **Motion detail** for Lossless Scaling: 50, 75 or 100 %, or by your screen's size. Higher follows small and fast
-  things more exactly and uses more of the graphics card.
+- **Fixed 4×** with Lossless Scaling (a 30 fps game at 120 fps), and **Auto**, which picks 2×, 3× or 4× from the game's
+  frame rate and your screen.
+- **Motion detail** for Lossless Scaling: 50, 75 or 100 %, or by your screen's size and the game's rate. Higher follows
+  small and fast things more exactly and uses more of the graphics card.
+- **HDR with Lossless Scaling:** lsfg-vk 2.1 is told when VeyAmux sends HDR10 or scRGB to the screen.
 - **PS5 Remote Play with a DualSense:** its touchpad works with two fingers and the click, and no longer moves the
   desktop's pointer. Haptics also work on PipeWire setups that name the controller's output differently. Thanks to
   [@bnp800](https://github.com/bnp800) ([#7](https://github.com/8BiTw0LF/VeyAmux/pull/7)).
 
 ### Fixes
+- **Much less ghosting and judder with Lossless Scaling, at 2×, 3× and 4×.** A loading ring on a hidden page, the hidden
+  bars and HDR output made VeyAmux draw its window all the time, and lsfg-vk took every one of those frames for a new
+  picture: many in-between frames were made from copies. The window is now drawn once per new picture, and menus
+  wait for the next one. It also saves some GPU work while anything plays.
 - **Netplay:** see above. A connection that says nothing no longer keeps the real player out either.
 - A video file is opened again after the restart that turns Lossless Scaling on or off.
 - The menu and power buttons on the Retro start screen were almost invisible.

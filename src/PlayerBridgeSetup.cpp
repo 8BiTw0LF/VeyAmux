@@ -86,7 +86,7 @@ QVariantList PlayerBridge::setupCheck() {
     // more frames than the screen shows
     if (!fgOverRefresh_.isEmpty())
         out << item("overRefresh", "warn", L("The screen cannot show all frames", "Skærmen kan ikke vise alle billeder"), fgOverRefresh_,
-                    veyamux::lsfgMult(s_.frameGen) >= 3 ? L("Use Fixed 2×", "Brug Fast 2×") : QString());
+                    s_.frameGen != veyamux::FrameGenMode::LsfgAuto && veyamux::lsfgMult(s_.frameGen) >= 3 ? L("Use Fixed 2×", "Brug Fast 2×") : QString());
     // a locked 30 fps game with frame generation and no pacing repair: a tip, not a fault
     if (live && s_.frameGen != veyamux::FrameGenMode::Off && !s_.pacingRepair && content.contentFps > 24 && content.contentFps < 36)
         out << item("pacing", "info", L("A 30 fps game with frame generation", "Et 30 fps-spil med frame generation"),
@@ -207,13 +207,15 @@ QString PlayerBridge::perfReport() {
         }
     }
     QString fg = "off";
-    if (s_.lsfgFg()) fg = QString("Lossless Scaling %1x (lsfg-vk %2, %3)").arg(veyamux::lsfgMult(s_.frameGen))
+    if (s_.lsfgFg()) fg = QString("Lossless Scaling %1x (lsfg-vk %2, %3)").arg(QString::number(lsfgWanted()) + (s_.frameGen == veyamux::FrameGenMode::LsfgAuto ? "x, auto; now " + QString::number(lsfgMultiplier_) : QString()))
                               .arg(lsfg_.layerV2 ? (lsfg_.lsfg4 ? "2.1+, model " + lsfgModel() : QStringLiteral("2.0")) : lsfg_.layerManifest.isEmpty() ? QStringLiteral("missing") : QStringLiteral("1")).arg(lsfgState());
     else if (s_.frameGen == veyamux::FrameGenMode::FsrFree) fg = "AMD FSR 3.1.6 2x (benchmark reference)";
     else if (s_.frameGen == veyamux::FrameGenMode::VeyAmux) fg = QString("VeyAmux %1x").arg(s_.fgMult);
     if (s_.vrr) fg += ", VRR mode";
     r << "Frame generation: " + fg + QString(", pacing repair %1, HUD lock %2").arg(s_.pacingRepair ? "on" : "off").arg(s_.hudLock ? "on" : "off")
          + QString(", protected areas %1").arg(s_.hudZoneCount);
+    if (engine_.isOpen())
+        r << QString("Window: shown %1 times a second for %2 new pictures (the last second; the open menu and F3 add some)").arg(windowFps_, 0, 'f', 1).arg(outFps_, 0, 'f', 1);
     r << QString("Keep the screen on: %1%2").arg(keepAwake() ? "on" : "off").arg(awake_.active() ? " (held: " + awake_.how() + ")" : "");
     r << "HDR: capture peak " + QString::number(int(s_.hdrPeak)) + " nits, output " + (hdrOutputActive() ? "on" : "off");
     if (liveVulkanActive()) {

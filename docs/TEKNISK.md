@@ -333,6 +333,13 @@ og falder tilbage til 3.1. Performance mode findes kun i 3.1 og er derfor låst,
 4K, 75 % ved 1440p og 100 % derunder. lsfg-vk bruger altid det grafikkort, VeyAmux selv tegner på. Statuslinjen under
 frame generation viser model, multiplikator og flow fra lsfg-vk's log ("Default" = Auto).
 
+**Kun nye billeder til lsfg-vk (2.7):** lsfg-vk tager hvert vist vindue for et nyt billede. `LiveVulkan::eventFilter` holder
+derfor `UpdateRequest` tilbage, mens Lossless Scaling kører, til der er et nyt billede (højst 70 ms; `VEYAMUX_LSFG_HOLD=0`
+slår det fra). Skjulte bjælker er `visible: false`, og animationer må aldrig køre på en skjult side. Rapporten viser
+"Window: shown X times a second for Y new pictures"; de to tal skal være ens. **Auto** (`enh/frameGenMode` = 9) vælger 2-4 fra
+spillets fps og skærmens Hz, når de har været stabile i 3 s, og automatisk flow er 1,5 × ved ca. 30 fps. Ved HDR-udgang
+skrives `color_space` og `transfer_function` (hdr10/pq eller scrgb/linear).
+
 ## HDR-capture (P010)
 Live Gamer Ultra 2.1 (og andre kort) kan levere **P010**: 10-bit Y'CbCr 4:2:0 med HDR (BT.2020-farver, PQ/SMPTE ST 2084).
 Linux' uvcvideo kender formatet; i VeyAmux' capture-dialog hedder tilstandene "P010 (HDR)". P010 vælges aldrig

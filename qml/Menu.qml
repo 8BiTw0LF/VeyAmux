@@ -839,7 +839,7 @@ Rectangle {
                         Hint { text: tr("perfHint") }
                         Btn { text: tr("perfCopy"); onClicked: player.copyPerfReport() }
                         Text { font.family: Theme.font; width: parent.width; text: tr("gpu") + ": " + (player.gpuName !== "" ? player.gpuName : tr("cpuOnly")); color: Theme.muted; font.pixelSize: 14; wrapMode: Text.Wrap }
-                        Text { font.family: Theme.font; width: parent.width; text: player.perf; color: Theme.label; font.pixelSize: 15; wrapMode: Text.Wrap }
+                        Text { font.family: Theme.font; width: parent.width; text: menu.visible ? player.perf : ""; color: Theme.label; font.pixelSize: 15; wrapMode: Text.Wrap }
                     }
                     Sep {}
                     // ---- Steam, start on plug-in, controller

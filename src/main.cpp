@@ -305,7 +305,7 @@ int main(int argc, char** argv) {
     if (!probing) {
         QSettings q;
         const int fgMode = q.value("enh/frameGenMode", 7).toInt();   // default VeyAmux's own (7); 1/4 (old in-app modes) = Lossless Scaling 2x
-        const bool wantLs = ((fgMode >= 1 && fgMode <= 4) || fgMode == 8) && qEnvironmentVariable("VEYAMUX_LSFG") != "0";
+        const bool wantLs = ((fgMode >= 1 && fgMode <= 4) || fgMode == 8 || fgMode == 9) && qEnvironmentVariable("VEYAMUX_LSFG") != "0";
         // Crash guard: if the previous start with lsfg-vk never reached the "running fine" mark, keep Lossless Scaling
         // off until the user presses "Try again" (otherwise a broken layer would make every start crash).
         if (q.value("lsfg/launching", false).toBool()) {
@@ -552,6 +552,7 @@ int main(int argc, char** argv) {
     // --fullscreen, and always inside gamescope (Steam Game Mode or VeyAmux's own gamescope start)
     if (args.contains("--fullscreen") || qEnvironmentVariableIsSet("GAMESCOPE_WAYLAND_DISPLAY") || qEnvironmentVariableIsSet("VEYAMUX_IN_GAMESCOPE"))
         win->showFullScreen();
+    QObject::connect(win, &QQuickWindow::frameSwapped, &player, [&player] { player.noteWindowDrawn(); }, Qt::DirectConnection);
     if (vulkanUi && hdrOutRequested) {
         // Same test Qt makes before it creates the swapchain: does the window surface offer FP16 + extended sRGB?
         QObject::connect(win, &QQuickWindow::frameSwapped, &player, [&player, win, hdrMode, inst = vkInst.get(), ctx = vkCtx.get()] {

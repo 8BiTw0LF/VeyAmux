@@ -317,6 +317,7 @@ Window {
             id: startDock
             anchors.horizontalCenter: parent.horizontalCenter
             y: startCol.height - height - 16 * startCol.k
+            scale: Math.min(1, (win.width - 20) / width)   // a narrow window
             width: dockCol.width + 32 * startCol.k; height: dockCol.height + 22 * startCol.k; radius: 16 * startCol.k * Theme.round
             color: themeBg.on ? (Theme.name === "retro" ? Theme.panel : Theme.overlay) : "transparent"
             border.width: themeBg.on ? Math.max(1, Theme.edge) : 0; border.color: Theme.border
@@ -324,6 +325,7 @@ Window {
         Column {
             id: dockCol
             anchors.centerIn: startDock
+            scale: startDock.scale
             spacing: 10 * startCol.k
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -570,15 +572,20 @@ Window {
         anchors { top: parent.top; right: parent.right; topMargin: 14; rightMargin: 16 }
         spacing: 6; z: 5
         Rectangle { width: 10; height: 10; radius: 5 * Theme.round; color: "#ff4040"; anchors.verticalCenter: parent.verticalCenter
-            SequentialAnimation on opacity { running: player.recording || player.streaming; loops: Animation.Infinite
-                NumberAnimation { to: 0.3; duration: 700 } NumberAnimation { to: 1; duration: 700 } } }
+            // a slow blink in steps, not a fade: a fade draws the window at the screen's full rate. Steady with frame
+            // generation, where every frame drawn again counts.
+            id: recDot
+            Timer { interval: 700; repeat: true; running: (player.recording || player.streaming) && player.frameGenMode === 0
+                onTriggered: recDot.opacity = recDot.opacity < 1 ? 1 : 0.3; onRunningChanged: recDot.opacity = 1 } }
         Text { font.family: Theme.font; text: player.streaming ? (player.recording ? "LIVE · REC" : "LIVE") : "REC"; color: "#ffdddd"; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 1 }
     }
 
     // ------------------------------------------------------------- title (top)
     Rectangle {
         id: topBar
-        visible: player.hasMedia
+        // (faded out it is not there at all: what changes in it, ten times a second, would draw the window again, and
+        // Lossless Scaling takes every such frame for a new picture)
+        visible: player.hasMedia && opacity > 0
         anchors { top: parent.top; left: parent.left; right: parent.right }
         height: 70
         opacity: controlsShown ? 1 : 0
@@ -745,7 +752,7 @@ Window {
     // ------------------------------------------------------------- bottom controls
     Rectangle {
         id: bottomBar
-        visible: player.hasMedia
+        visible: player.hasMedia && opacity > 0   // (see topBar)
         anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
         // larger on handhelds and small screens, so the buttons are easy to hit with a finger
         readonly property real k: win.compactMenu ? 1.45 : 1.0
@@ -770,13 +777,13 @@ Window {
             height: 22 * bottomBar.k
             readonly property string timeFont: bottomBar.retro ? Theme.headFont : Theme.font
             readonly property real timeSize: (bottomBar.retro ? 9 : 12) * bottomBar.k
-            Text { font.family: seek.timeFont; id: tCur; anchors.verticalCenter: parent.verticalCenter; text: fmt(scrubbing ? scrubValue : player.position); color: Theme.text; font.pixelSize: seek.timeSize; width: 52 * bottomBar.k }
+            Text { font.family: seek.timeFont; id: tCur; anchors.verticalCenter: parent.verticalCenter; text: fmt(scrubbing ? scrubValue : bottomBar.visible ? player.position : 0); color: Theme.text; font.pixelSize: seek.timeSize; width: 52 * bottomBar.k }
             VSlider {
                 id: seekSlider
                 k: bottomBar.k
                 anchors { left: tCur.right; right: tDur.left; verticalCenter: parent.verticalCenter; leftMargin: 6; rightMargin: 6 }
                 from: 0; to: Math.max(player.duration, 0.001)
-                value: scrubbing ? scrubValue : player.position
+                value: scrubbing ? scrubValue : bottomBar.visible ? player.position : 0   // (hidden: it stands still, see topBar)
                 onDraggingChanged: { if (dragging) { win.scrubbing = true } else { win.scrubbing = false; player.seek(win.scrubValue) } }
                 onMoved: (v) => { win.scrubValue = v; wake() }
             }

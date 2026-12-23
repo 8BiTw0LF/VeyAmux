@@ -40,8 +40,13 @@
 - **Lossless Scaling:**
   - **LSFG 4.0**, with lsfg-vk 2.1 (VeyAmux installs it, or updates the lsfg-vk 2.0 in your home folder with one button).
     Choose the model yourself: *Auto*, *LSFG 4.0* or *LSFG 3.1*.
-  - **Fixed 4×:** a 30 fps game at 120 fps.
-  - **Motion detail:** 50, 75 or 100 %, or by your screen's size. Higher follows small and fast things more exactly.
+  - **Much less ghosting and judder:** VeyAmux could show the same picture to lsfg-vk again and again (measured here: about
+    65 times a second for a film with one picture a second), so many of its frames were made from copies. The window
+    is now drawn once per new picture. This helps 2× and 3× too.
+  - **Fixed 4×** (a 30 fps game at 120 fps), and **Auto**, which picks 2×, 3× or 4× from the game and your screen.
+  - **Motion detail:** 50, 75 or 100 %, or by your screen's size and the game's rate. Higher follows small and fast things
+    more exactly.
+  - **HDR:** lsfg-vk 2.1 is told when VeyAmux sends HDR10 or scRGB to the screen.
   - The menu shows what lsfg-vk is running with.
 - **PS5 Remote Play with a DualSense:** its touchpad works with two fingers and the click, and no longer moves the
   desktop's pointer. Haptics also work on sound setups that name the controller's output differently
@@ -437,7 +442,7 @@ needed for its own frame generation**, and everything else works without it:
 | Instant replay, recording, screenshots, live streaming, OBS | ✅ | ✅ |
 | Sound output choice, sound meter, audio delay, profiles | ✅ | ✅ |
 | **Frame generation 2× / 3× / 4×**: VeyAmux (free, inside VeyAmux) | ✅ | ✅ |
-| **Frame generation 2× / 3×**: Lossless Scaling (best quality) | – | ✅ |
+| **Frame generation 2× / 3× / 4×**: Lossless Scaling | – | ✅ |
 
 > Lossless Scaling is a paid application on Steam (by THS). lsfg-vk (CC BY-NC-ND 4.0) is a separate open-source project
 > that runs its frame generation on Linux. Neither is included: VeyAmux finds and uses **your own** installation. If only
@@ -623,7 +628,7 @@ needed for its own frame generation**, and everything else works without it:
 </p>
 
 ### Frame generation
-- **Lossless Scaling** *Fixed 2×*, *3×* and *4×* (a 30 fps game at 120) through lsfg-vk, for VeyAmux's window only. VeyAmux finds Lossless
+- **Lossless Scaling** *Auto*, *Fixed 2×*, *3×* and *4×* (a 30 fps game at 120) through lsfg-vk, for VeyAmux's window only. VeyAmux finds Lossless
   Scaling in all Steam libraries (Flatpak included), writes its own lsfg-vk profile and leaves your other lsfg-vk
   settings alone. It has a *performance mode* and an automatic flow scale. If VRR (Adaptive Sync) is on in KDE,
   VeyAmux warns you: lsfg-vk 2 needs a fixed refresh to space its frames evenly.
@@ -836,7 +841,7 @@ an old lsfg-vk 1.x first.
 ### 4. Turn on frame generation
 
 VeyAmux's own frame generation (**2× to 4×** under *VeyAmux*) is on from the start. To use Lossless Scaling instead, open
-the menu (**P**) and under *Frame generation* choose **Fixed 2×**, **3×** or **4×**. If
+the menu (**P**) and under *Frame generation* choose **Auto** or **Fixed 2×**, **3×** or **4×**. If
 the menu shows *Restart now*, press it. With Lossless Scaling, the status box should say **"Active through lsfg-vk"**.
 
 **Refresh rate:** lsfg-vk has no frame pacing, so set the display to the result. 60 fps × 2 = 120 fps needs a 120 Hz
@@ -851,6 +856,7 @@ display. Turn VRR / adaptive sync off for VeyAmux.
 | "lsfg-vk is not installed" or an old 1.x | Press *Install lsfg-vk 2* in the menu, or install it by hand (step 3) and run `lsfg-vk-cli healthcheck`. |
 | Frame generation turned off after a crash | Press *Try again* in the menu. To start without lsfg-vk: `VEYAMUX_LSFG=0 ./VeyAmux-x86_64.AppImage` |
 | Motion does not look smoother | The display's refresh rate must match (see step 4). Log: `~/.config/VeyAmux/lsfg-vk.log` |
+| A lot of ghosting with Lossless Scaling | Update to 2.7. Choose *LSFG 4.0* and *Motion detail* 100 %, turn off *Anti-flicker* and temporal *Noise reduction* (they mix in the pictures before), and use NIS or SGSR for upscaling. With a 30 fps game, turn on *Even out frame pacing*. |
 | Lossless Scaling stutters or the picture seems to come and go | Turn VRR off (KDE: *Display & Monitor → Adaptive sync: Never*); VeyAmux warns when it is on. With a game locked to 30 fps, also turn on *Even out frame pacing*. |
 | Frame generation stops a few seconds after the mouse stops (Steam Big Picture / SteamOS) | Fixed in 1.8: VeyAmux keeps the pointer alive in gamescope while frame generation runs. To turn it off: `VEYAMUX_GAMESCOPE_KEEPALIVE=0`. |
 | The delay is high with 4K NV12 | Mostly USB transfer, see [Latency](#latency). Choose 1080p NV12 for the least delay, or run *Find the best signal* under Capture (C). |

@@ -428,9 +428,11 @@ Item {
         color: Theme.toast; border.color: lib.noteError && games.busy === "" ? Theme.warn : Theme.accentLine
         Row {
             id: busyRow; anchors.centerIn: parent; spacing: 10 * lib.k
-            Image { visible: !lib.isMedia && games.busy !== ""; source: "icons/spinner.svg"; width: 18 * lib.k; height: width; sourceSize: Qt.size(36, 36)
+            // (its own id: "parent" in the animation is the page's parent, always visible, so it turned for ever and every
+            // turn was a frame shown again, also under a game: Lossless Scaling then works from copies)
+            Image { id: busySpin; visible: !lib.isMedia && games.busy !== ""; source: "icons/spinner.svg"; width: 18 * lib.k; height: width; sourceSize: Qt.size(36, 36)
                 anchors.verticalCenter: parent.verticalCenter
-                RotationAnimation on rotation { from: 0; to: 360; duration: 900; loops: Animation.Infinite; running: parent.visible } }
+                RotationAnimation on rotation { from: 0; to: 360; duration: 900; loops: Animation.Infinite; running: busySpin.visible } }
             Text {
                 anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; font.pixelSize: 14 * lib.k
                 color: lib.noteError && games.busy === "" ? Theme.warn : Theme.text

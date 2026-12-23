@@ -9,7 +9,7 @@ Column {
 
     readonly property string ls: player.lsfgState
     readonly property bool lsUsable: ls === "active" || ls === "ready"
-    readonly property bool lsMode: [2, 3, 8].indexOf(player.frameGenMode) >= 0   // Lossless Scaling 2x / 3x / 4x
+    readonly property bool lsMode: [2, 3, 8, 9].indexOf(player.frameGenMode) >= 0   // Lossless Scaling 2x / 3x / 4x / Auto
 
     component Option: Rectangle {
         id: opt
@@ -88,6 +88,7 @@ Column {
     }
 
     Text { font.family: Theme.font; text: "Lossless Scaling"; color: Theme.label; font.pixelSize: 16; font.weight: Font.Medium; topPadding: 4 }
+    Option { mode: 9; usable: root.lsUsable; title: tr("lsAuto"); detail: tr("lsAutoHint") }
     Option { mode: 2; usable: root.lsUsable; title: tr("lsFixed"); detail: tr("lsFixedHint") }
     Option {
         mode: 3; usable: root.lsUsable; title: tr("ls3x")

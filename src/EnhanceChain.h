@@ -24,9 +24,9 @@ namespace veyamux {
 // in-app frame generation (AMD FSR 3.1, later RIFE) and are read as LsfgFixed.
 // Lossless Scaling 2x / 3x / 4x (lsfg-vk), or AMD FSR 3.1 frame generation inside VeyAmux (free, live capture only)
 // Afmf: the afmf-linux Vulkan layer (an open-source AFMF-like frame generation, installed by the user; test builds)
-enum class FrameGenMode { Off = 0, LsfgFixed = 2, LsfgFixed3 = 3, FsrFree = 5, Afmf = 6, VeyAmux = 7, LsfgFixed4 = 8 };   // 7: VeyAmux's own (2x-4x)
-// Lossless Scaling's multiplier of a mode; 0: not Lossless Scaling
-constexpr int lsfgMult(FrameGenMode m) { return m == FrameGenMode::LsfgFixed ? 2 : m == FrameGenMode::LsfgFixed3 ? 3 : m == FrameGenMode::LsfgFixed4 ? 4 : 0; }
+enum class FrameGenMode { Off = 0, LsfgFixed = 2, LsfgFixed3 = 3, FsrFree = 5, Afmf = 6, VeyAmux = 7, LsfgFixed4 = 8, LsfgAuto = 9 };   // 7: VeyAmux's own (2x-4x)
+// Lossless Scaling's multiplier of a mode; 0: not Lossless Scaling (Auto: the least, see PlayerBridge::lsfgWanted)
+constexpr int lsfgMult(FrameGenMode m) { return m == FrameGenMode::LsfgFixed || m == FrameGenMode::LsfgAuto ? 2 : m == FrameGenMode::LsfgFixed3 ? 3 : m == FrameGenMode::LsfgFixed4 ? 4 : 0; }
 // Denoisers (run first, on the source-size linear image, before FXAA/upscaling/sharpening).
 enum class Denoise { Off = 0, Spatial = 1, Temporal = 2, Both = 3 };
 // Upscaling method used when scale > 1. AmdFsr3 falls back to SGSR if FidelityFX cannot run.

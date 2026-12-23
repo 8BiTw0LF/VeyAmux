@@ -49,6 +49,8 @@ QString logSummary(bool* loaded);
 // flowScale: lsfg-vk's flow resolution (Lossless Scaling recommends 50 % at 4K, 75 % at 1440p, 100 % at 1080p).
 // The chosen model: "auto" (lsfg-vk's default: LSFG 4.0, else 3.1), "4" or "3".
 QString modelSetting();
+// What VeyAmux's window sends to the screen, for lsfg-vk 2.1's colour settings: -1 SDR, 0 HDR10 (PQ), 1 scRGB. Used by writeConfig.
+void setOutputHdr(int mode);
 // Performance mode exists only in LSFG 3.1; lsfg-vk 2.0 has nothing else.
 bool performanceAllowed(const Detection& d, const QString& model);
 bool writeConfig(const Detection& d, int multiplier, bool performanceMode, double flowScale, QString* error = nullptr);

@@ -1094,7 +1094,7 @@ void PlayerBridge::loadSettings() {
     // Default since 2.5: VeyAmux's own frame generation (7). The old in-app modes (1 AMD FSR / RIFE, 4 RIFE + Lossless
     // Scaling) become Lossless Scaling 2x; AMD FSR 3.1.6 frame generation (5, removed in 2.5) becomes VeyAmux's own.
     {
-        int fg = std::clamp(q.value("enh/frameGenMode", 7).toInt(), 0, 8);
+        int fg = std::clamp(q.value("enh/frameGenMode", 7).toInt(), 0, 9);
         if (fg == 1 || fg == 4) fg = 2;
         if (fg == 5) fg = 7;
         s_.frameGen = veyamux::FrameGenMode(fg);
@@ -1146,6 +1146,11 @@ void PlayerBridge::updateOutputFps(uint64_t shownTotal) {
     if (dt < 1000) return;
     const double fps = double(shownTotal - fpsCount_) * 1000.0 / double(dt);
     fpsT0_ = now; fpsCount_ = shownTotal;
+    // the window against the pictures: more windows than pictures means the same picture is shown again (Lossless Scaling
+    // then makes its frames from copies). In the report.
+    const uint64_t drawn = windowDrawn_.load();
+    windowFps_ = double(drawn - windowDrawn0_) * 1000.0 / double(dt);
+    windowDrawn0_ = drawn;
     const double old = outFps_;
     outFps_ = engine_.playing() ? fps : 0.0;
     if (qEnvironmentVariableIsSet("VEYAMUX_DEBUG_FPS")) qInfo("output fps %.1f (playing %d)", fps, int(engine_.playing()));
@@ -1234,7 +1239,7 @@ void PlayerBridge::checkHighRate() {
             if (!c.staticPicture && c.contentFps > 5.0) rate = share ? c.contentFps : std::min(rate, c.contentFps);
     }
     // (VeyAmux's 3x / 4x lower themselves to what the display shows, so only 2x can be too much)
-    const double mult = std::max(2, veyamux::lsfgMult(s_.frameGen));
+    const double mult = std::max(2, lsfgWanted());
     const double hz = std::max(30.0, displayHz());
     const bool high = live && rate * mult > 1.5 * hz;
     const bool low = !live || rate * mult < 1.3 * hz;
@@ -1478,7 +1483,7 @@ void PlayerBridge::setUpscaler(int v) {
 void PlayerBridge::setFxaa(bool v) { s_.fxaa = v; applyEnhance(); }
 void PlayerBridge::setDeflicker(bool v) { s_.deflicker = v; applyEnhance(); }
 void PlayerBridge::setFrameGenMode(int v) {
-    v = std::clamp(v, 0, 8);
+    v = std::clamp(v, 0, 9);
     if (v == 1 || v == 4) v = 2;
     if (v == 5) v = 7;   // (AMD FSR 3.1.6 frame generation was removed in 2.5)
     const bool wasLs = s_.lsfgFg();
@@ -1487,7 +1492,7 @@ void PlayerBridge::setFrameGenMode(int v) {
     { QSettings q; q.setValue("enh/frameGenMode", v); }
     if (lsfgActive_ && isLs) {
         // lsfg-vk hot-reloads its config: 2x <-> 3x <-> 4x changes while it runs
-        lsfgMultiplier_ = veyamux::lsfgMult(s_.frameGen);
+        lsfgMultiplier_ = lsfgWanted();
         lsfg::writeConfig(lsfg_, lsfgMultiplier_, lsfgPerformance_, lsfgFlowScale());
     }
     applyEnhance();
@@ -2216,7 +2221,11 @@ double PlayerBridge::lsfgFlowScale() const {
     // its whole pipeline (seen in user logs when the window was resized/maximised).
     const QScreen* sc = window_ && window_->screen() ? window_->screen() : QGuiApplication::primaryScreen();
     const int h = sc ? int(sc->size().height() * sc->devicePixelRatio()) : 1080;
-    return lsfg::flowScaleFor(h > 0 ? h : 1080);
+    double f = lsfg::flowScaleFor(h > 0 ? h : 1080);
+    // Auto: a 30 fps game leaves twice the time per picture and moves twice as far between them, so the motion is looked at
+    // more finely (1.5 x the size, 2.25 x the pixels: about the load of a 60 fps game)
+    if (lsfg::flowSetting() == 0 && lsfgSlow_) f = std::min(1.0, f * 1.5);
+    return f;
 }
 
 void PlayerBridge::setLsfgPerformance(bool v) {
@@ -2245,7 +2254,20 @@ void PlayerBridge::updateLsfgMultiplier() {
     if (!lsfgActive_) return;
     // only 2 to 4: lsfg-vk 2 refuses 1 (it cannot pause; turning it off restarts VeyAmux, see setFrameGenMode)
     if (!s_.lsfgFg()) return;
-    const int m = veyamux::lsfgMult(s_.frameGen);
+    // The game's rate decides Auto's multiplier (whole numbers only: a mix of 2x and 3x ghosts more) and how finely the
+    // motion is looked at. lsfg-vk builds its pipeline again when either changes, so only after 3 steady seconds.
+    if (engine_.isOpen()) {
+        const double base = frameGenBaseFps();
+        if (base > 20.0 && !(engine_.isLive() && engine_.liveContent().staticPicture)) {
+            const int mult = std::clamp(int(displayHz() / base + 0.2), 2, 4);
+            const bool slow = base < (lsfgSlow_ ? 38.0 : 35.0);
+            const int want = mult * 2 + (slow ? 1 : 0);
+            lsfgRateTicks_ = want == lsfgRateWant_ ? lsfgRateTicks_ + 1 : 0;
+            lsfgRateWant_ = want;
+            if (lsfgRateTicks_ == 30) { lsfgAutoMult_ = mult; lsfgSlow_ = slow; }
+        }
+    }
+    const int m = lsfgWanted();
     const double flow = lsfgFlowScale();
     if (m == lsfgMultiplier_ && flow == lastFlow_ && QFileInfo::exists(lsfg::configPath())) return;
     lastFlow_ = flow;

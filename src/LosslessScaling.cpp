@@ -184,6 +184,9 @@ double recommendedFlowScale(int outputHeight) {
     return 1.0;
 }
 
+namespace { int g_outputHdr = -1; }
+void setOutputHdr(int mode) { g_outputHdr = mode; }
+
 int flowSetting() {
     const int p = QSettings().value("lsfg/flow", 0).toInt();
     return p == 50 || p == 75 || p == 100 ? p : 0;
@@ -225,6 +228,9 @@ bool writeConfig(const Detection& d, int multiplier, bool performanceMode, doubl
        << "performance_mode = " << (performanceMode && performanceAllowed(d, model) ? "true" : "false") << "\n";
     // no "model" line: lsfg-vk takes LSFG 4.0 and falls back to 3.1 when the DLL lacks its shaders
     if (d.lsfg4 && model != "auto") ts << "model = \"" << (model == "4" ? "lsfg-4.0" : "lsfg-3.1") << "\"\n";
+    if (d.lsfg4 && g_outputHdr >= 0)   // (lsfg-vk cannot see this by itself and takes sRGB)
+        ts << "color_space = \"" << (g_outputHdr == 1 ? "scrgb" : "hdr10") << "\"\n"
+           << "transfer_function = \"" << (g_outputHdr == 1 ? "linear" : "pq") << "\"\n";
     // Rewrite in place (not via rename) so lsfg-vk's file watcher keeps seeing the same file and hot-reloads it.
     QFile f(path);
     if (f.exists()) {
