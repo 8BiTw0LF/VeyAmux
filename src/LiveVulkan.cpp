@@ -19,9 +19,13 @@ LiveVulkan::LiveVulkan(QQuickWindow* window, VkContext* ctx, const QString& shad
     : QObject(parent), win_(window), ctx_(ctx), chain_(std::make_unique<EnhanceChain>(*ctx, shaderDir.toStdString())) {
     connect(window, &QQuickWindow::beforeRendering, this, &LiveVulkan::onBeforeRendering, Qt::DirectConnection);
     window->installEventFilter(this);
+    fgThread_ = std::thread([this] { pthread_setname_np(pthread_self(), "vx-fgpace"); fgLoop(); });
 }
 
 LiveVulkan::~LiveVulkan() {
+    { std::lock_guard l(fgM_); fgQuit_ = true; }
+    fgCv_.notify_all();
+    if (fgThread_.joinable()) fgThread_.join();
     streamQuit_ = true;
     if (streamThread_.joinable()) streamThread_.join();
 }
@@ -175,7 +179,9 @@ void LiveVulkan::resetGpuSums() { if (chain_) chain_->resetGpuSums(); }
 veyamux::FsrFrameGen::Parts LiveVulkan::fgParts() const { return chain_ ? chain_->fgParts() : veyamux::FsrFrameGen::Parts{}; }
 
 bool LiveVulkan::eventFilter(QObject* o, QEvent* e) {
-    if (e->type() != QEvent::UpdateRequest || o != win_ || !pictureOnly_ || !active_.load()) return QObject::eventFilter(o, e);
+    // Also for VeyAmux's own frame generation at one frame per refresh: a drawing without a new frame would take a refresh.
+    if (e->type() != QEvent::UpdateRequest || o != win_ || !(pictureOnly_ || fgPacing_ == 1) || !active_.load()) return QObject::eventFilter(o, e);
+    if (followNow_) { heldUpdate_ = false; return false; }
     constexpr int kWaitMs = 70;   // (24 fps: a picture every 42 ms)
     {
         std::lock_guard l(m_);
@@ -209,6 +215,27 @@ void LiveVulkan::requestFrame() {
     QCoreApplication::postEvent(win_, new QEvent(QEvent::UpdateRequest), Qt::HighEventPriority);
 }
 
+void LiveVulkan::fgLoop() {
+    std::unique_lock l(fgM_);
+    while (!fgQuit_) {
+        if (!fgArmed_) { fgCv_.wait(l); continue; }
+        const auto at = fgAt_;
+        if (std::chrono::steady_clock::now() < at) { fgCv_.wait_until(l, at); continue; }   // (may have been moved meanwhile)
+        fgArmed_ = false;
+        l.unlock();
+        followNow_ = true;
+        requestFrame();
+        l.lock();
+    }
+}
+
+// Render thread: the next in-between / real frame is shown at realDue_ (one per refresh: at once, the refresh paces them).
+void LiveVulkan::scheduleFollowUp() {
+    if (fgPacing_ == 1) { followNow_ = true; requestFrame(); return; }
+    { std::lock_guard l(fgM_); fgAt_ = realDue_; fgArmed_ = true; }
+    fgCv_.notify_one();
+}
+
 void LiveVulkan::onBeforeRendering() {
     if (!active_.load()) return;
     bool fresh = false, isNew = false;
@@ -216,7 +243,13 @@ void LiveVulkan::onBeforeRendering() {
     {
         std::lock_guard l(m_);
         s = settings_;
-        if (hasNew_) {
+        // by the clock, the last frame of the picture before may still be waiting when the next picture comes: it is shown
+        // first (it is due now), the new picture right after it
+        const bool lastFirst = hasNew_ && fgPacing_ == 2 && !mailbox_.reset && chain_->fgLastPending() &&
+                               std::chrono::steady_clock::now() + std::chrono::microseconds(fgStepUs_) >= realDue_;
+        if (lastFirst) {
+            realDue_ = {};
+        } else if (hasNew_) {
             isNew = true;
             std::swap(current_, mailbox_);
             mailbox_.hold.reset(); mailbox_.ext = nullptr;   // the picture before is not drawn again: its buffer goes back
@@ -237,14 +270,16 @@ void LiveVulkan::onBeforeRendering() {
             auto* cb = static_cast<VkCommandBuffer*>(rif->getResource(win_, QSGRendererInterface::CommandListResource));
             if (cb && *cb) chain_->recordShowReal(*cb);
             win_->endExternalCommands();
-            noteShown();
+            followNow_ = false;
+            fgShownAt_ += std::chrono::microseconds(fgStepUs_);
+            noteShown(fgPacing_ == 1 ? fgShownAt_ : std::chrono::steady_clock::now());
             if (chain_->fgShowRealPending()) {   // 3x / 4x: one more after this
-                realDue_ += std::chrono::microseconds(fgStepUs_);
-                const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(realDue_ - std::chrono::steady_clock::now()).count();
-                QMetaObject::invokeMethod(this, [this, ms = int(std::max<long long>(1, left - 1))] {
-                    QTimer::singleShot(ms, Qt::PreciseTimer, this, [this] { poke(); });
-                }, Qt::QueuedConnection);
+                realDue_ += std::chrono::microseconds(fgPacing_ == 1 ? 0 : fgStepUs_);
+                scheduleFollowUp();
             }
+            bool waiting;
+            { std::lock_guard l(m_); waiting = hasNew_; }
+            if (waiting && !chain_->fgShowRealPending()) requestFrame();
         }
         return;
     }
@@ -347,22 +382,33 @@ void LiveVulkan::onBeforeRendering() {
                                      chain_->upError().empty() ? "" : ", upscaling error: ", chain_->upError().c_str());
     }
     publish(realHandle, int(real.width), int(real.height), recreated, isNew);
+    followNow_ = false;
+    { std::lock_guard l(fgM_); fgArmed_ = false; }
     if (chain_->fgShowRealPending()) {
-        // show the real frame half a capture interval after the generated one (3x / 4x: the in-between frames and then
-        // the real one a third / quarter apart)
+        // The in-between frames and then the real one, evenly spaced. Two ways:
+        // 1: VSync is on and together they fill the screen's refreshes (30 fps x 4 on 120 Hz): all are handed over at once
+        //    and the screen takes one per refresh, as lsfg-vk does. Nothing is more even than the screen's own clock.
+        // 2: by VeyAmux's clock. The first frame is only on screen when the GPU has made it, and the others are ready
+        //    then too: they are timed from that moment, not from now, or the first two would come close together.
         const int n = chain_->fgFramesPerReal();
-        const int halfUs = int(std::clamp(frameMs * 1000.0 / n, 3000.0, 30000.0));
-        fgStepUs_ = halfUs;
-        realDue_ = tEnd + std::chrono::microseconds(halfUs);
-        QMetaObject::invokeMethod(this, [this, ms = std::max(1, halfUs / 1000 - 1)] {
-            QTimer::singleShot(ms, Qt::PreciseTimer, this, [this] { poke(); });
-        }, Qt::QueuedConnection);
+        const double hz = (win_->screen() && win_->screen()->refreshRate() > 20.0) ? win_->screen()->refreshRate() : 60.0;
+        const double gpuMs = std::clamp(double(chain_->gpuMs()), 0.0, frameMs * 0.85);
+        fgPacing_ = vsync_ && double(n) > hz * frameMs / 1000.0 - 0.3 ? 1 : 2;
+        // (by the clock all must be out before the next picture takes the GPU: closer together when it needs long)
+        const double left = (frameMs * 0.96 - gpuMs - 1.0) / (n - 1);
+        const int stepUs = int(std::clamp((fgPacing_ == 1 ? frameMs / n : std::min(frameMs / n, left)) * 1000.0, 1000.0, 30000.0));
+        fgStepUs_ = stepUs;
+        fgShownAt_ = tEnd;
+        realDue_ = fgPacing_ == 1 ? tEnd : tEnd + std::chrono::microseconds(int64_t(gpuMs * 1000.0) + stepUs);
+        scheduleFollowUp();
+    } else {
+        fgPacing_ = 0;
     }
 }
 
-void LiveVulkan::noteShown() {
+void LiveVulkan::noteShown(std::chrono::steady_clock::time_point at) {
     ++shown_;
-    const double t = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    const double t = std::chrono::duration<double, std::milli>(at.time_since_epoch()).count();
     std::lock_guard l(timesM_);
     shownTimes_.push_back(t);
     while (shownTimes_.size() > 600) shownTimes_.pop_front();

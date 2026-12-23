@@ -356,6 +356,11 @@ int main(int argc, char** argv) {
             qunsetenv("QSG_NO_VSYNC");
             qInfo("VSync on for Lossless Scaling");
         }
+        // The same for VeyAmux's own frame generation: without it two frames can fall into one refresh, and one is lost.
+        if (fgMode == 7 && !lsfgEnabled && qEnvironmentVariable("VEYAMUX_VSYNC") != "0") {
+            qunsetenv("QSG_NO_VSYNC");
+            qInfo("VSync on for frame generation");
+        }
     }
     const bool hdrOutSetting = !probing && QSettings().value("enh/hdrOut", false).toBool() && qEnvironmentVariable("VEYAMUX_HDR_OUT") != "0";
     bool hdrOutRequested = hdrOutSetting;
@@ -538,6 +543,7 @@ int main(int argc, char** argv) {
         win->setGraphicsDevice(QQuickGraphicsDevice::fromDeviceObjects(vkCtx->physical(), vkCtx->device(), int(vkCtx->queueFamily()), 0));
         live = std::make_unique<LiveVulkan>(win, vkCtx.get(), findShaderDir());
         std::string err;
+        live->setVsync(!qEnvironmentVariableIsSet("QSG_NO_VSYNC"));
         if (live->init(err)) { player.setLiveVulkan(live.get()); player.setGpuDevice(QString::fromStdString(vkCtx->deviceName())); }
         else { qWarning("Zero-copy live path disabled: %s", err.c_str()); live.reset(); }
         player.setLowLatency(new LowLatency(win, vkCtx.get(), lowLatencyLayer, &player));

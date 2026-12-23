@@ -333,6 +333,14 @@ og falder tilbage til 3.1. Performance mode findes kun i 3.1 og er derfor låst,
 4K, 75 % ved 1440p og 100 % derunder. lsfg-vk bruger altid det grafikkort, VeyAmux selv tegner på. Statuslinjen under
 frame generation viser model, multiplikator og flow fra lsfg-vk's log ("Default" = Auto).
 
+**Rytmen i VeyAmux' egen frame generation (2.7):** `LiveVulkan::scheduleFollowUp`. (1) VSync er til, og mellembilleder +
+spilbillede fylder skærmens opdateringer (30 × 4 på 120 Hz): alle afleveres straks, og FIFO viser ét pr. opdatering (samme
+princip som lsfg-vk, hvis eneste pacing er VSync). `eventFilter` holder tegninger uden nyt billede tilbage, for de ville tage
+en opdatering. (2) Ellers VeyAmux' ur: tråden `vx-fgpace` med absolutte tider regnet fra, hvornår GPU'en er færdig. Før blev
+de følgende billeder bestilt med en GUI-timer og `QQuickWindow::update()`, som på Wayland venter på compositorens ur, og uden
+VSync kunne to billeder ramme samme opdatering. Rapporten: "Frame generation pacing: ...". Slås frame generation til i et
+VeyAmux, der startede uden, bruges (2) uden VSync til næste start.
+
 **Nyt indhold ved billedkanten (2.7):** det, der lige er kommet ind, fandtes ikke i forrige billede. `LxLkLevel` giver en
 vektor, der peger ud af forrige billede, tilliden 0, så `LxMvFill` giver den naboernes bevægelse; `LxMvSelect` og `LxInterp`
 søger ikke efter andre kandidater dér, og MihawkGens billede blandes ikke ind. Målt med en drejende stenflade (90 px pr.

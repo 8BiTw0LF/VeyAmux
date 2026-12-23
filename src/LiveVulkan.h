@@ -17,6 +17,7 @@
 #include <chrono>
 #include <memory>
 #include <mutex>
+#include <condition_variable>
 
 class QQuickWindow;
 
@@ -55,6 +56,11 @@ public:
     // new one, and a copy spoils the frames in between). What changes in the menus waits for the next picture; when none
     // has come for a while (a pause, a still menu) the window is drawn as usual.
     void setPictureOnly(bool on) { pictureOnly_ = on; }
+    // The window is shown with VSync (FIFO: every picture handed over gets a refresh of its own, none is replaced).
+    void setVsync(bool on) { vsync_ = on; }
+    bool vsync() const { return vsync_.load(); }
+    // how the in-between frames are shown: 0 no frame generation, 1 one per refresh, 2 by VeyAmux's clock
+    int fgPacing() const { return fgPacing_.load(); }
     bool eventFilter(QObject* o, QEvent* e) override;   // on the window
     void setLayered(bool on) { layered_ = on; }   // the picture goes through a layer (HDR output): see drawWanted
     void setActive(bool on);
@@ -127,15 +133,27 @@ private:
     std::atomic<uint64_t> seq_{0};        // bumps for every real frame rendered
     std::atomic<uint64_t> lastHandle_{0};
     std::atomic<uint64_t> shown_{0};
-    void noteShown();
+    void noteShown(std::chrono::steady_clock::time_point at = std::chrono::steady_clock::now());
     mutable std::mutex timesM_;
     std::deque<double> shownTimes_;
     std::mutex sinkM_;
     std::function<void(QImage, int)> sink_;
     std::function<void(veyamux::EnhanceChain::RecFrame&&)> recSink_;
     std::function<void(QImage)> shotCb_;
-    int fgStepUs_ = 8000;   // 3x / 4x: between the frames shown
-    std::chrono::steady_clock::time_point realDue_{};   // FSR frame generation: when the real frame is shown
+    int fgStepUs_ = 8000;   // between the frames shown
+    std::chrono::steady_clock::time_point realDue_{};   // frame generation: when the next in-between / real frame is shown
+    // Showing the frames after the first (3x / 4x: the other in-between frames, then the real one). Render thread sets the
+    // time, the pacer thread asks for the drawing then: not a GUI timer (whole milliseconds, behind other events) and not
+    // QQuickWindow::update() (on Wayland it waits for the compositor's clock).
+    std::atomic<bool> vsync_{false}, followNow_{false};
+    std::atomic<int> fgPacing_{0};
+    std::thread fgThread_;
+    std::mutex fgM_;
+    std::condition_variable fgCv_;
+    bool fgQuit_ = false, fgArmed_ = false;
+    std::chrono::steady_clock::time_point fgAt_{}, fgShownAt_{};
+    void fgLoop();
+    void scheduleFollowUp();
     std::thread streamThread_;
     std::atomic<bool> streamQuit_{false};
     void streamLoop();

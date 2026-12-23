@@ -136,6 +136,7 @@ public:
     // and the real one half a frame later (recordShowReal).
     const ImageRes& liveDisplay() const { return fgActive_ ? disp_ : out8_; }
     bool fgShowRealPending() const { return fgActive_ && fgRealPending_; }
+    bool fgLastPending() const { return fgShowRealPending() && fgNextExtra_ >= fgExtraN_; }   // only the real one is left
     // frames shown per real one now (2 = one generated; 3, 4 with VeyAmux's own); the caller spaces them evenly and
     // calls recordShowReal() for each after the first, the last being the real frame
     int fgFramesPerReal() const { return fgActive_ ? 2 + fgExtraN_ : 2; }

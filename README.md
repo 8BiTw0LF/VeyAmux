@@ -857,6 +857,7 @@ display. Turn VRR / adaptive sync off for VeyAmux.
 | Frame generation turned off after a crash | Press *Try again* in the menu. To start without lsfg-vk: `VEYAMUX_LSFG=0 ./VeyAmux-x86_64.AppImage` |
 | Motion does not look smoother | The display's refresh rate must match (see step 4). Log: `~/.config/VeyAmux/lsfg-vk.log` |
 | A lot of ghosting with Lossless Scaling | Update to 2.7. Choose *LSFG 4.0* and *Motion detail* 100 %, turn off *Anti-flicker* and temporal *Noise reduction* (they mix in the pictures before), and use NIS or SGSR for upscaling. With a 30 fps game, turn on *Even out frame pacing*. |
+| VeyAmux's own frame generation is not smooth | Restart VeyAmux with frame generation on (it then uses VSync), and pick the multiplier that fills your screen: 4× for 30 fps on 120 Hz, 2× for 60 fps. |
 | The corners look torn when the camera turns, with Lossless Scaling | Lossless Scaling has to guess what is just coming into the picture, more so from 30 fps. Choose **VeyAmux** 4× under Frame generation instead: it handles the edges since 2.7. |
 | Lossless Scaling stutters or the picture seems to come and go | Turn VRR off (KDE: *Display & Monitor → Adaptive sync: Never*); VeyAmux warns when it is on. With a game locked to 30 fps, also turn on *Even out frame pacing*. |
 | Frame generation stops a few seconds after the mouse stops (Steam Big Picture / SteamOS) | Fixed in 1.8: VeyAmux keeps the pointer alive in gamescope while frame generation runs. To turn it off: `VEYAMUX_GAMESCOPE_KEEPALIVE=0`. |

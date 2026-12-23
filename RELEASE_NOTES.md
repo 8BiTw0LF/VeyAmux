@@ -20,6 +20,10 @@
   [@bnp800](https://github.com/bnp800) ([#7](https://github.com/8BiTw0LF/VeyAmux/pull/7)).
 
 ### Fixes
+- **VeyAmux's own frame generation runs much more evenly.** Its frames reached the screen in clumps (measured in a
+  recording of a 30 fps game at 4×), and some were lost. They are now shown one per screen refresh when they fill the
+  screen (30 fps × 4 on 120 Hz), the way lsfg-vk does it, and otherwise by a precise clock that counts in the GPU's time.
+  VSync is on for this (VeyAmux starts with it when frame generation is on); `VEYAMUX_VSYNC=0` turns it off.
 - **VeyAmux's own frame generation: clean picture edges when the camera turns.** What comes into the picture was not in
   the frame before, and its motion was guessed: the ground in the corners looked torn in the in-between frames. It now
   moves with its surroundings (2×, 3× and 4×; FSR 3.1 frame generation gains too).

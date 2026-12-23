@@ -216,6 +216,8 @@ QString PlayerBridge::perfReport() {
          + QString(", protected areas %1").arg(s_.hudZoneCount);
     if (engine_.isOpen())
         r << QString("Window: shown %1 times a second for %2 new pictures (the last second; the open menu and F3 add some)").arg(windowFps_, 0, 'f', 1).arg(outFps_, 0, 'f', 1);
+    if (liveVulkanActive() && liveVk_->fgPacing())
+        r << QString("Frame generation pacing: %1, VSync %2").arg(liveVk_->fgPacing() == 1 ? "one frame per refresh" : "VeyAmux's clock").arg(liveVk_->vsync() ? "on" : "off (restart VeyAmux with frame generation on)");
     r << QString("Keep the screen on: %1%2").arg(keepAwake() ? "on" : "off").arg(awake_.active() ? " (held: " + awake_.how() + ")" : "");
     r << "HDR: capture peak " + QString::number(int(s_.hdrPeak)) + " nits, output " + (hdrOutputActive() ? "on" : "off");
     if (liveVulkanActive()) {
