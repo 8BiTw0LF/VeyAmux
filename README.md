@@ -28,12 +28,20 @@
 
 ## New in 2.7
 
-**A start screen of its own for every theme, LSFG 4.0 and 4× with Lossless Scaling, and a safer netplay.**
+**Smoother and cleaner frame generation, LSFG 4.0 and 4× with Lossless Scaling, a start screen of its own for every theme,
+and a safer netplay.**
 
 <p align="center">
   <img src="docs/images/themes.jpg" width="900" alt="VeyAmux's start screen in its four themes: Vice with neon signs in front of a sunset street, Code as a green terminal with a numbered list, Inferno with tall banners over a fire, and Retro with four game cartridges on beige plastic">
 </p>
 
+- **VeyAmux's own frame generation (free, 2× to 4×):**
+  - **Much smoother:** when its frames fill the screen (a 30 fps game at 4× on 120 Hz, a 60 fps game at 2×), every frame
+    gets exactly one screen refresh. Before, they could come in clumps, and some were lost. On other screens a precise
+    clock spaces them. It uses VSync for this.
+  - **Clean picture edges when the camera turns:** what is just coming into the picture now moves with its surroundings.
+    Before, the ground in the corners could look torn. Measured on a turning test scene at 4× against the true frames,
+    the lower edge went from 36.1 to 42.2 dB (PSNR, higher is better).
 - **Themes:** the start screen has its own layout in each theme: neon signs (Vice), a terminal (Code), banners over the
   fire (Inferno) and game cartridges (Retro). The text now reads on every background, and everything fits in a small
   window.
@@ -396,7 +404,7 @@ folder, and makes it look better on your graphics card. It can:
 
 - **upscale and sharpen** the picture with NVIDIA Image Scaling (NIS), Snapdragon Game Super Resolution (SGSR), AMD FSR 3.1.6 or AMD FSR 4 (AI upscaling, a free add-on);
 - **remove noise**, grain and compression blocks, **calm flickering** detail, and smooth edges with FXAA, SMAA or FSR 3.1.6 TAA;
-- **double, triple or quadruple the frame rate** for free with VeyAmux's own frame generation, or with Lossless Scaling (switch between them in the menu);
+- **double, triple or quadruple the frame rate** for free with VeyAmux's own frame generation, or with Lossless Scaling and LSFG 4.0 (switch between them in the menu);
 - **handle HDR**: tone-map HDR games for an SDR screen, or send real HDR to an HDR screen;
 - **look like an old TV** with *Retro TV* (curved CRT glass, scanlines and phosphor stripes), or show retro games with
   **pixel-perfect** sharp, square pixels;
@@ -636,7 +644,8 @@ needed for its own frame generation**, and everything else works without it:
   cards and every other source). The motion is found from the pictures alone, per pixel; 3× and 4× share one motion
   estimate and come down by themselves to what the screen shows. About 3 ms per generated 4K frame on an RX 9070 XT,
   2.5× less than the AMD FSR 3.1.6 frame generation it replaced in 2.5 (see [New in 2.5](#new-in-25)). The real frame is
-  shown half a frame later (a third / a quarter at 3× / 4×). *Lock the HUD* keeps still text, maps and gauges from
+  shown half a frame later (two thirds / three quarters at 3× / 4×). When the frames fill the screen's refreshes (30 fps × 4
+  on 120 Hz) each gets one refresh, with VSync; otherwise VeyAmux's own clock spaces them. *Lock the HUD* keeps still text, maps and gauges from
   warping in the generated frames. **Protected areas** (up to four, drawn on the picture or picked from the corners
   and a bottom strip) keep the real frame there, for a minimap, health bars or subtitles that the HUD lock does not
   catch. It sits next to the Lossless Scaling modes, so you can switch between them.
@@ -777,6 +786,9 @@ VSync and Lossless Scaling, a picture reached the screen **about 2 ms after VeyA
 the capture timestamp for a 4K NV12 signal, and **8 ms for 1080p NV12 upscaled 2× with SGSR** (11.7 ms with FSR 4).
 The quickest way to less delay is a 1080p signal upscaled by VeyAmux, not Anti-Lag: with the graphics card not full
 there is no queue for it to shorten.
+
+Since 2.7, VeyAmux's own frame generation uses VSync too, which can add a little delay. If the least delay matters more to
+you than even motion, start VeyAmux with `VEYAMUX_VSYNC=0`, or turn frame generation off.
 
 The capture card, Lossless Scaling and the display add their own latency on top, as with any capture setup.
 
