@@ -62,6 +62,13 @@ float4 SampleBest(Texture2D<float4> t, float2 p, float2 inv) {
     return sharp >= 2 ? SampleLanczos(t, p, int(sharp)) : SampleSharp(t, p, inv);
 }
 
+// The content at y (motion v) is in both frames. If not, it is just coming into the picture or leaving it: only one
+// frame has it, so comparing the two to find a better vector would pick a wrong one.
+bool InBoth(float2 y, float2 v) {
+    const float2 a = y - tc * v, b = y + tf * v, l = float2(width, height);
+    return all(a >= 0.0) && all(a <= l) && all(b >= 0.0) && all(b <= l);
+}
+
 float Diff(float3 a, float3 b) { const float3 d = abs(a - b); return max(max(d.r, d.g), d.b); }
 
 // a static overlay (HUD) pixel: unchanged for hudThreshold frames in a row (a textured one, see LxStatic). One frame
@@ -128,7 +135,7 @@ void main(uint3 id : SV_DispatchThreadID) {
         // coarse level of the same field (own cell and 4 neighbours). Most pixels stop at the first: when the dense
         // vector already matches both frames well, nothing else is tried.
         float2 best = v; float bestE = MatchCost(y, v, inv);
-        if (bestE > early) {
+        if (bestE > early && InBoth(y, v)) {
             bestE *= sigma;
             uint cw, ch; coarseF.GetDimensions(cw, ch);
             const float2 cinv = 1.0 / float2(cw, ch);
@@ -158,7 +165,7 @@ void main(uint3 id : SV_DispatchThreadID) {
         // bilateral selection: the dense field's vector, its neighbours' and the block flow's compete on how well they
         // match both frames half-way; then as variant 0 with the winner
         float2 best = v; float bestE = MatchCost(y, v, inv);
-        if (bestE > early || q0 == 2.0) {   // (a dense vector that already matches this well is kept)
+        if ((bestE > early && InBoth(y, v)) || q0 == 2.0) {   // (a dense vector that already matches this well is kept)
         bestE *= sigma;   // (sigma < 1: a preference for the dense field)
         uint bw, bh; blocks.GetDimensions(bw, bh);
         const int2 bb = clamp(int2(y / blockPx), int2(0, 0), int2(bw, bh) - 1);
@@ -199,7 +206,7 @@ void main(uint3 id : SV_DispatchThreadID) {
         const bool aIn = all(qc >= 0.0) && all(qc <= lim), bIn = all(y + tf * v >= 0.0) && all(y + tf * v <= lim);
         if (aIn != bIn) c = aIn ? a : b0;
         if (p1 == 1.0) c = a; else if (p1 == 2.0) c = b0; else if (p1 == 3.0) c = lerp(b0, a, tf);   // (tests: one side, plain average)
-        if (q0 >= 3.0) {
+        if (q0 >= 3.0 && aIn == bIn) {   // (content only one frame has: the network guesses there)
             // MihawkGen's own picture here: both frames read along its flow, mixed by its mask
             const float4 f = mhFlow.SampleLevel(linearClamp, y * inv, 0) * float4(q1, q2, q1, q2);
             const float m = 1.0 / (1.0 + exp(-mhMask.SampleLevel(linearClamp, y * inv, 0).x));

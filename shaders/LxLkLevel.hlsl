@@ -17,6 +17,9 @@ static const int R = 3;
 
 float CurL(int2 p) { return cur[clamp(p, int2(0, 0), int2(width, height) - 1)]; }
 float PrevL(float2 p) { return prev.SampleLevel(linearClamp, (p + 0.5) / float2(width, height), 0); }
+// Content that has just come into the picture was outside the previous frame: nothing there can be matched (the border
+// is only repeated), so such a vector gets no confidence and LxMvFill gives the pixel its neighbours' motion.
+bool WasInside(int2 p, float2 v) { const float2 q = float2(p) + 0.5 + v; return all(q >= 0.0) && all(q <= float2(width, height)); }
 float W(int i, int j) { return exp(-0.125 * float(i * i + j * j)); }
 
 [numthreads(8, 8, 1)]
@@ -33,6 +36,8 @@ void main(uint3 id : SV_DispatchThreadID) {
     }
     // iterations == 0: upsample only (very large frames are estimated at half resolution)
     if (iterations == 0) { field[p] = float4(v0, c0, 0); return; }
+
+    if (hasCoarse != 0 && !WasInside(p, v0)) { field[p] = float4(v0, 0, 0); return; }
 
     float I[49]; float2 G[49];
     float gxx = 0, gxy = 0, gyy = 0;
@@ -86,5 +91,6 @@ void main(uint3 id : SV_DispatchThreadID) {
     const float lmin = det / tr;
     const float matchErr = min(err1, err0) / 12.0;   // window weights sum to ~12
     const float conf = (lmin / (lmin + 2e-4)) * exp(-matchErr / 4e-4);
+    if (!WasInside(p, v)) { field[p] = float4(v0, 0, 0); return; }
     field[p] = err1 <= err0 ? float4(v, conf, 0) : float4(v0, 0.5 * conf, 0);
 }

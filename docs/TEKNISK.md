@@ -333,6 +333,11 @@ og falder tilbage til 3.1. Performance mode findes kun i 3.1 og er derfor låst,
 4K, 75 % ved 1440p og 100 % derunder. lsfg-vk bruger altid det grafikkort, VeyAmux selv tegner på. Statuslinjen under
 frame generation viser model, multiplikator og flow fra lsfg-vk's log ("Default" = Auto).
 
+**Nyt indhold ved billedkanten (2.7):** det, der lige er kommet ind, fandtes ikke i forrige billede. `LxLkLevel` giver en
+vektor, der peger ud af forrige billede, tilliden 0, så `LxMvFill` giver den naboernes bevægelse; `LxMvSelect` og `LxInterp`
+søger ikke efter andre kandidater dér, og MihawkGens billede blandes ikke ind. Målt med en drejende stenflade (90 px pr.
+billede, 4×, mod facit): underkanten 36,1 -> 42,2 dB med MihawkGen og 35,1 -> 42,4 uden.
+
 **Kun nye billeder til lsfg-vk (2.7):** lsfg-vk tager hvert vist vindue for et nyt billede. `LiveVulkan::eventFilter` holder
 derfor `UpdateRequest` tilbage, mens Lossless Scaling kører, til der er et nyt billede (højst 70 ms; `VEYAMUX_LSFG_HOLD=0`
 slår det fra). Skjulte bjælker er `visible: false`, og animationer må aldrig køre på en skjult side. Rapporten viser

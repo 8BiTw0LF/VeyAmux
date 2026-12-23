@@ -20,6 +20,9 @@
   [@bnp800](https://github.com/bnp800) ([#7](https://github.com/8BiTw0LF/VeyAmux/pull/7)).
 
 ### Fixes
+- **VeyAmux's own frame generation: clean picture edges when the camera turns.** What comes into the picture was not in
+  the frame before, and its motion was guessed: the ground in the corners looked torn in the in-between frames. It now
+  moves with its surroundings (2×, 3× and 4×; FSR 3.1 frame generation gains too).
 - **Much less ghosting and judder with Lossless Scaling, at 2×, 3× and 4×.** A loading ring on a hidden page, the hidden
   bars and HDR output made VeyAmux draw its window all the time, and lsfg-vk took every one of those frames for a new
   picture: many in-between frames were made from copies. The window is now drawn once per new picture, and menus

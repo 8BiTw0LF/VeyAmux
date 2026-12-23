@@ -27,6 +27,9 @@ void main(uint3 id : SV_DispatchThreadID) {
     if (id.x >= width || id.y >= height) return;
     const int2 p = int2(id.xy);
     float4 best = F(p);
+    const float2 q0 = float2(p) + 0.5 + best.xy;
+    // new at the picture's edge: it was not in the previous frame, so matching would only find something that looks like it
+    if (any(q0 < 0.0) || any(q0 > float2(width, height))) { fieldOut[p] = best; return; }
     float bestCost = Cost(p, best.xy) * 0.97;   // small bias towards the pixel's own vector
     static const int2 offs[12] = {int2(4, 0), int2(-4, 0), int2(0, 4), int2(0, -4), int2(8, 0), int2(-8, 0),
                                   int2(0, 8), int2(0, -8), int2(6, 6), int2(-6, 6), int2(6, -6), int2(-6, -6)};
