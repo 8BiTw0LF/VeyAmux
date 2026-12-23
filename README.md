@@ -755,14 +755,15 @@ it is drawn 1:1 instead of being stretched bilinearly: sharper when enlarged, no
   with one button that fixes it. A **performance report** can be copied for bug reports.
 - **Four themes**, chosen on the start screen, and the logo changes with them. Each has a **moving start screen**
   that runs only there and stops as soon as anything plays (*System → Moving background on the start screen* turns it off):
-  - **Vice**: violet with a pink-to-orange sunset gradient; behind the start screen, a neon street at sunset whose
-    palms sway in the wind and whose signs flicker now and then, each on its own.
+  - **Vice**: violet with a pink-to-orange sunset gradient; behind the start screen, a neon street on a
+    rainy night: a full moon behind the clouds, palms in the wind, and signs mirrored in the flooded road.
   - **Code**: black with terminal green and monospace text; falling code behind.
   - **Inferno**: near-black with blood red, ember orange and classical capitals; flames behind.
   - **Retro**: 8-bit console greys and red, square buttons with a hard edge, and a pixel font; beige console plastic
     with a power LED that blinks now and then.
 - **Start music**: "Nexus 3" by 8BiTw0LF fades in on the start screen at a low volume and pauses whenever anything
-  plays. The note button on the start screen and *System → Start music* turn it off, and the choice is kept.
+  plays. Each theme has its own style of it: the original in Vice, cyberpunk in Code, an orchestra in Inferno and an
+  8-bit and 16-bit chiptune in Retro. Change the theme, and the tune goes on in the new style from where it is. The note button on the start screen and *System → Start music* turn it off, and the choice is kept.
 - **Eight languages**: English, Danish, German, Spanish, French, Swedish, Norwegian (Bokmål) and Russian, chosen from
   the system or on the start screen.
 - **The menu** has six tabs: Picture, Frame generation, Display, Sound, Record and System.

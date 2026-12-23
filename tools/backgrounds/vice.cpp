@@ -157,23 +157,21 @@ static void palm(Bvh& Q, float x, float z, float H, float lean, int seed, V up, 
                 const float tt = t + j * .5f / K, ll = Ln * .30f * std::pow(std::sin(3.1416f * cl(tt * .86f + .10f)), .7f) * (.85f + .3f * r.f()); const V b0 = p + d * (Ln / K * .5f * j);
                 V ld = norm(sideways * float(s) + d * mix(.45f, 1.5f, tt) + V{0, -.38f - .35f * tt - .2f * r.f(), 0}); const V wv = norm(cross(ld, cross(d, ld)) + V{0, .1f, 0}) * (Ln * .0125f);
                 const V mid = b0 + ld * (ll * .55f), tip = b0 + ld * ll + V{0, -.16f * ll, 0}; Q.P.push_back({b0 - wv * .6f, b0 + wv * .6f, mid + wv, TRI, M_LEAF, i}); Q.P.push_back({mid - wv * .8f, mid + wv, tip, TRI, M_LEAF, i}); Q.P.push_back({b0 - wv * .6f, mid + wv, mid - wv * .8f, TRI, M_LEAF, i}); }
-            p = p2; d = norm(d + V{0, -(.045f + .05f * t) * (1.0f + .5f * std::cos(el)), 0});
+            p = p2; d = norm(d + V{.030f + .075f * t, -(.036f + .045f * t) * (1.0f + .5f * std::cos(el)), .012f});
         }
     }
     // a lamp in the ground on each side
     light({x - .75f, .06f, z - .7f}, {.14f, 0, 0}, {0, 0, -.14f}, up * 1100.f, 0); light({x + .75f, .06f, z - .3f}, {.14f, 0, 0}, {0, 0, -.14f}, up2 * 700.f, 0);
 }
+// a rainy night over the bay: the city's glow on the clouds, and a full moon that breaks through them. The sky one sees is
+// drawn by vicebg.frag (its clouds move); this one lights the street and is what the water mirrors.
+static const V kMoon = norm(V{.213f, .970f, 1.15f});
 static V sky(V d) {
-    const float e = d.y, az = std::atan2(d.x, d.z); const float sunE = .205f, r = std::sqrt((az * az) * .98f + (e - sunE) * (e - sunE));
-    const float f = cl(.5f + .5f * d.z); V c = mix(V{1.25f, .46f, .34f}, V{.86f, .17f, .46f}, ss(-.02f, .17f, e)); c = mix(c, V{.33f, .075f, .44f}, ss(.10f, .42f, e)); c = mix(c, V{.055f, .025f, .19f}, ss(.33f, .80f, e)); c = mix(c, V{.014f, .010f, .06f}, ss(.7f, 1.f, e));
-    c = c * mix(.35f, 1.f, f * f);
-    c = c + V{1.3f, .42f, .32f} * (.42f * std::exp(-r * 5.5f)) + V{1.2f, .5f, .4f} * (.30f * std::exp(-r * 13.f));
-    // thin evening clouds, long and flat, lit from below by the sun
-    if (e > .01f) { const float q = 1 / (e + .16f); const float cx = az * q * 1.7f + 3.1f, cy = q * 2.1f; const float m = fbm(cx * 1.1f, cy * 3.6f, 5), m2 = fbm(cx * 1.1f, cy * 3.6f + .22f, 5); const float cov = ss(.50f, .72f, m + .05f * std::sin(cx)) * ss(.02f, .10f, e) * ss(.95f, .45f, e); const float lit = cl(.5f + (m - m2) * 7.f);
-        const V dark = mix(V{.42f, .10f, .36f}, V{.10f, .04f, .22f}, ss(.15f, .6f, e)), bright = mix(V{2.0f, .70f, .46f}, V{.80f, .20f, .52f}, ss(.08f, .5f, e)); c = mix(c, mix(dark, bright, lit) * mix(.4f, 1.f, f), cov * .82f); }
-    // the sun: large and low, thin bands of haze across its lower half
-    const float R = .172f; if (r < R + .004f) { const float h = (e - (sunE - R)) / (2 * R); V s = mix(V{2.3f, .24f, .50f}, V{2.7f, .68f, .22f}, ss(.05f, .55f, h)); s = mix(s, V{3.0f, 1.62f, .42f}, ss(.45f, 1.f, h));
-        const float band = fr((h + .012f * (fbm(az * 14, h * 5, 3) - .5f)) * 8.5f), wd = mix(.62f, .04f, ss(.0f, .60f, h)); const float cut = h < .62f ? ss(wd, wd - .10f, band) : 0; s = mix(s, V{.98f, .22f, .42f}, cut * .92f); c = mix(c, s, ss(R + .003f, R - .003f, r)); }
+    const float e = d.y, az = std::atan2(d.x, d.z), f = cl(.5f + .5f * d.z);
+    V c = mix(V{.62f, .15f, .44f}, V{.30f, .085f, .36f}, ss(-.02f, .16f, e)); c = mix(c, V{.085f, .045f, .20f}, ss(.10f, .50f, e)); c = mix(c, V{.030f, .025f, .095f}, ss(.45f, 1.f, e)); c = c * mix(.35f, 1.f, f);
+    const float m = dot(d, kMoon), g = std::exp(-(1 - m) * 26.f);
+    if (e > .01f) { const float q = 1 / (e + .20f); const float n = fbm(az * q * 1.6f + 3.1f, q * 2.6f, 5); c = c * (.55f + .9f * n) + V{.42f, .46f, .72f} * (g * .55f * ss(.35f, .75f, n)); }
+    c = c + V{.55f, .60f, .85f} * (.22f * g) + V{4.2f, 4.5f, 5.2f} * ss(.99335f, .99365f, m);
     return c;
 }
 struct Mat { V alb, e; float f0 = .04f, rough = .3f; float coat = 0; int group = 0; bool lamp = false, thin = false; };
@@ -209,12 +207,12 @@ static Mat ground(V p, V& n) {
         const float worn = ss(.30f, .50f, noise(p.x * 9, p.z * 9) * .5f + g * .5f);
         if ((ax < .09f && fr(p.z / 6.f) < .5f) || std::fabs(ax - (kRoad - .45f)) < .06f) m.alb = mix(m.alb, V{.62f, .58f, .54f}, worn);
         // it has rained: a film everywhere, pools where the road is low (along the kerbs and in the wheel tracks)
-        const float low = .10f * ss(kRoad - 2.2f, kRoad, ax) + .06f * std::exp(-(ax - 2.4f) * (ax - 2.4f) * 2.2f); const float pool = ss(.50f, .60f, fbm(p.x * .42f, p.z * .27f + 11, 4) + low);
-        m.coat = 1; m.f0 = .032f; m.rough = mix(.105f + .05f * g, .010f, pool); const float bump = mix(.055f, .0035f, pool); n = norm(V{(noise(p.x * 26 + 3, p.z * 26) - .5f) * bump, 1, (noise(p.x * 26, p.z * 26 + 7) - .5f) * bump}); m.alb = m.alb * mix(1.f, .45f, pool); return m;
+        const float low = .10f * ss(kRoad - 2.2f, kRoad, ax) + .06f * std::exp(-(ax - 2.4f) * (ax - 2.4f) * 2.2f); const float pool = ss(.36f, .47f, fbm(p.x * .42f, p.z * .27f + 11, 4) + low);
+        m.coat = 1; m.f0 = .032f; m.rough = mix(.070f + .04f * g, .007f, pool); const float bump = mix(.040f, .0025f, pool); n = norm(V{(noise(p.x * 26 + 3, p.z * 26) - .5f) * bump, 1, (noise(p.x * 26, p.z * 26 + 7) - .5f) * bump}); m.alb = m.alb * mix(1.f, .45f, pool); return m;
     }
     if (ax < kRoad + .28f) { m.alb = {.30f, .28f, .29f}; m.coat = 1; m.f0 = .02f; m.rough = .12f; return m; }
     const float tx = fr(ax / 1.2f), tz = fr(p.z / 1.2f); const float jt = std::min(std::min(tx, 1 - tx), std::min(tz, 1 - tz)); const float v = hsh(int(ax / 1.2f), int(p.z / 1.2f), int(p.x > 0)); m.alb = V{.30f, .25f, .29f} * (.75f + .35f * v) * (jt < .012f ? .35f : 1.f);
-    const float wet = ss(.46f, .60f, fbm(p.x * .5f + 8, p.z * .4f, 4)); m.coat = 1; m.f0 = .025f; m.rough = mix(.16f, .02f, wet); m.alb = m.alb * mix(1.f, .6f, wet); return m;
+    const float wet = ss(.38f, .50f, fbm(p.x * .5f + 8, p.z * .4f, 4)); m.coat = 1; m.f0 = .025f; m.rough = mix(.10f, .012f, wet); m.alb = m.alb * mix(1.f, .6f, wet); return m;
 }
 static Mat tower(int id, V p, V n) { Mat m; m.alb = {.035f, .025f, .06f}; if (std::fabs(n.y) > .5f) return m; const float s = std::fabs(n.x) > .5f ? p.z : p.x; const int i = int(std::floor(s / 2.2f)), j = int(p.y / 3.2f); const float a = fr(s / 2.2f), b = fr(p.y / 3.2f); if (a > .2f && a < .85f && b > .25f && b < .8f && hsh(i, j, id * 31) < .30f) m.e = (hsh(i, j, id + 5) < .7f ? V{1.f, .55f, .28f} : V{.4f, .6f, 1.f}) * (.45f + .7f * hsh(i, j, id + 9)); return m; }
 static Mat shade(const Prim& p, V x, V& n, V d) {
@@ -243,7 +241,7 @@ struct Out { V c; float g[4] = {}; void add(V e, int group) { const float k = pe
 static void path(V o, V d, Hit h, const Bvh* w, Rng& r, Out& out, V* N, V* AL) {
     V th{1, 1, 1}; bool sharp = true;
     for (int b = 0; b < 5; ++b) {
-        if (b > 0 && !scene(o, d, h, w, true)) { V e = sky(d); if (!sharp && peak(e) > 1.6f) e = e * (1.6f / peak(e)) * 1.4f; out.add(th * e, 0); return; }
+        if (b > 0 && !scene(o, d, h, w, true)) { V e = sky(d); if (!sharp && peak(e) > .9f) e = e * (.9f / peak(e)); out.add(th * e, 0); return; }
         const V p = o + d * h.t; V n = h.n; const Mat m = h.p == -2 ? ground(p, n) : shade(w->P[h.p], p, n, d); if (b == 0 && N) { *N = *N + n; *AL = *AL + m.alb; }
         if (peak(m.e) > 0 && (sharp || !m.lamp)) out.add(th * m.e, m.group); if (m.lamp) return;
         if (m.coat > 0) { const float c = cl(std::fabs(dot(n, d))); const float F = m.f0 + (1 - m.f0) * std::pow(1 - c, 5.f); const float P = cl(F * 1.6f, .18f, .9f);
@@ -253,6 +251,7 @@ static void path(V o, V d, Hit h, const Bvh* w, Rng& r, Out& out, V* N, V* AL) {
         const V q = p + (m.thin ? n : h.n) * .004f; float sum = 0; int pick = -1; float pw = 0; for (int i = 0; i < int(L.size()); ++i) { const V e = L[i].c - q; const float ext = dot(L[i].v, L[i].v) + dot(L[i].u, L[i].u); if (dot(e, n) < -std::sqrt(ext)) continue; const float k = L[i].power / (dot(e, e) + ext * .35f + .2f); sum += k; if (r.f() * sum < k) { pick = i; pw = k; } }
         if (pick >= 0) { const Light& l = L[pick]; const V e = l.c + l.u * (2 * r.f() - 1) + l.v * (2 * r.f() - 1) - q; const float d2 = dot(e, e), di = std::sqrt(d2); const V w2 = e * (1 / di); const float c = dot(n, w2); float cs = -dot(l.n, w2); if (l.two) cs = std::max(std::fabs(cs), .5f);
             if (c > 0 && cs > 0 && !dark(q, w2, di - .12f)) { const float G = c * cs * len(l.u) * len(l.v) * 4 / (std::max(d2, .02f) * 3.14159f); out.add(th * m.alb * l.e * (G * sum / pw), l.group); } }
+        if (const float c = dot(n, kMoon); c > 0 && !dark(q, kMoon, 900)) out.add(th * m.alb * V{.17f, .20f, .32f} * c, 0);
         th = th * m.alb; const float k = peak(th); if (b > 0) { const float s = std::min(.95f, k * 2.5f + .08f); if (r.f() > s) return; th = th * (1 / s); } d = cosdir(n, r); o = q; sharp = false;
     }
 }
@@ -268,8 +267,8 @@ int main(int c, char** v) {
     sign(0, -1, 8.6f, 3.95f, 4.3f, PINK * 9.f, 1, .75f); sign(1, 1, 8.4f, 3.95f, 4.3f, CYAN * 7.f, 2, .75f); sign(2, -1, 26.6f, 4.6f, 7.2f, GOLD * 8.f, 3); sign(3, 1, 25.6f, 5.f, 6.4f, PINK * 9.f, 1); sign(4, -1, 44, 5.2f, 6.5f, CYAN * 7.f, 2); sign(5, 1, 42, 4.8f, 6.5f, GOLD * 8.f, 3); sign(3, -1, 61, 5, 6, PINK * 9.f, 1); sign(4, 1, 60, 5, 6, CYAN * 7.f, 2);
     // the city across the bay
     { Rng r{777}; for (int i = 0; i < 6; ++i) r.f(); for (int i = 0; i < 46; ++i) { const float x = (r.f() * 2 - 1) * 300; if (std::fabs(x) < 34) continue; const float z = 330 + r.f() * 140, h = (22 + 95 * r.f() * r.f()) * (1 + .35f * std::exp(-std::fabs(std::fabs(x) - 95) / 40)), w = 7 + 9 * r.f(); box({x - w, 0, z}, {x + w, h, z + 18}, M_TOWER, i); if (r.f() < .5f) box({x - w * .6f, h, z + 3}, {x + w * .6f, h + 9 + 8 * r.f(), z + 14}, M_TOWER, i + 60); if (r.f() < .35f) box({x - .3f, h, z + 8}, {x + .3f, h + 24, z + 8.6f}, M_DARK); } }
-    palm(F0, -9.2f, 6.7f, 12.2f, .5f, 11, CYAN, PINK); palm(F0, 9.1f, 6.5f, 11.9f, -.5f, 23, PINK, CYAN);
-    { const float zs[] = {16, 24.5f, 34, 46, 60, 76, 94}; for (int i = 0; i < 7; ++i) { palm(F1, -8.4f, zs[i] + 1.5f, 8.8f + 1.4f * hsh(i, 1), (hsh(i, 2) - .4f) * 1.6f, 31 + i, i & 1 ? CYAN : PINK, i & 1 ? PINK : CYAN); palm(F1, 8.4f, zs[i], 8.6f + 1.6f * hsh(i, 5), -(hsh(i, 6) - .4f) * 1.6f, 61 + i, i & 1 ? PINK : CYAN, i & 1 ? CYAN : PINK); } }
+    palm(F0, -9.9f, 6.9f, 12.4f, 1.0f, 11, CYAN, PINK); palm(F0, 9.1f, 6.5f, 11.9f, .7f, 23, PINK, CYAN);
+    { const float zs[] = {16, 24.5f, 34, 46, 60, 76, 94}; for (int i = 0; i < 7; ++i) { palm(F1, -8.4f, zs[i] + 1.5f, 8.8f + 1.4f * hsh(i, 1), .5f + 1.5f * hsh(i, 2), 31 + i, i & 1 ? CYAN : PINK, i & 1 ? PINK : CYAN); palm(F1, 8.4f, zs[i], 8.6f + 1.6f * hsh(i, 5), .4f + 1.5f * hsh(i, 6), 61 + i, i & 1 ? PINK : CYAN, i & 1 ? CYAN : PINK); } }
     S.build(); F0.build(); F1.build(); fprintf(stderr, "shapes %zu + %zu + %zu, lamps %zu\n", S.P.size(), F0.P.size(), F1.P.size(), L.size());
     const int C = 22; std::vector<float> out(size_t(W) * H * C); std::atomic<int> row{0}; const V eye{0, 1.55f, 0}; const float f = 1.15f, shift = .20f;   // (a shifted lens: walls stay upright)
     auto work = [&] { for (int y; (y = row++) < H;) for (int x = 0; x < W; ++x) {
@@ -278,7 +277,7 @@ int main(int c, char** v) {
             const float px = (x + r.f() - W * .5f) / (H * .5f), py = (H * .5f - y - r.f()) / (H * .5f) + shift; const V d = norm({px, py, f}); Hit h; const Bvh* w;
             const bool any = scene(eye, d, h, w, false); const float wt = any ? h.t : 1e30f;   // (a frond that reaches into a wall is not seen)
             Hit k; k.t = wt; if (F0.trace(eye, d, k)) { path(eye, d, k, &F0, r, p0, nullptr, nullptr); a0++; } k = {}; k.t = wt; if (F1.trace(eye, d, k)) { path(eye, d, k, &F1, r, p1, nullptr, nullptr); a1++; }
-            if (!any) { st.c = st.c + sky(d); sk += 1; dist += 900; N = N + V{0, 0, -1}; AL = AL + V{1, 1, 1}; continue; }
+            if (!any) { sk += 1; dist += 900; N = N + V{0, 0, -1}; AL = AL + V{1, 1, 1}; continue; }
             dist += std::min(h.t, 900.f); path(eye, d, h, w, r, st, &N, &AL);
         }
         const float q = 1.f / SP; auto tot = [&](Out& o) { return (o.c + PINK * o.g[1] + CYAN * o.g[2] + GOLD * o.g[3]) * q; }; const V c0 = tot(p0), c1 = tot(p1);

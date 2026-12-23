@@ -29,6 +29,7 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QVariantMap>
+#include <QResource>
 #include <QSettings>
 #include <QIcon>
 #include <QLinearGradient>
@@ -112,9 +113,16 @@ PlayerBridge::PlayerBridge(const QString& shaderDir, QObject* parent)
     // Not in tests without a screen. A moment after the start, so a start straight into a source plays none.
     if ((QGuiApplication::platformName() != QLatin1String("offscreen") || qEnvironmentVariableIntValue("VEYAMUX_MUSIC") == 1) &&
         qEnvironmentVariableIntValue("VEYAMUX_NO_MUSIC") == 0) {
-        QFile f(QStringLiteral(":/assets/music/nexus3.opus"));
-        if (f.open(QIODevice::ReadOnly)) {
-            music_ = std::make_unique<veyamux::StartMusic>(f.readAll().toStdString());
+        // one tune, a style for each theme, in the order of musicStyle()
+        std::vector<veyamux::MusicFile> styles;
+        for (const char* n : {"nexus3", "nexus3-code", "nexus3-inferno", "nexus3-retro"}) {
+            const QResource r(QStringLiteral(":/assets/music/%1.opus").arg(QLatin1String(n)));   // (stored uncompressed: read in place)
+            const bool ok = r.isValid() && r.compressionAlgorithm() == QResource::NoCompression;
+            styles.push_back({ok ? r.data() : nullptr, ok ? size_t(r.size()) : 0});
+        }
+        if (styles[0].size > 0) {
+            music_ = std::make_unique<veyamux::StartMusic>(std::move(styles));
+            music_->setStyle(musicStyle());
             music_->setSink(QSettings().value("audio/sink").toString().toStdString());
             connect(this, &PlayerBridge::mediaChanged, this, &PlayerBridge::updateMusic);
             QTimer::singleShot(1500, this, [this] { musicReady_ = true; updateMusic(); });
@@ -1844,6 +1852,7 @@ void PlayerBridge::setTheme(const QString& t) {
     QGuiApplication::setWindowIcon(QIcon(QStringLiteral(":/qml/icons/logo-%1.svg").arg(v)));
     if (v == theme_) return;
     theme_ = v;
+    if (music_) music_->setStyle(musicStyle());   // the tune goes on, in the theme's style
     QSettings().setValue("ui/theme", v);
     emit themeChanged();
 }

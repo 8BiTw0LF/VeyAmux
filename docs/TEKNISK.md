@@ -163,6 +163,10 @@ andet med). Code er to vægge i perspektiv og et spejlende gulv med ét opslag i
 katakana og tal fra Noto Sans CJK, spejlvendt. Vice er en gade i 3D (`vice.cpp`, `signs.py`): huse, palmer med blade og våd
 asfalt. Skiltenes lys ligger for sig (`vice-signs.jpg`: R lyserødt, G cyan, B guld) med både skilt, genskin og spejling, så de
 flimrer sammen; de nære og fjerne palmer er to lag med dækning i `vice-cover.jpg`. Billederne gemmer lys som kubikrod (0-4).
+Gaden er en regnvejrsnat: himlen er sort i billedet og tegnes i `vicebg.frag` (skyer, fuldmåne), ligesom regnen, ringene i vandet og
+vinden, som én funktion (`wind`) styrer for palmer, regn og krusninger. Månens spejling i vejen er bagt fra `kMoon` i `vice.cpp`.
+Kald aldrig en tekstur `noise` i en shader: navnet er reserveret i OpenGL, qsb omdøber det, og Qt finder så ikke teksturen
+(Vulkan går fri).
 Test altid startskærmen både tom og fyldt (Fortsæt-rækken, demoen): overskriften flytter sig. De tegnes i højst 1080p, 30 gange i sekundet (Retro 15), og `themeBg.res` går til 3/4 og 1/2,
 når under 22 billeder i sekundet når skærmen to målinger i træk.
 
@@ -949,9 +953,17 @@ PSNR-sammenligning af opskaleringsmetoderne; `VEYAMUX_TEST_NR=tilstand,styrke` s
 
 ## Startskærmens baggrunde og musik (2.4)
 - **Baggrunde:** se *Temaernes baggrunde (fra 2.8)*. Slås fra under *System* (`ui/animBg`); intet med Qt's software-renderer.
-- **Musik:** `src/StartMusic.cpp` afkoder `assets/music/nexus3.opus` (Opus 64 kbit/s) fra hukommelsen med FFmpeg og
-  spiller den med PulseAudio på sin egen tråd: 3 s fade ind, højst 10 % lydstyrke, i loop, pause (0,8 s fade ind igen)
-  når noget afspilles. `ui/music`.
+- **Musik:** `src/StartMusic.cpp` spiller "Nexus 3" (8BiTw0LF) med PulseAudio på sin egen tråd: 3 s fade ind, højst 10 %
+  lydstyrke, i loop, pause (0,8 s fade ind igen) når noget afspilles. `ui/music`.
+- **En stil pr. tema (fra 2.8):** `assets/music/nexus3.opus` (Vice, originalen), `nexus3-code` (cyberpunk), `nexus3-inferno`
+  (klassisk orkester) og `nexus3-retro` (8- og 16-bit chiptune). Alle er 122,00 BPM og lige lange på samplen.
+  `src/MusicTrack.cpp` læser dem direkte fra ressourcerne (ukomprimeret, ingen kopi). Skifter temaet, åbnes den nye fil på
+  præcis den sample, den gamle er nået til (søgning + 0,2 s forløb, så Opus er faldet til ro), og de to blandes over i
+  1,2 s med konstant effekt. Test: `veyamux-music-test assets/music`.
+- **Arrangementerne** laves af `tools/music`: `nexus3.py` er noderne (akkorder, tema, afsnit), `synth.py` synthesizeren,
+  og `cyberpunk.py`, `classical.py` (FluidSynth med FluidR3 GM, eget rum) og `chiptune.py` spiller dem:
+  `python3 cyberpunk.py original.wav ud.wav`, derefter `ffmpeg -i ud.wav -c:a libopus -b:a 56k`. Originalen bruges kun
+  til at følge lydstyrke og klangbalance.
 
 ## Streamingtjenester (2.4)
 Netflix, Prime Video, Disney+ og HBO Max på *Medier*-siden (`src/PlayerBridgeWeb.cpp`). Tjenestens side kører i VeyAmux'

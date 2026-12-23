@@ -6,7 +6,7 @@ layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf { mat4 qt_Matrix; float qt_Opacity; float time; float aspect; };
 layout(binding = 1) uniform sampler2D light;
-layout(binding = 2) uniform sampler2D noise;     // tileable: R cracks, G and B soft noise
+layout(binding = 2) uniform sampler2D grain;     // tileable: R cracks, G and B soft noise
 
 float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 float h2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -25,7 +25,7 @@ void main() {
     if (aspect < pa) uv.x = 0.5 + (uv.x - 0.5) * aspect / pa; else uv.y = 0.5 + (uv.y - 0.5) * pa / aspect;
     vec2 s = vec2((uv.x - 0.5) * 2.0 * pa, 1.0 - 2.0 * uv.y);
     // hot air over the river
-    vec2 wob = texture(noise, vec2(uv.x * 3.0, uv.y * 2.2 + time * 0.10)).gb - 0.5;
+    vec2 wob = texture(grain, vec2(uv.x * 3.0, uv.y * 2.2 + time * 0.10)).gb - 0.5;
     float hot = smoothstep(0.30, 0.0, abs(uv.x - 0.5)) * smoothstep(0.30, 0.62, uv.y);
     vec3 b = texture(light, uv + wob * 0.0045 * hot).rgb;
     float lava = b.b, A = b.r * b.r, B = b.g * b.g;
@@ -37,9 +37,9 @@ void main() {
     vec3 d = fw + rt * s.x + up * s.y;
     if (lava > 0.02 && d.y < -0.01) {
         float t = -eye.y / d.y; vec2 w = eye.xz + d.xz * t;
-        vec2 fl = (texture(noise, w * 0.045 + vec2(0.0, time * 0.012)).gb - 0.5) * 0.10;
-        float c1 = texture(noise, vec2(w.x * 0.17, w.y * 0.13 + time * 0.030) + fl).r;
-        vec3 n2 = texture(noise, vec2(w.x * 0.29, w.y * 0.22 + time * 0.052) - fl).rgb;
+        vec2 fl = (texture(grain, w * 0.045 + vec2(0.0, time * 0.012)).gb - 0.5) * 0.10;
+        float c1 = texture(grain, vec2(w.x * 0.17, w.y * 0.13 + time * 0.030) + fl).r;
+        vec3 n2 = texture(grain, vec2(w.x * 0.29, w.y * 0.22 + time * 0.052) - fl).rgb;
         float hotv = c1 * 0.95 + n2.r * 0.40 + (n2.g - 0.5) * 0.55 + 0.20;
         hotv = mix(hotv, 0.80, smoothstep(9.0, 40.0, t));      // far away it runs together
         col = mix(col, heat(hotv) * (0.95 + 0.12 * br), lava);
@@ -51,8 +51,8 @@ void main() {
         vec2 e = (s - vec2(dot(q, rt), dot(q, up)) / z) * z;   // metres from the bowl
         if (abs(e.x) > 1.0 || e.y < -0.7 || e.y > 1.7) continue;
         float hgt = e.y / 1.25, id = float(i) * 0.37;
-        vec2 n = texture(noise, vec2(e.x * 0.22 + id, e.y * 0.20 - time * 0.42 + id)).gb - 0.5;
-        vec2 m = texture(noise, vec2(e.x * 0.55 - id, e.y * 0.42 - time * 0.80)).gb - 0.5;   // (smaller tongues, faster)
+        vec2 n = texture(grain, vec2(e.x * 0.22 + id, e.y * 0.20 - time * 0.42 + id)).gb - 0.5;
+        vec2 m = texture(grain, vec2(e.x * 0.55 - id, e.y * 0.42 - time * 0.80)).gb - 0.5;   // (smaller tongues, faster)
         float x = abs(e.x + (n.x * 0.75 + m.x * 0.30) * smoothstep(0.0, 0.9, hgt)) / (0.36 * sqrt(max(1.0 - hgt * 0.80, 0.0)) + 0.03);
         float f = (1.0 - x) * 1.15 - hgt * 0.95 + (n.y * 1.1 + m.y * 0.9) * smoothstep(-0.05, 0.5, hgt) + 0.22;
         f *= smoothstep(-0.12, 0.03, e.y);

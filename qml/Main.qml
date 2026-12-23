@@ -130,11 +130,14 @@ Window {
                     property var palms0: vicePalms0
                     property var palms1: vicePalms1
                     property var cover: viceCover
+                    property var grain: viceNoise
                     Pic { id: viceStreet; source: "qrc:/assets/themes/vice-street.jpg" }
                     Pic { id: viceSigns; source: "qrc:/assets/themes/vice-signs.jpg" }
                     Pic { id: vicePalms0; source: "qrc:/assets/themes/vice-palms0.jpg" }
                     Pic { id: vicePalms1; source: "qrc:/assets/themes/vice-palms1.jpg" }
                     Pic { id: viceCover; source: "qrc:/assets/themes/vice-cover.jpg" }
+                    Pic { id: viceNoiseImg; source: "qrc:/assets/themes/noise.png"; width: 256; height: 256 }
+                    ShaderEffectSource { id: viceNoise; visible: false; sourceItem: viceNoiseImg; wrapMode: ShaderEffectSource.Repeat; mipmap: true; smooth: true; textureSize: Qt.size(256, 256) }
                     fragmentShader: "qrc:/shaders/vicebg.frag.qsb"
                 } }
             Component { id: codeComp
@@ -146,7 +149,7 @@ Window {
             Component { id: infernoComp
                 Scene {
                     property var light: infernoLight
-                    property var noise: infernoNoise
+                    property var grain: infernoNoise
                     Pic { id: infernoLight; source: "qrc:/assets/themes/inferno-light.jpg" }
                     Pic { id: infernoNoiseImg; source: "qrc:/assets/themes/noise.png"; width: 256; height: 256 }
                     ShaderEffectSource { id: infernoNoise; visible: false; sourceItem: infernoNoiseImg; wrapMode: ShaderEffectSource.Repeat; mipmap: true; smooth: true; textureSize: Qt.size(256, 256) }
@@ -272,7 +275,9 @@ Window {
                 visible: items.length > 0
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 8 * startCol.k
-                Text { font.family: Theme.font; anchors.horizontalCenter: parent.horizontalCenter; text: t("startRecent"); style: themeBg.on && Theme.name !== "retro" ? Text.Outline : Text.Normal; styleColor: Theme.overlay; color: themeBg.on ? Theme.onBackLabel : Theme.label
+                Text { font.family: Theme.font; anchors.horizontalCenter: parent.horizontalCenter; text: t("startRecent")
+                    Rectangle { z: -1; visible: themeBg.on && Theme.name === "inferno"; anchors.fill: parent; anchors.leftMargin: -10 * startCol.k; anchors.rightMargin: -10 * startCol.k; anchors.topMargin: -2 * startCol.k; anchors.bottomMargin: -2 * startCol.k; color: "#c4120402"; radius: 6 * startCol.k }
+                    style: themeBg.on && Theme.name !== "retro" ? Text.Outline : Text.Normal; styleColor: Theme.overlay; color: themeBg.on ? Theme.onBackLabel : Theme.label
                     font.pixelSize: 15 * startCol.k; font.weight: Font.DemiBold }
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -318,7 +323,9 @@ Window {
                     Image { visible: Theme.name !== "retro"; source: "icons/waves.svg"; width: 20 * startCol.k; height: width; sourceSize: Qt.size(40, 40); anchors.verticalCenter: parent.verticalCenter; opacity: 0.8 }
                     Text { font.family: Theme.font; text: t("demoTitle"); style: themeBg.on && Theme.name !== "retro" ? Text.Outline : Text.Normal; styleColor: Theme.overlay; color: themeBg.on ? Theme.onBackLabel : Theme.label; font.pixelSize: 15 * startCol.k; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                 }
-                Text { font.family: Theme.font; anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(620 * startCol.k, win.width - 60); horizontalAlignment: Text.AlignHCenter
+                Text { font.family: Theme.font; anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(620 * startCol.k, win.width - 60); horizontalAlignment: Text.AlignHCenter; z: -1
+                    // over the lava and the neon: a dark plate behind this and the line above
+                    Rectangle { z: -1; visible: themeBg.on && (Theme.name === "inferno" || Theme.name === "vice"); anchors.fill: parent; anchors.margins: -8 * startCol.k; anchors.topMargin: -36 * startCol.k; color: Theme.name === "vice" ? "#90100818" : "#c4120402"; radius: 6 * startCol.k }
                     wrapMode: Text.Wrap; text: t("demoHint"); style: themeBg.on && Theme.name !== "retro" ? Text.Outline : Text.Normal; styleColor: Theme.overlay; color: themeBg.on ? Theme.onBackLabel : Theme.muted; font.pixelSize: 14 * startCol.k }
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter

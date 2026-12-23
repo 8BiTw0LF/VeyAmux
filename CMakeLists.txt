@@ -167,7 +167,7 @@ target_include_directories(veyamux_rnnoise PUBLIC third_party/rnnoise/include PR
 target_compile_options(veyamux_rnnoise PRIVATE -w)
 set_target_properties(veyamux_rnnoise PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_link_libraries(veyamux_rnnoise PRIVATE m)
-add_library(veyamux_media STATIC src/MediaEngine.cpp src/MicInput.cpp src/CaptureSource.cpp src/DemoSource.cpp src/RemotePlay.cpp src/Moonlight.cpp src/Gfn.cpp src/Xcloud.cpp src/DualSense.cpp src/Libretro.cpp src/RetroRemote.cpp src/Achievements.cpp src/RetroGl.cpp src/Subtitles.cpp src/ContentProbe.cpp src/Recorder.cpp src/ScreenCast.cpp src/PulseDevices.cpp src/AudioMeter.cpp src/AvSync.cpp src/RetroNetplay.cpp src/StartMusic.cpp src/HidInput.cpp src/LightGun.cpp)
+add_library(veyamux_media STATIC src/MediaEngine.cpp src/MusicTrack.cpp src/MicInput.cpp src/CaptureSource.cpp src/DemoSource.cpp src/RemotePlay.cpp src/Moonlight.cpp src/Gfn.cpp src/Xcloud.cpp src/DualSense.cpp src/Libretro.cpp src/RetroRemote.cpp src/Achievements.cpp src/RetroGl.cpp src/Subtitles.cpp src/ContentProbe.cpp src/Recorder.cpp src/ScreenCast.cpp src/PulseDevices.cpp src/AudioMeter.cpp src/AvSync.cpp src/RetroNetplay.cpp src/StartMusic.cpp src/HidInput.cpp src/LightGun.cpp)
 target_include_directories(veyamux_media PUBLIC src)
 # PipeWire (window/screen source): headers only, libpipewire-0.3 is loaded from the system at run time
 pkg_check_modules(PIPEWIRE REQUIRED libpipewire-0.3)
@@ -180,6 +180,8 @@ target_link_libraries(veyamux_media PUBLIC veyamux_core PkgConfig::FFMPEG PkgCon
 find_package(Threads REQUIRED)
 add_executable(veyamux-ps-decode-test src/ps_decode_test.cpp)
 target_link_libraries(veyamux-ps-decode-test PRIVATE veyamux_media)
+add_executable(veyamux-music-test src/music_test.cpp)
+target_link_libraries(veyamux-music-test PRIVATE veyamux_media)
 add_executable(veyamux-rec-test src/rec_test.cpp)
 target_link_libraries(veyamux-rec-test PRIVATE veyamux_media veyamux_rnnoise)
 add_executable(veyamux-avsync-test src/avsync_test.cpp src/AvSync.cpp)
@@ -244,8 +246,8 @@ qt_add_resources(veyamux "hdrshaders" PREFIX "/" FILES ${QSB_FILES})
 # Xbox Cloud: the browser extension written out for ungoogled-chromium (PlayerBridgeXcloud.cpp)
 qt_add_resources(veyamux "xcloud" PREFIX "/" FILES xcloud/extension/manifest.json xcloud/extension/rules.json xcloud/extension/veyamux.js xcloud/psn/manifest.json xcloud/psn/rules.json xcloud/psn/psn.js xcloud/web/manifest.json xcloud/web/tabcast.js
   third_party/better-xcloud/better-xcloud.user.js)
-# the start music (8BiTw0LF, "Nexus 3"; Opus 64 kbit/s)
-qt_add_resources(veyamux "music" PREFIX "/" FILES assets/music/nexus3.opus)
+# the start music (8BiTw0LF, "Nexus 3"): the tune itself and its three other styles, made by tools/music
+qt_add_resources(veyamux "music" PREFIX "/" OPTIONS --no-compress FILES assets/music/nexus3.opus assets/music/nexus3-code.opus assets/music/nexus3-inferno.opus assets/music/nexus3-retro.opus)
 qt_add_resources(veyamux "vice" PREFIX "/" FILES assets/themes/vice-street.jpg assets/themes/vice-signs.jpg assets/themes/vice-palms0.jpg assets/themes/vice-palms1.jpg assets/themes/vice-cover.jpg)
 # the other themes' start screens, made by tools/backgrounds
 qt_add_resources(veyamux "themes" PREFIX "/" FILES assets/themes/code-glyphs.png assets/themes/noise.png assets/themes/inferno-light.jpg assets/themes/retro-plate.jpg assets/themes/retro-light.jpg)

@@ -841,6 +841,7 @@ public slots:
         QSettings().setValue("ui/hidden", h);
         emit startHiddenChanged();
     }
+    int musicStyle() const { return theme_ == "code" ? 1 : theme_ == "inferno" ? 2 : theme_ == "retro" ? 3 : 0; }
     void updateMusic() { if (music_) music_->setPlaying(musicReady_ && musicOn() && !engine_.isOpen()); }
     bool normalize() const { return QSettings().value("audio/normalize", false).toBool(); }
     void setNormalize(bool v) { QSettings().setValue("audio/normalize", v); engine_.setNormalize(v); emit audioChanged(); }

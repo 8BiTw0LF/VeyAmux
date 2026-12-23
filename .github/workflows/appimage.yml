@@ -58,6 +58,8 @@ jobs:
           ./build/veyamux-live-test build/shaders
           # games: the libretro frontend with a real emulator core
           ./tests/run_retro_test.sh build
+          # the start music: a change of style goes on from the same sample
+          ./build/veyamux-music-test assets/music
           # recording: an ordinary MP4 at the end, the microphone mixed in, a cut-off file repaired, RNNoise
           ./build/veyamux-rec-test /tmp/veyamux-rec-test
           ./build/veyamux-avsync-test
@@ -127,6 +129,7 @@ jobs:
           ./tests/run_start_test.sh build-debug
           ./build-debug/veyamux-live-test build-debug/shaders
           ./tests/run_retro_test.sh build-debug
+          ./build-debug/veyamux-music-test assets/music
           ./build-debug/veyamux-rec-test /tmp/veyamux-rec-test
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

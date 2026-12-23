@@ -53,7 +53,7 @@ a = np.fromfile(vice, np.float32).reshape(H, W, 22)
 g = np.concatenate([np.zeros((H, W, 6), np.float32), a[..., 15:18], a[..., 18:19], a[..., 14:15], a[..., 19:22]], 2)   # (as clean() wants it)
 st = clean(a[..., :3], g, .22, 3); sg = clean(a[..., 3:6], g, .30, 3); sky = a[..., 14:15]
 st = np.where(sky > .98, a[..., :3], st)
-fog = np.where(sky > .5, 0, 1-np.exp(-a[..., 18:19]*.0035)); st = st*(1-fog)+np.array([.75, .20, .42], np.float32)*fog; sg = sg*(1-fog)
+fog = np.where(sky > .5, 0, 1-np.exp(-a[..., 18:19]*.006)); st = st*(1-fog)+np.array([.20, .075, .235], np.float32)*fog; sg = sg*(1-fog)   # rain in the air, lit by the town
 def bloom(c, low):
     b = cv2.resize(np.maximum(c-low, 0).astype(np.float32), (W//4, H//4), interpolation=cv2.INTER_AREA); o = c+cv2.GaussianBlur(np.maximum(c-low, 0).astype(np.float32), (0, 0), 3.5)*.24
     for s, k in ((3.5, .20), (11, .15), (32, .08)): o = o+cv2.resize(cv2.GaussianBlur(b, (0, 0), s), (W, H), interpolation=cv2.INTER_LINEAR)*k
