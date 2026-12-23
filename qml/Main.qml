@@ -88,7 +88,7 @@ Window {
         readonly property real k: Math.max(0.85, Math.min(1.7, win.height / 900))
         readonly property string lastDev: player.lastCaptureDevice()
         readonly property string lastName: player.lastCaptureName()
-        // the theme's moving background (shaders/qt/*bg.frag): pictures rendered beforehand (assets/vice, assets/themes) whose
+        // the theme's moving background (shaders/qt/*bg.frag): pictures rendered beforehand (tools/backgrounds) whose
         // light moves, so a pixel costs a few texture reads. Drawn ~30 times a second at 1080p at most (the scene graph
         // enlarges it on a 4K screen), and only while it is seen: stopped as soon as anything plays, the window is not in
         // front, or it is turned off (System -> Moving background)
@@ -125,18 +125,16 @@ Window {
             component Scene: ShaderEffect { property real time: themeBg.time; property real aspect: width / Math.max(1, height) }
             Component { id: viceComp
                 Scene {
-                    property var bg: viceBg
-                    property var off: viceOff
+                    property var street: viceStreet
                     property var signs: viceSigns
                     property var palms0: vicePalms0
                     property var palms1: vicePalms1
-                    property var palms2: vicePalms2
-                    Pic { id: viceBg; source: "qrc:/assets/vice/vice-bg.jpg" }
-                    Pic { id: viceOff; source: "qrc:/assets/vice/vice-off.jpg" }
-                    Pic { id: viceSigns; source: "qrc:/assets/vice/vice-signs.png"; smooth: false }
-                    Pic { id: vicePalms0; source: "qrc:/assets/vice/vice-palms0.png" }
-                    Pic { id: vicePalms1; source: "qrc:/assets/vice/vice-palms1.png" }
-                    Pic { id: vicePalms2; source: "qrc:/assets/vice/vice-palms2.png" }
+                    property var cover: viceCover
+                    Pic { id: viceStreet; source: "qrc:/assets/themes/vice-street.jpg" }
+                    Pic { id: viceSigns; source: "qrc:/assets/themes/vice-signs.jpg" }
+                    Pic { id: vicePalms0; source: "qrc:/assets/themes/vice-palms0.jpg" }
+                    Pic { id: vicePalms1; source: "qrc:/assets/themes/vice-palms1.jpg" }
+                    Pic { id: viceCover; source: "qrc:/assets/themes/vice-cover.jpg" }
                     fragmentShader: "qrc:/shaders/vicebg.frag.qsb"
                 } }
             Component { id: codeComp

@@ -246,7 +246,7 @@ qt_add_resources(veyamux "xcloud" PREFIX "/" FILES xcloud/extension/manifest.jso
   third_party/better-xcloud/better-xcloud.user.js)
 # the start music (8BiTw0LF, "Nexus 3"; Opus 64 kbit/s)
 qt_add_resources(veyamux "music" PREFIX "/" FILES assets/music/nexus3.opus)
-qt_add_resources(veyamux "vice" PREFIX "/" FILES assets/vice/vice-bg.jpg assets/vice/vice-off.jpg assets/vice/vice-signs.png assets/vice/vice-palms0.png assets/vice/vice-palms1.png assets/vice/vice-palms2.png)
+qt_add_resources(veyamux "vice" PREFIX "/" FILES assets/themes/vice-street.jpg assets/themes/vice-signs.jpg assets/themes/vice-palms0.jpg assets/themes/vice-palms1.jpg assets/themes/vice-cover.jpg)
 # the other themes' start screens, made by tools/backgrounds
 qt_add_resources(veyamux "themes" PREFIX "/" FILES assets/themes/code-glyphs.png assets/themes/noise.png assets/themes/inferno-light.jpg assets/themes/retro-plate.jpg assets/themes/retro-light.jpg)
 qt_add_resources(veyamux "qml" PREFIX "/" FILES

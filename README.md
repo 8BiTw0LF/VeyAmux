@@ -998,7 +998,7 @@ sudo apt install cmake ninja-build g++ pkg-config patchelf file python3 glslang-
   - [RNNoise](https://github.com/xiph/rnnoise) (BSD-3-Clause): the microphone's noise suppression
   - Qt 6 and FFmpeg (LGPL)
   - PipeWire headers (MIT)
-  - Press Start 2P and Cinzel fonts (SIL OFL 1.1)
+  - Press Start 2P and Cinzel fonts, and characters drawn from Noto Sans CJK for the Code theme (SIL OFL 1.1)
   - SPIRV-Reflect (Apache-2.0)
   - [Abyssal Garden](https://github.com/Noniv/abyssal-garden) by Maksymilian Dendura (MIT): the demo scene, ported from
     JavaScript to C++
@@ -1010,6 +1010,6 @@ sudo apt install cmake ninja-build g++ pkg-config patchelf file python3 glslang-
     licences. Box art comes from [libretro-thumbnails](https://github.com/libretro-thumbnails).
 
   See [THIRD_PARTY_NOTICES_LINUX.md](THIRD_PARTY_NOTICES_LINUX.md).
-- The start music "Nexus 3" and the Vice theme's start screen picture are by 8BiTw0LF.
+- The start music "Nexus 3" is by 8BiTw0LF, as is the Vice theme's start screen picture up to 2.7.
 - [lsfg-vk](https://lsfg-vk.dev) and [Lossless Scaling](https://store.steampowered.com/app/993090/Lossless_Scaling/) are
   **not** part of VeyAmux. No code, shaders or DLLs from them are copied or distributed.

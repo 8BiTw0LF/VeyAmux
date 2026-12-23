@@ -15,7 +15,7 @@ vec3 scene(float k) { return mix(vec3(0.35, 0.60, 1.0), vec3(h1(k + 1.0), h1(k +
 
 void main() {
     vec2 uv = qt_TexCoord0; const float pa = 16.0 / 9.0;
-    if (aspect < pa) uv.x = 0.5 + (uv.x - 0.5) * aspect / pa; else uv.y = 0.5 + (uv.y - 0.5) * pa / aspect;
+    if (aspect < pa) uv.x = 0.5 + (uv.x - 0.5) * aspect / pa; else uv.y = 0.12 + (uv.y - 0.12) * pa / aspect;   // (a wide window: the slots stay clear of the name at the top)
     vec3 c = texture(plate, uv).rgb; c *= c;                    // (about linear light)
     vec2 l = texture(light, uv).rg; l *= l;
     float t = time * 0.7, k = floor(t); vec3 tv = mix(scene(k), scene(k + 1.0), smoothstep(0.86, 1.0, t - k));

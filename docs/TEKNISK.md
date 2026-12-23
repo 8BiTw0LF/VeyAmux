@@ -156,11 +156,14 @@ Menu → *Forbedring* → *Opskalering* (1,5× / 2× / 3×) og *Metode*:
 
 ## Temaer
 
-**Temaernes baggrunde (fra 2.8):** Inferno og Retro er renderet på forhånd med en lille path tracer (`tools/backgrounds/render.cpp`,
+**Temaernes baggrunde (fra 2.8):** Vice, Inferno og Retro er renderet på forhånd med en lille path tracer (`tools/backgrounds/render.cpp`,
 `bake.py` -> `assets/themes`), hvor lyskilderne ligger hver for sig i farvekanalerne, så shaderne (`shaders/qt/infernobg.frag`,
 `retrobg.frag`) kan lade dem flakke hver for sig. Lavaens plan findes med samme kamera som i `render.cpp` (ændres det ene, skal det
-andet med). Code er to vægge i perspektiv og et spejlende gulv med ét opslag i en tavle af tegn (afstandsfelt). Vice er stadig
-brugerens billede; vejen spejler det. De tegnes i højst 1080p, 30 gange i sekundet (Retro 15), og `themeBg.res` går til 3/4 og 1/2,
+andet med). Code er to vægge i perspektiv og et spejlende gulv med ét opslag i en tavle af tegn (afstandsfelt). Tegnene er
+katakana og tal fra Noto Sans CJK, spejlvendt. Vice er en gade i 3D (`vice.cpp`, `signs.py`): huse, palmer med blade og våd
+asfalt. Skiltenes lys ligger for sig (`vice-signs.jpg`: R lyserødt, G cyan, B guld) med både skilt, genskin og spejling, så de
+flimrer sammen; de nære og fjerne palmer er to lag med dækning i `vice-cover.jpg`. Billederne gemmer lys som kubikrod (0-4).
+Test altid startskærmen både tom og fyldt (Fortsæt-rækken, demoen): overskriften flytter sig. De tegnes i højst 1080p, 30 gange i sekundet (Retro 15), og `themeBg.res` går til 3/4 og 1/2,
 når under 22 billeder i sekundet når skærmen to målinger i træk.
 
 **Startskærmen** har sit eget layout i hvert tema (`qml/StartTiles.qml`): neonskilte (Vice), en terminal (Code), bannere
@@ -945,17 +948,7 @@ Testværktøjer i build-mappen: `veyamux-upscale-test <shaders> <in.rgba> <w> <h
 PSNR-sammenligning af opskaleringsmetoderne; `VEYAMUX_TEST_NR=tilstand,styrke` slår støjreduktion til).
 
 ## Startskærmens baggrunde og musik (2.4)
-- **Baggrunde:** `shaders/qt/themebg.frag` (Code, Inferno, Retro) tegnes i et lag i halv opløsning; Vice er
-  `shaders/qt/vicebg.frag` i fuld størrelse over brugerens eget billede (`assets/vice`, fra 2.4.2 en neongade):
-  gaden uden palmer (malet til bag dem med LaMa), samme gade med alle skilte slukket (`vice-off.jpg`: hvert rør som
-  mørkt glas, og rørets lys på væggen omkring fjernet), et kort over skiltene (`vice-signs.png`, nearest: R = skilt
-  1–9, G = rør 1–15, ×16) og palmerne i tre lag fra fjern til nær (`vice-palms0..2.png`). Hver palme har sin stamme
-  (fod og top) i shaderen; et pixel i et lag tilhører den nærmeste palme i laget. Forskydningen: stammen bøjer
-  `T·t²·s` (T = 3,5 % af stammens længde, t = højden op ad stammen), kronen drejer 0,05 rad om stammens top med
-  vinden 0,35 s før. Skiltene: hvert sit ur (6–12 s); i 6 af 10 runder et hak (hele skiltet, under 1 s), ét rør der
-  flimrer for sig selv (1–3 s) eller skiltet slukket et øjeblik med hak, når det tænder igen. En timer på 33 ms kører
-  kun, mens startskærmen ses og vinduet er fremme; intet med Qt's software-renderer. Slås fra under *System*
-  (`ui/animBg`).
+- **Baggrunde:** se *Temaernes baggrunde (fra 2.8)*. Slås fra under *System* (`ui/animBg`); intet med Qt's software-renderer.
 - **Musik:** `src/StartMusic.cpp` afkoder `assets/music/nexus3.opus` (Opus 64 kbit/s) fra hukommelsen med FFmpeg og
   spiller den med PulseAudio på sin egen tråd: 3 s fade ind, højst 10 % lydstyrke, i loop, pause (0,8 s fade ind igen)
   når noget afspilles. `ui/music`.

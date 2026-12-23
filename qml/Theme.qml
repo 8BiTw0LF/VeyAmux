@@ -71,7 +71,7 @@ QtObject {
     readonly property color bg: p.bg                     // window / empty state
     // text straight on the start screen's background (Retro's is light beige plastic: dark text there)
     readonly property color onBackHeading: name === "retro" ? "#2b2b2b" : heading
-    readonly property color onBackLabel: name === "retro" ? "#3c3c3c" : label
+    readonly property color onBackLabel: name === "retro" ? "#3c3c3c" : name === "vice" ? "#ffffff" : label
     readonly property color onBackDim: name === "retro" ? "#46423b" : dim
     readonly property color panel: p.panel               // menu background (slightly see-through)
     readonly property color surface: p.surface           // buttons, segments, fields

@@ -11,24 +11,35 @@ float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 float h2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
 // falling code at g (in characters: x column, y down). px: characters per screen pixel. Returns light and whiteness.
-vec2 rain(vec2 g, float rows, float seed, float density, float px) {
+// Two streams run down every column, close behind each other; their first character, and one here and there, glows white.
+vec2 rain(vec2 g, float rows, float seed, float density, float px, float flip) {
     vec2 c = floor(g), f = g - c;
     float a = h1(c.x + seed), b = h1(c.x * 1.7 + seed + 3.1);
     if (b > density) return vec2(0.0);
-    float len = 12.0 + 30.0 * h1(c.x * 2.3 + seed);
-    float head = fract(time * (0.035 + 0.06 * a) + b * 7.0) * (rows + len);
-    float d = head - c.y;
-    if (d < 0.0 || d > len) return vec2(0.0);
-    float k = 1.0 - d / len; k *= k;
-    float id = floor(64.0 * h2(vec2(c.x + seed, c.y + 17.0 * floor(time * (0.4 + 1.6 * a) + 9.0 * h2(c)))));
+    float lit = 0.0, first = 0.0, halo = 0.0;
+    float span = rows * 1.35;
+    for (int j = 0; j < 2; ++j) {
+        float fj = float(j), len = rows * (0.30 + 0.45 * h1(c.x * 2.3 + seed + 5.7 * fj));
+        float head = fract(time * (0.030 + 0.045 * a) + b * 7.0 + fj * (0.42 + 0.2 * a)) * span;
+        float d = floor(head) - c.y;                           // whole characters behind the first one
+        if (d < 0.0 || d > len) continue;
+        float k = 1.0 - d / len;
+        lit = max(lit, 0.22 + 0.62 * smoothstep(0.0, 0.55, k)); first = max(first, exp(-d * 1.1));
+    }
+    if (lit <= 0.0) return vec2(0.0);
+    float still = floor(time * (0.25 + 1.1 * a) + 9.0 * h2(c + seed));                  // when this place changes its character
+    float r = h2(vec2(c.x + seed, c.y + 17.0 * still));
+    first = max(first, step(0.955, h2(vec2(c.y + 3.0 * still, c.x - seed))) * 0.9);
+    float id = floor(64.0 * r);
     vec2 cell = vec2(mod(id, 8.0), floor(id / 8.0));
-    float sd = (texture(glyphs, (cell + vec2(0.17 + 0.66 * f.x, 0.02 + 0.96 * f.y)) / 8.0).r - 0.5) * 28.0;   // in table pixels
-    float w = max(0.8, 64.0 * px * 0.7);                       // an edge as wide as a pixel on the screen
-    float ink = smoothstep(-w, w, sd) / (1.0 + max(0.0, w - 6.0) * 0.12);
-    vec2 e = min(f, 1.0 - f) * vec2(4.0, 6.0);                 // (the glow ends before the next character's cell)
-    float glow = exp(-max(-sd, 0.0) * 0.16) * 0.30 * clamp(min(e.x, e.y), 0.0, 1.0);
-    float first = exp(-d * 1.4);
-    return vec2((ink + glow) * (k * 0.75 + first * 0.9), ink * first);
+    vec2 t = vec2(mix(f.x, 1.0 - f.x, flip), f.y);
+    float sd = (texture(glyphs, (cell + 0.03 + 0.94 * t) / 8.0).r - 0.5) * 28.0;        // in table pixels
+    float w = max(0.8, 60.0 * px * 0.7);                       // an edge as wide as a pixel on the screen
+    float ink = smoothstep(-w, w, sd) / (1.0 + max(0.0, w - 6.0) * 0.10);
+    vec2 e = 1.0 - (2.0 * f - 1.0) * (2.0 * f - 1.0);          // (the glow ends before the next character's cell)
+    float soft = e.x * e.y;
+    float glow = exp(-max(-sd, 0.0) * 0.17) * 0.30 * min(1.0, soft * 2.0);
+    return vec2((ink + glow) * lit + first * soft * soft * 0.42 + ink * first * 0.5, ink * first + first * soft * soft * 0.10);
 }
 
 void main() {
@@ -44,13 +55,13 @@ void main() {
     float ceilK = 1.0 - smoothstep(above * 0.55, above, -y);
     float side = p.x < 0.0 ? 0.0 : 500.0;
     float z = t + time * 0.035;                                // walking slowly forward
-    float n = 17.0;                                            // characters per unit of wall
+    float n = 15.0;                                            // characters per unit of wall
     float px = n * t * t / halfW / 1080.0;                     // characters per pixel, along the wall
     float fade = exp(-t * 0.33);
     float wob = fl * 0.012 * sin(p.y * 160.0 + time * 1.3) * (p.y);
-    vec2 r = rain(vec2((z + wob) * n + side, (y + above) * n * 0.62), (above + below) * n * 0.62, side, 0.88, px) * fade * ceilK;
+    vec2 r = rain(vec2((z + wob) * n + side, (y + above) * n * 0.92), (above + below) * n * 0.92, side, 0.93, px, p.x < 0.0 ? 1.0 : 0.0) * fade * ceilK;
     float mirror = mix(1.0, 0.34 * smoothstep(1.0, 0.05, (dist > 0.0 ? (t - dist) * 0.8 : 0.0)), fl);
-    col += (vec3(0.03, 0.85, 0.28) * r.x + vec3(0.65, 0.95, 0.75) * r.y) * mirror;
+    col += (vec3(0.04, 0.92, 0.24) * r.x + vec3(0.80, 0.95, 0.80) * r.y) * mirror;
     // the light the code throws into the air: strongest far away, and along the foot of the walls
     float haze = exp(-abs(p.x) * 2.6) * exp(-abs(p.y) * 3.2);
     col += vec3(0.0, 0.16, 0.075) * haze * (0.9 + 0.1 * sin(time * 0.6));
@@ -65,8 +76,9 @@ void main() {
         col += vec3(0.0, 0.20, 0.09) * line * exp(-dist * 0.55) * 0.55;
     }
     // sparse code in front, large and soft
-    vec2 fr = rain(vec2(uv.x * aspect * 13.0, uv.y * 13.0 * 0.62), 8.1, 91.0, 0.20, 0.10);
+    vec2 fr = rain(vec2(uv.x * aspect * 9.0, uv.y * 9.0 * 0.92), 8.3, 91.0, 0.16, 0.12, 0.0);
     col += vec3(0.02, 0.50, 0.20) * fr.x * 0.16 * smoothstep(0.25, 0.7, abs(uv.x - 0.5) * 2.0);
+    col *= mix(0.30, 1.0, smoothstep(0.05, 0.15, uv.y));      // calm behind the name and the buttons at the top
     vec2 v = uv - 0.5;
     col *= 1.0 - 0.75 * dot(v, v);
     col += (h2(gl_FragCoord.xy) - 0.5) / 255.0;                // no banding in the dark

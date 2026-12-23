@@ -97,13 +97,12 @@ static Mat infernoMat(V p) {
 }
 // ------------------------------------------------------------------ Retro: a games console's top, seen close
 static float retroMap(V p, bool fine) {   // x -8..8, y is up out of the plastic, z -4.5 (near) .. 4.5 (far)
-    float top = p.y;
-    // a raised centre plate with a soft edge, leaving a channel round it
-    const float plate = sbox({p.x, p.y + .32f, p.z + .25f}, {6.55f, .5f, 3.05f}, .16f);
-    float d = std::min(top, plate);
-    // vents along the far edge: deep slots with rounded lips
-    const float sx = p.x - cl(fl(p.x / .42f + .5f), -17, 17) * .42f;
-    d = smax(d, -sbox({sx, p.y, p.z - 3.72f}, {.115f, .55f, .52f}, .10f), .05f);
+    // the top of the shell: a smooth raised deck in the middle (where the cards lie), lower wings on both sides
+    float d = p.y;
+    d = smin(d, sbox({p.x, p.y + .30f, p.z - 4.6f}, {6.10f, .52f, 8.0f}, .20f), .10f);
+    // cooling gills in the wings: long slots across, one above the other
+    const float sz = p.z - .15f - cl(fl((p.z - .15f) / .37f + .5f), -8, 8) * .37f;
+    d = smax(d, -sbox({std::fabs(p.x) - 6.84f, p.y, sz}, {.47f, .55f, .105f}, .095f), .05f);
     // near edge: a step down, with the power light, a round button and a slide switch in wells
     d = smax(d, -sbox({p.x, p.y, p.z + 3.86f}, {7.35f, .10f, .34f}, .07f), .05f);
     const float led = std::hypot(p.x + 6.75f, p.z + 3.86f);
@@ -114,12 +113,8 @@ static float retroMap(V p, bool fine) {   // x -8..8, y is up out of the plastic
         d = smax(d, -std::max(r - .27f, -p.y - .4f), .03f);
         const float cap = std::hypot(std::max(r - .19f, 0.f), std::max(p.y + .02f, 0.f)) - .045f; d = std::min(d, std::max(cap, r - .235f));
     }
-    // seams of the shell, and screws in the corners of the plate
-    d = smax(d, -std::max(std::fabs(std::fabs(p.x) - 7.55f) - .025f, -p.y - .14f), .03f);
-    const float cr = std::hypot(std::fabs(p.x) - 6.2f, std::fabs(p.z + .25f) - 2.7f);
-    if (cr < .4f) { d = smax(d, -std::max(cr - .15f, .1f - p.y), .02f);
-        const float ang = .6f + (p.x > 0 ? 1.1f : 0) + (p.z > 0 ? .5f : 0), ux = std::fabs(p.x) - 6.2f, uz = std::fabs(p.z + .25f) - 2.7f; const float a = ux * std::cos(ang) + uz * std::sin(ang), b = -ux * std::sin(ang) + uz * std::cos(ang);
-        float head = std::max(cr - .125f, p.y - .145f); head = std::max(head, -std::max(std::min(std::max(std::fabs(a) - .02f, std::fabs(b) - .085f), std::max(std::fabs(b) - .02f, std::fabs(a) - .085f)), .09f - p.y)); d = std::min(d, head); }
+    // seams: the sides of the shell, and the front edge
+    d = smax(d, -std::max(std::fabs(std::fabs(p.x) - 7.62f) - .025f, -p.y - .14f), .03f);
     if (fine && d < .03f) d += (noise(p * 46) - .5f) * .0022f + (noise(p * 21) - .5f) * .0018f;
     return d * .9f;
 }
@@ -128,8 +123,6 @@ static Mat retroMat(V p) {
     if (led < .135f && p.y > -.2f) { m.emit = 2; m.e = {14, 14, 14}; m.alb = {.3f, .02f, .02f}; m.gloss = .3f; m.rough = .1f; return m; }
     const float bx = p.x > 6.15f ? p.x - 6.65f : p.x - 5.65f, r = std::hypot(bx, p.z + 3.86f);
     if (r < .24f && p.y > -.2f) { m.alb = p.x > 6.15f ? V{.13f, .13f, .14f} : V{.50f, .055f, .05f}; m.gloss = .06f; m.rough = .25f; return m; }
-    const float cr = std::hypot(std::fabs(p.x) - 6.2f, std::fabs(p.z + .25f) - 2.7f);
-    if (cr < .13f && p.y > .08f) { m.alb = {.33f, .32f, .31f}; m.gloss = .4f; m.rough = .25f; return m; }
     const float n = fbm({p.x * .5f, 0, p.z * .5f}, 3), g = noise(p * 60);
     const float k = .96f + .06f * n + .02f * g; m.alb = {.70f * k, .655f * k, .565f * k};
     if (std::fabs(p.z + 3.86f) < .36f && std::fabs(p.x) < 7.36f && p.y < -.05f) m.alb = {.17f, .165f, .16f};
