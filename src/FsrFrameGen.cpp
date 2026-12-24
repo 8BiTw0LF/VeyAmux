@@ -60,7 +60,7 @@ struct FsrFrameGen::Impl {
     bool sharedOk = false;
     FfxResourceInternal ofVector{}, ofScd{}, dilDepth{}, dilMv{}, prevDepth{};
     bool resOk = false;
-    ImageRes depth, motion, ofView, scdView;   // motion: zero field for the test hook (motion sign 0)
+    ImageRes depth, motion, ofView, scdView, scdLoView;   // motion: zero field for the test hook (motion sign 0)
     ImageRes prevImg, stable;         // previous real frame + per-pixel "unchanged for n frames" (static UI)
     bool havePrevImg = false;
     VkPipeline staticPipe = VK_NULL_HANDLE, detailPipe = VK_NULL_HANDLE, afmfPipe = VK_NULL_HANDLE, interpPipe = VK_NULL_HANDLE;
@@ -112,6 +112,7 @@ struct FsrFrameGen::Impl {
         sharedOk = false;
         ctx.destroyView(ofView);
         ctx.destroyView(scdView);
+        ctx.destroyView(scdLoView);
         ctx.destroy(depth);
         ctx.destroy(motion);
         ctx.destroy(prevImg);
@@ -294,6 +295,9 @@ bool FsrFrameGen::record(VkCommandBuffer cb, const ImageRes& current, const Imag
             const FfxResource ov = s.iface.fpGetResource(&s.iface, s.ofLoVector);
             s.ofLoView = ctx_.wrapImage(reinterpret_cast<VkImage>(ov.resource), VK_FORMAT_R16G16_SINT,
                                         r.opticalFlowVector.resourceDescription.width, r.opticalFlowVector.resourceDescription.height);
+            const FfxResource sc = s.iface.fpGetResource(&s.iface, s.ofLoScd);
+            if (sc.description.type != FFX_RESOURCE_TYPE_BUFFER && sc.resource)
+                s.scdLoView = ctx_.wrapImage(reinterpret_cast<VkImage>(sc.resource), VK_FORMAT_R32_UINT, sc.description.width, sc.description.height);
             s.half = ctx_.createImage((s.w + 1) / 2, (s.h + 1) / 2, VK_FORMAT_R8G8B8A8_UNORM,
                                       VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT);
             if (!s.half.image || !s.ofLoView.view) { error = "Out of GPU memory for frame generation"; return false; }
@@ -383,10 +387,15 @@ bool FsrFrameGen::record(VkCommandBuffer cb, const ImageRes& current, const Imag
                 static const float early = std::getenv("VEYAMUX_FG_EARLY") ? float(std::atof(std::getenv("VEYAMUX_FG_EARLY"))) : 0.5f;
                 static const uint32_t patch = std::getenv("VEYAMUX_FG_PATCH") ? uint32_t(std::atoi(std::getenv("VEYAMUX_FG_PATCH"))) : 1u;   // 1: 5 taps per candidate (as good as 9 on the test clips)
                 const int lvl = std::clamp(coarseLevel, 0, s.estimator->levelCount() - 1);
-                struct { uint32_t w, h; float hud; uint32_t iters, variant; float sigma, margin; uint32_t sharp; float sharpMax; float coarseScale, early; uint32_t patch; float blockPx, blockScale, p0, p1, tf, q0, q1, q2; } ip{
+                struct { uint32_t w, h; float hud; uint32_t iters, variant; float sigma, margin; uint32_t sharp; float sharpMax; float coarseScale, early; uint32_t patch; float blockPx, blockScale, p0, p1, tf, q0, q1, q2; uint32_t cut; } ip{
                     s.w, s.h, protectStatic_ ? kStaticFrames : 0.0f, iters, variant, sigma, margin, sharp, sharpMax, float(1 << lvl), early, patch,
                     ofHalf ? 16.0f : 8.0f, ofHalf ? 2.0f : 1.0f, std::getenv("VEYAMUX_FG_FLOOR") ? float(std::atof(std::getenv("VEYAMUX_FG_FLOOR"))) : 1.0f, std::getenv("VEYAMUX_FG_OUT") ? float(std::atof(std::getenv("VEYAMUX_FG_OUT"))) : 0.0f,
-                    0.5f, 0, 0, 0};
+                    0.5f, 0, 0, 0, 0};
+                // a camera cut is found by the block flow's histograms (variant 3 runs it); VEYAMUX_FG_CUT=0 (tests): not used
+                static const bool cutOff = std::getenv("VEYAMUX_FG_CUT") && std::atoi(std::getenv("VEYAMUX_FG_CUT")) == 0;
+                const ImageRes* scd = ofHalf ? &s.scdLoView : &s.scdView;
+                ip.cut = !cutOff && vxBlocks && scd->view ? 1u : 0u;
+                if (!scd->view) scd = ofHalf ? &s.ofLoView : &s.ofView;   // (not read then)
                 // HUD lock: per pixel, how many frames in a row it has not changed (only textured pixels count). One
                 // unchanged pixel is not enough: on fast-moving fine detail single pixels match by chance in both frames,
                 // and keeping those showed as dark or bright specks.
@@ -413,9 +422,9 @@ bool FsrFrameGen::record(VkCommandBuffer cb, const ImageRes& current, const Imag
                         if (fg_context_neural_field(s.mh, mhSlot, &mhFlow.view, &mhMask.view, &sx, &sy)) { ip.q0 = mhMode; ip.q1 = sx; ip.q2 = sy; }
                     }
                     const ImageRes* in2[] = {&current, &s.prevImg, mv, mvR, ofHalf ? &s.ofLoView : &s.ofView, &s.estimator->levelField(lvl),
-                                             ip.q0 > 0.0f ? &mhFlow : mv, ip.q0 > 0.0f ? &mhMask : mv, &s.stable};
+                                             ip.q0 > 0.0f ? &mhFlow : mv, ip.q0 > 0.0f ? &mhMask : mv, &s.stable, scd};
                     const ImageRes* out[] = {k == 0 ? &output : extra_[k - 1]};
-                    ctx_.dispatch(s.interpPipe, in2, 9, out, 1, &ip, sizeof ip, (s.w + 7) / 8, (s.h + 7) / 8);
+                    ctx_.dispatch(s.interpPipe, in2, 10, out, 1, &ip, sizeof ip, (s.w + 7) / 8, (s.h + 7) / 8);
                 }
             } else {   // (a new start: no pixel is known to be static)
                 VkClearColorValue zero{};

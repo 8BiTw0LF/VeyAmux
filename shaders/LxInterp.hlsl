@@ -8,7 +8,7 @@
 // not, so at an occlusion the visible side wins instead of a ghost of both. Unchanged pixels on moving content (HUD)
 // are kept; content entering or leaving the picture exists on one side only.
 cbuffer InterpParams : register(b0) { uint width; uint height; float hudThreshold; uint iterations; uint variant; float sigma; float margin; uint sharp; float sharpMax; float coarseScale; float early; uint patch; float blockPx; float blockScale; float p0; float p1;
-                                         float tf; float q0; float q1; float q2; };   // q0 > 0: MihawkGen's flow is a candidate; q1, q2: its scale to pixels
+                                         float tf; float q0; float q1; float q2; uint cutCheck; };   // q0 > 0: MihawkGen's flow is a candidate; q1, q2: its scale to pixels
 // tf: the in-between frame's time, 0 = the previous frame, 1 = the current one (0.5 for 2x; 1/3 and 2/3 for 3x ...).
 // Content at p in the current frame was at p + v in the previous one, so at time tf it is at p + (1 - tf) v.
 #define tc (1.0 - tf)   // (how far back from the current frame)
@@ -21,6 +21,7 @@ Texture2D<float4> coarseF : register(t5);  // a coarse level of the dense field 
 Texture2D<float4> mhFlow : register(t6);   // MihawkGen's flow at tf (xy: to the previous frame, zw: to the current), q0 > 0
 Texture2D<float4> mhMask : register(t7);   // ... and its mask (x: a logit, sigmoid = the previous frame's weight)
 Texture2D<float> stable : register(t8);    // HUD lock: frames in a row each pixel has not changed (LxStatic mode 0)
+Texture2D<uint> scd : register(t9);        // FidelityFX scene change detection, 3x1 (texel 1, bit 0: between these two frames)
 RWTexture2D<float4> outImg : register(u0);
 SamplerState linearClamp : register(s1);
 
@@ -108,10 +109,43 @@ float MatchCost(float2 y, float2 c, float2 inv) {
     return e;
 }
 
+// The scene change detection compares how bright the pictures are, so a fade or a flash of light sets it off as well. Those
+// still show the same things in the same places: 192 points spread over the picture are compared along their motion, and in
+// place, by correlation (which does not mind a change of brightness or contrast). One group of 64 threads shares the work.
+#define SCENE_POINTS 192
+groupshared float4 scenePoint[SCENE_POINTS];   // brightness: current, previous along the motion, previous in place
+float Grey(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }
+float Correlation(float3 mean, bool moved) {
+    float ab = 0.0, aa = 0.0, bb = 0.0;
+    [loop] for (int i = 0; i < SCENE_POINTS; ++i) {
+        const float a = scenePoint[i].x - mean.x, b = moved ? scenePoint[i].y - mean.y : scenePoint[i].z - mean.z;
+        ab += a * b; aa += a * a; bb += b * b;
+    }
+    return ab / sqrt(max(aa * bb, 1e-12));
+}
+bool SameScene() {
+    float3 mean = 0.0;
+    [loop] for (int i = 0; i < SCENE_POINTS; ++i) mean += scenePoint[i].xyz;
+    mean /= float(SCENE_POINTS);
+    return max(Correlation(mean, true), Correlation(mean, false)) > 0.7;
+}
+
 [numthreads(8, 8, 1)]
-void main(uint3 id : SV_DispatchThreadID) {
+void main(uint3 id : SV_DispatchThreadID, uint gi : SV_GroupIndex) {
+    const bool flagged = cutCheck != 0 && (scd.Load(int3(1, 0, 0)) & 1u) != 0u;
+    if (flagged) {
+        [unroll] for (uint n = gi; n < SCENE_POINTS; n += 64) {
+            const float2 at = (float2(n % 16, n / 16) + 0.5) / float2(16.0, 12.0), size = float2(width, height);
+            const float2 v0 = back.SampleLevel(linearClamp, at, 0).xy;
+            scenePoint[n] = float4(Grey(cur.SampleLevel(linearClamp, at, 0).rgb), Grey(prev.SampleLevel(linearClamp, at + v0 / size, 0).rgb), Grey(prev.SampleLevel(linearClamp, at, 0).rgb), 0.0);
+        }
+    }
+    GroupMemoryBarrierWithGroupSync();
     if (id.x >= width || id.y >= height) return;
     const int2 pix = int2(id.xy);
+    // a camera cut: the two frames have nothing in common, so what is "between" them would be a mix of both scenes. The new
+    // scene is shown at once instead.
+    if (flagged && !SameScene()) { outImg[pix] = cur[pix]; return; }
     const float2 inv = 1.0 / float2(width, height);
     const float2 y = float2(pix) + 0.5;
     float2 v = back.SampleLevel(linearClamp, y * inv, 0).xy;

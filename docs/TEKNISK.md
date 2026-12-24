@@ -360,6 +360,15 @@ vektor, der peger ud af forrige billede, tilliden 0, så `LxMvFill` giver den na
 søger ikke efter andre kandidater dér, og MihawkGens billede blandes ikke ind. Målt med en drejende stenflade (90 px pr.
 billede, 4×, mod facit): underkanten 36,1 -> 42,2 dB med MihawkGen og 35,1 -> 42,4 uden.
 
+**Kameraklip (efter 2.7.1):** mellem to scener findes intet mellembillede; før blev det en blanding af begge. FidelityFX optical
+flows sceneskift-måling (histogrammer) læses nu i `LxInterp` (t9 `scd`), og ved et klip vises det nye billede straks. Målingen slår
+også ud ved udtoninger og lysglimt, så 192 punkter sammenlignes desuden ved korrelation, langs bevægelsen og på stedet: over 0,7 er
+det samme scene. Målt på et klip af panorerede billeder (480×270, software-GPU): de tre klip-billeder gik fra 13,7-14,9 dB (mod den
+nærmeste rigtige scene) til det rigtige billede; et klip med glimt og udtoning er uændret (24,10 dB), hvor målingen alene kostede 7 af
+19 mellembilleder. `VEYAMUX_FG_CUT=0` slår det fra. Gælder ikke *MihawkGen* alene. Ideen kommer fra LPZ Framegen 2.0, som ser
+klippet i spillets kamera; dens XRS kræver spillets bevægelsesvektorer og dybde og kan ikke bruges på et billede udefra. Takten i
+XRS Sync (mellembilledet først, straks det nye billede er der) har VeyAmux i forvejen.
+
 **Kun nye billeder til lsfg-vk (2.7):** lsfg-vk tager hvert vist vindue for et nyt billede. `LiveVulkan::eventFilter` holder
 derfor `UpdateRequest` tilbage, mens Lossless Scaling kører, til der er et nyt billede (højst 70 ms; `VEYAMUX_LSFG_HOLD=0`
 slår det fra). Skjulte bjælker er `visible: false`, og animationer må aldrig køre på en skjult side. Rapporten viser
