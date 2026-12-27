@@ -964,7 +964,8 @@ PSNR-sammenligning af opskaleringsmetoderne; `VEYAMUX_TEST_NR=tilstand,styrke` s
 - **Baggrunde:** se *Temaernes baggrunde (fra 2.7.1)*. Slås fra under *System* (`ui/animBg`); intet med Qt's software-renderer.
 - **Musik:** `src/StartMusic.cpp` spiller "Nexus 3" (8BiTw0LF) med PulseAudio på sin egen tråd: 3 s fade ind, højst 10 %
   lydstyrke, i loop, pause (0,8 s fade ind igen) når noget afspilles. `ui/music`.
-- **En stil pr. tema (fra 2.7.1):** `assets/music/nexus3.opus` (Vice, originalen), `nexus3-code` (cyberpunk), `nexus3-inferno`
+- **En stil pr. tema (fra 2.7.1):** `assets/music/nexus3.opus` (Vice, originalen), `nexus3-code` (trommer og mørk atmosfære,
+  uden melodi, bas og arpeggio fra 27. december 2026), `nexus3-inferno`
   (klassisk orkester) og `nexus3-retro` (8- og 16-bit chiptune). Alle er 122,00 BPM og lige lange på samplen.
   `src/MusicTrack.cpp` læser dem direkte fra ressourcerne (ukomprimeret, ingen kopi). Skifter temaet, åbnes den nye fil på
   præcis den sample, den gamle er nået til (søgning + 0,2 s forløb, så Opus er faldet til ro), og de to blandes over i
