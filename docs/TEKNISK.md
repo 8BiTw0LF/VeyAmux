@@ -360,7 +360,7 @@ vektor, der peger ud af forrige billede, tilliden 0, så `LxMvFill` giver den na
 søger ikke efter andre kandidater dér, og MihawkGens billede blandes ikke ind. Målt med en drejende stenflade (90 px pr.
 billede, 4×, mod facit): underkanten 36,1 -> 42,2 dB med MihawkGen og 35,1 -> 42,4 uden.
 
-**Kameraklip (efter 2.7.1):** mellem to scener findes intet mellembillede; før blev det en blanding af begge. FidelityFX optical
+**Kameraklip (fra 2.7.2):** mellem to scener findes intet mellembillede; før blev det en blanding af begge. FidelityFX optical
 flows sceneskift-måling (histogrammer) læses nu i `LxInterp` (t9 `scd`), og ved et klip vises det nye billede straks. Målingen slår
 også ud ved udtoninger og lysglimt, så 192 punkter sammenlignes desuden ved korrelation, langs bevægelsen og på stedet: over 0,7 er
 det samme scene. Målt på et klip af panorerede billeder (480×270, software-GPU): de tre klip-billeder gik fra 13,7-14,9 dB (mod den
@@ -740,6 +740,11 @@ tidsstempel → GPU-arbejde færdigt).
 Profiler gemmer billedindstillingerne og lydforsinkelsen under et navn (taster 1–9). Bundet til et signal
 (`WxH@fps FOURCC`) vælges profilen automatisk, når det signal åbnes. Lydforsinkelse −300…+300 ms (capture: kun positiv –
 lyden forsinkes med en forsinkelseslinje; filer: billedets tidsplan flyttes).
+
+**Lyd og billede over flere timer (fra 2.7.2, `src/AudioDrift.h`, issue 8):** kortets og højttalernes ure går aldrig helt ens. Er
+kortets hurtigst, hober lyden sig op i *optagestrømmen* (100 ppm er 0,35 s i timen); før blev kun afspilningskøen tjekket, og den vokser
+aldrig. Nu afspilles lyden op til 0,5 % hurtigere, så længe noget venter, og mere end 120 ms (et stop) springes over. Hvad der er tomt,
+læres af, at en læsning måtte vente. `veyamux-drift-test` prøver det i simuleret tid.
 
 ## Opdateringer
 AppImage'en har opdateringsinfo `gh-releases-zsync|8BiTw0LF|VeyAmux|latest|VeyAmux-x86_64.AppImage.zsync`

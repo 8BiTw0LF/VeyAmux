@@ -1,25 +1,22 @@
-## VeyAmux-V.2.7.1
-
-> **If you host netplay games and still use 2.6 or 2.6.1: please update.** 2.7 closed a hole where someone else could take
-> player 2's place and get your save state.
-
-### New
-- **New moving backgrounds in all four themes**, drawn with real light and reflections:
-  - **Vice:** a neon street on a rainy night. A full moon behind drifting clouds, palms in the wind, and signs mirrored in
-    the flooded road, with rings from the drops.
-  - **Code:** two walls of falling katakana and figures over a mirroring floor.
-  - **Inferno:** a vaulted hall with bowls of fire and a river of lava.
-  - **Retro:** the top of a beige console, with air vents, buttons and a power LED.
-- **The start music plays in the theme's own style.** "Nexus 3" is the original in Vice, cyberpunk in Code, an orchestra in
-  Inferno and an 8-bit and 16-bit chiptune in Retro. Change the theme, and the tune goes on from where it is.
-- The backgrounds draw at 1080p at most and lower their own resolution on a slow graphics card. They stop as soon as
-  anything plays, and *System* turns off both the background and the music.
+## VeyAmux-V.2.7.2
 
 ### Fixes
-- The texts at the bottom of the start screen are easier to read over the backgrounds.
+- **Capture card: the sound no longer falls behind the picture in long sessions.** A card's clock and your speakers' clock
+  are never exactly alike. When the card's was the faster one, its sound piled up and came later and later until VeyAmux
+  was restarted. VeyAmux now catches up all the time, too gently to hear, and after a long stop (such as a suspended
+  computer) it skips the old sound at once. Thanks to @xeropk for reporting it and finding where to look (issue #8).
+- **Bluetooth speakers and headphones with a capture card:** VeyAmux could take their normal delay for a backlog and throw sound
+  away. It no longer does.
+- **Frame generation at a camera cut:** when a game or film jumps to another scene, VeyAmux's frame generation shows the new
+  scene at once. Before, one frame could be a blend of both.
 
-Everything new in 2.7 (smoother frame generation, LSFG 4.0 and 4× with Lossless Scaling, safer netplay and more) is in the
-[2.7 release notes](https://github.com/8BiTw0LF/VeyAmux/releases/tag/VeyAmux-V.2.7).
+### New
+- **New start music for the Code theme:** drums and a dark atmosphere, without the synthesizer that took over.
+
+New backgrounds and music in every theme came in
+[2.7.1](https://github.com/8BiTw0LF/VeyAmux/releases/tag/VeyAmux-V.2.7.1), and smoother frame generation, LSFG 4.0 and safer netplay
+in [2.7](https://github.com/8BiTw0LF/VeyAmux/releases/tag/VeyAmux-V.2.7). If you host netplay games and still use 2.6 or
+2.6.1, please update: 2.7 closed a security hole there.
 
 ### Download
 Already on 1.6 or newer? VeyAmux offers the update by itself (on the start screen and under *System*). Otherwise,

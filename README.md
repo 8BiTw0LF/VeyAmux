@@ -28,6 +28,9 @@
 
 ## New in 2.7
 
+**2.7.2:** the sound of a capture card stays with the picture in long sessions, no blended picture when a game cuts to
+another scene, and new start music for Code.
+
 **2.7.1:** new moving backgrounds in all four themes (Vice is a rainy neon street under a full moon), and the start music
 plays in each theme's own style: change the theme, and the tune goes on from where it is.
 

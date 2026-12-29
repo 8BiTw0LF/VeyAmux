@@ -1,4 +1,5 @@
 #include "MediaEngine.h"
+#include "AudioDrift.h"
 #include <pthread.h>
 #include "FramePacingRepair.h"
 #include "DemoSource.h"
@@ -583,14 +584,18 @@ void MediaEngine::captureAudioLoop() {
     // Delay line for the audio offset (sound held back to match a picture that is delayed by processing)
     std::vector<int16_t> line;
     size_t lineHead = 0, lineFill = 0;
-    int tick = 0;
+    AudioDrift drift(kRate, int(buf.size() / 2));
+    std::vector<int16_t> played;
+    if (rec) pa_simple_flush(rec, &err);   // what was recorded while the output opened
     while (!quit_) {
+        const auto asked = std::chrono::steady_clock::now();
         if (psSound && CaptureSource::isMoonlight(capPath_)) moonlight::audio(buf.data(), int(buf.size() / 2));
         else if (psSound && CaptureSource::isXcloud(capPath_)) xcloud::audio(buf.data(), int(buf.size() / 2));
         else if (psSound) remoteplay::audio(buf.data(), int(buf.size() / 2));
         else if (retroSound) retro::audio(buf.data(), int(buf.size() / 2));
         else if (demoSound) demo::audio(buf.data(), int(buf.size() / 2));
         else if (pa_simple_read(rec, buf.data(), buf.size() * 2, &err) < 0) break;
+        const double waited = std::chrono::duration<double>(std::chrono::steady_clock::now() - asked).count();
         if (!playing_.load()) { if (demoSound) std::this_thread::sleep_for(std::chrono::milliseconds(blockMs)); continue; }
         if (cb_.onAudio)   // the block started one block ago and is heard after the audio delay
             cb_.onAudio(buf.data(), int(buf.size() / 2),
@@ -615,10 +620,15 @@ void MediaEngine::captureAudioLoop() {
         } else if (!line.empty()) {
             line.clear();
         }
-        if (pa_simple_write(out, buf.data(), buf.size() * 2, &err) < 0) break;
-        // Capture and output clocks drift apart; keep the playback queue short so audio never lags the picture.
-        // checked every ~0.5 s; more than three queue lengths behind: drop the backlog
-        if (++tick % std::max(1, 500 / blockMs) == 0 && pa_simple_get_latency(out, &err) > pa_usec_t(queueMs) * 3000) pa_simple_flush(out, &err);
+        drift.play(buf, played);
+        if (pa_simple_write(out, played.data(), played.size() * 2, &err) < 0) break;
+        if (!rec) continue;
+        // the card's clock and the speakers' drift apart: AudioDrift.h
+        const pa_usec_t latency = pa_simple_get_latency(rec, &err);
+        if (latency == pa_usec_t(-1)) continue;
+        bool ok = true;
+        for (int skip = drift.measure(waited, double(latency) * 1e-6); ok && skip > 0; skip -= int(buf.size() / 2)) ok = pa_simple_read(rec, buf.data(), buf.size() * 2, &err) >= 0;
+        if (!ok) break;
     }
     pa_simple_free(out);
     if (rec) pa_simple_free(rec);
