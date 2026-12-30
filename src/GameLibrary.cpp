@@ -277,6 +277,8 @@ GameLibrary::GameLibrary(QObject* parent) : QObject(parent) {
     // no list kept for this folder yet: look once the program runs
     bool empty;
     { std::lock_guard l(m_); empty = entries_.empty(); }
+    // the older list of arcade names is there: look anew, once, so that the BIOS sets it lacked are no games any more
+    if (QFile::remove(dataDir({}) + "/arcade-names.tsv")) empty = true;
     if (empty && !folder_.isEmpty()) QTimer::singleShot(1000, this, [this] { rescan(); });
     // the system shown last, else the first
     bool have = false;
@@ -391,10 +393,11 @@ void GameLibrary::rescan() {
 // libretro's GitHub and kept as a small table) gives the full title, which is also the name of the box art, and tells
 // which zips are no games (BIOS and device sets such as neogeo.zip).
 namespace {
+const char* const kArcadeNames = "arcade-names-2.tsv";   // (the first one, arcade-names.tsv, lacked the BIOS sets)
 struct ArcadeName { QString title; bool bios = false; };
 QHash<QString, ArcadeName> arcadeNames(const QString& dir, bool download) {
     QHash<QString, ArcadeName> out;
-    const QString table = dir + "/arcade-names.tsv";
+    const QString table = dir + "/" + kArcadeNames;
     QFile f(table);
     if (!f.exists() && download) {
         const QString dat = dir + "/fbneo.dat.part";
@@ -404,14 +407,18 @@ QHash<QString, ArcadeName> arcadeNames(const QString& dir, bool download) {
             QFile d(dat);
             if (d.open(QIODevice::ReadOnly)) {
                 const QString xml = QString::fromUtf8(d.readAll());
-                static const QRegularExpression game(R"re(<game name="([^"]+)"([^>]*)>\s*<description>([^<]*)</description>)re");
+                // the fields come in any order (<game isbios="yes" name="coh1000a" ...>), and a comment can stand before the title
+                static const QRegularExpression game(R"re(<game\s([^>]*)>\s*(?:<comment>[^<]*</comment>\s*)*<description>([^<]*)</description>)re");
+                static const QRegularExpression nameRe(R"re((?:^|\s)name="([^"]+)")re");
                 QStringList lines;
                 for (auto m = game.globalMatch(xml); m.hasNext();) {
                     const auto g = m.next();
-                    QString title = g.captured(3);
+                    const QString about = g.captured(1), name = nameRe.match(about).captured(1);
+                    if (name.isEmpty()) continue;
+                    QString title = g.captured(2);
                     title.replace("&amp;", "&").replace("&apos;", "'").replace("&quot;", "\"").replace("&lt;", "<").replace("&gt;", ">");
-                    const bool bios = g.captured(2).contains("isbios=\"yes\"") || g.captured(2).contains("isdevice=\"yes\"");
-                    lines << g.captured(1) + '\t' + title + '\t' + (bios ? "b" : "");
+                    const bool bios = about.contains("isbios=\"yes\"") || about.contains("isdevice=\"yes\"");
+                    lines << name + '\t' + title + '\t' + (bios ? "b" : "");
                 }
                 if (lines.size() > 1000 && f.open(QIODevice::WriteOnly | QIODevice::Truncate)) { f.write(lines.join('\n').toUtf8()); f.close(); }
             }
